@@ -73,12 +73,15 @@ export const course: CourseConfig = {
   ),
   phrases: { correct: "Certo!", bravo: "Muito bem!", courseEnd: "Parabéns!" },
   levels: [
+    // Spread over the whole course: about 780 XP in module 1, 1,130 in
+    // module 2, and roughly 9,000 for all eight modules. Student comes
+    // during module 1, Neighbour at the end of module 2, Sage near the end.
     { title: "Novato", titleEn: "Newcomer", floor: 0 },
-    { title: "Aluno", titleEn: "Student", floor: 300 },
-    { title: "Vizinho", titleEn: "Neighbour", floor: 700 },
-    { title: "Amigo", titleEn: "Friend", floor: 1200 },
-    { title: "Conversador", titleEn: "Talker", floor: 2000 },
-    { title: "Sábio", titleEn: "Sage", floor: 3000 },
+    { title: "Aluno", titleEn: "Student", floor: 500 },
+    { title: "Vizinho", titleEn: "Neighbour", floor: 1900 },
+    { title: "Amigo", titleEn: "Friend", floor: 3500 },
+    { title: "Conversador", titleEn: "Talker", floor: 5500 },
+    { title: "Sábio", titleEn: "Sage", floor: 8000 },
   ],
   // First lesson of module 2, where real sentences start: early enough that
   // losing this browser's progress would sting.
