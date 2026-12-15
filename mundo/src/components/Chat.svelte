@@ -80,15 +80,29 @@
 
   // The ... menu: each item asks first, then sends its message to the tutor.
   const ASKS = {
-    topic: { label: 'Change topic', title: 'Change topic?', body: 'Your tutor will offer some other things to talk about or read.', message: "I'd like to change topic." },
+    topic: { label: 'Change topic', title: 'Change topic', body: 'What would you like to talk about?', message: '' },
     end: { label: 'End session', title: 'End the session?', body: 'Your tutor will wrap up with what we did today. Pick up again any time.', message: "Let's stop here for today." },
   }
   let menu = $state(false)
   let asking = $state<keyof typeof ASKS | null>(null)
+  // The topics to pick from; the tutor gets the label (worker/prompt.ts lists the same ones).
+  const TOPICS = [
+    { label: 'At the café', hint: 'Ordering, paying, a word with the staff' },
+    { label: 'At the grocery store', hint: 'Finding things, asking, paying' },
+    { label: 'Reading signs', hint: 'On the road and around town' },
+    { label: 'Reading a story', hint: 'Contos para a Infância, together' },
+  ]
+  let topic = $state<string | null>(null)
+  let other = $state('')
+  const chosen = $derived(topic === 'other' ? other.trim() : topic)
   function confirmAsk() {
     const a = asking && ASKS[asking]
+    const message = asking === 'topic' ? (chosen ? `Let's switch topic: ${chosen}.` : '') : a?.message
+    if (asking === 'topic' && !message) return
     asking = null
-    if (a) send(a.message)
+    topic = null
+    other = ''
+    if (message) send(message)
   }
 
   // Buttons for a choice only work on the latest reply.
@@ -202,9 +216,25 @@
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ask-title">
       <h3 id="ask-title">{ASKS[asking].title}</h3>
       <p>{ASKS[asking].body}</p>
+      {#if asking === 'topic'}
+        <div class="topics" role="radiogroup" aria-label="Topic">
+          {#each TOPICS as t (t.label)}
+            <button class="topic" class:on={topic === t.label} role="radio" aria-checked={topic === t.label} onclick={() => (topic = t.label)}>
+              <span>{t.label}</span><small>{t.hint}</small>
+            </button>
+          {/each}
+          <button class="topic" class:on={topic === 'other'} role="radio" aria-checked={topic === 'other'} onclick={() => (topic = 'other')}>
+            <span>Something else</span><small>Anything you like</small>
+          </button>
+          {#if topic === 'other'}
+            <!-- svelte-ignore a11y_autofocus -->
+            <input class="other" bind:value={other} placeholder="What would you like to talk about?" autofocus onkeydown={(e) => e.key === 'Enter' && confirmAsk()} />
+          {/if}
+        </div>
+      {/if}
       <div class="dialog-buttons">
-        <button class="quiet" onclick={() => (asking = null)}>Cancel</button>
-        <button class="primary" onclick={confirmAsk}>{ASKS[asking].label}</button>
+        <button class="quiet" onclick={() => ((asking = null), (topic = null), (other = ''))}>Cancel</button>
+        <button class="primary" onclick={confirmAsk} disabled={asking === 'topic' && !chosen}>{asking === 'topic' ? 'Switch' : ASKS[asking].label}</button>
       </div>
     </div>
   </div>
@@ -364,6 +394,23 @@
   .dialog { width: 100%; max-width: 360px; padding: 20px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--border); }
   .dialog h3 { margin: 0 0 8px; font-size: 1.1rem; }
   .dialog p { margin: 0 0 18px; color: var(--text-secondary); line-height: 1.45; }
+  .topics { display: flex; flex-direction: column; gap: 8px; margin: -6px 0 18px; }
+  .topic {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    text-align: start;
+    color: var(--text-primary);
+    font-size: 0.98rem;
+  }
+  .topic small { color: var(--text-secondary); font-size: 0.8rem; }
+  .topic.on { border-color: var(--accent); background: var(--accent-soft); }
+  .other { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); font-size: 16px; }
+  .dialog-buttons .primary:disabled { opacity: 0.4; }
   .dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; }
   .dialog-buttons .primary { margin: 0; padding: 9px 18px; }
   .quiet { padding: 9px 14px; border-radius: 999px; color: var(--text-secondary); }

@@ -27,9 +27,10 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   store, reading signs, or a story) and offers it again whenever they ask,
   or when it notices they might be ready for something new. The ...
   menu at the bottom left, under the input box, has Change topic and End session, so a new
-  learner can see that switching is possible; each asks first, then sends
-  the tutor a message ("I'd like to change topic.", "Let's stop here for
-  today."). `users.focus` is left
+  learner can see that switching is possible; Change topic opens a
+  popup with the topics (or something else, typed) and sends "Let's switch
+  topic: Reading signs."; End session asks first, then sends "Let's stop
+  here for today.". `users.focus` is left
   over from the Settings version and no longer used.
 - `{{choose: a | b}}` as the last line of a reply shows buttons under it
   (only on the latest reply); a tap sends the option as the learner's
