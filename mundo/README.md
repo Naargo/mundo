@@ -26,7 +26,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   tutor asks what the learner wants to talk about (the café, the grocery
   store, reading signs, or a story) and offers it again whenever they ask,
   or when it notices they might be ready for something new. The ...
-  menu beside the send button has Change topic and End session, so a new
+  menu at the bottom left, under the input box, has Change topic and End session, so a new
   learner can see that switching is possible; each asks first, then sends
   the tutor a message ("I'd like to change topic.", "Let's stop here for
   today."). `users.focus` is left

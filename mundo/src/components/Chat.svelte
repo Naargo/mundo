@@ -328,7 +328,7 @@
     border-radius: 20px;
     display: block;
   }
-  .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .more { position: relative; }
   .dots-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text-secondary); }
   .dots-btn:disabled { opacity: 0.4; }
@@ -336,7 +336,7 @@
   .menu {
     position: absolute;
     bottom: 46px;
-    right: 0;
+    left: 0;
     z-index: 11;
     min-width: 180px;
     padding: 6px 0;
