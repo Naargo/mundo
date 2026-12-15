@@ -78,6 +78,19 @@
     if (b?.dataset.say) tutor.say(b.dataset.say)
   }
 
+  // The ... menu: each item asks first, then sends its message to the tutor.
+  const ASKS = {
+    topic: { label: 'Change topic', title: 'Change topic?', body: 'Your tutor will offer some other things to talk about or read.', message: "I'd like to change topic." },
+    end: { label: 'End session', title: 'End the session?', body: 'Your tutor will wrap up with what we did today. Pick up again any time.', message: "Let's stop here for today." },
+  }
+  let menu = $state(false)
+  let asking = $state<keyof typeof ASKS | null>(null)
+  function confirmAsk() {
+    const a = asking && ASKS[asking]
+    asking = null
+    if (a) send(a.message)
+  }
+
   // Buttons for a choice only work on the latest reply.
   const live = (i: number) => i === msgs.length - 1 && !pending && !tutor.busy
   // A pause of half an hour starts a new session (GAP_MS in worker/timeline.ts).
@@ -148,9 +161,6 @@
   </div>
 
   {#if account.user && st?.connected}
-    {#if msgs.length && !pending && !tutor.busy}
-      <div class="chips"><button class="chip" onclick={() => send("I'd like to change topic.")}>Change topic</button></div>
-    {/if}
     <div class="composer">
       <div class="box">
         <AutoTextarea
@@ -165,12 +175,40 @@
           spellcheck="false"
         />
       </div>
-      <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-      </button>
+      <div class="actions">
+        <div class="more">
+          <button class="dots-btn" onclick={() => (menu = !menu)} aria-label="More" aria-expanded={menu} disabled={tutor.busy || !msgs.length}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+          </button>
+          {#if menu}
+            <button class="scrim" aria-label="Close" onclick={() => (menu = false)}></button>
+            <div class="menu" role="menu">
+              {#each Object.entries(ASKS) as [k, a] (k)}
+                <button role="menuitem" onclick={() => ((menu = false), (asking = k as keyof typeof ASKS))}>{a.label}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+        <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+      </div>
     </div>
   {/if}
 </div>
+
+{#if asking}
+  <div class="dialog-scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && (asking = null)}>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+      <h3 id="ask-title">{ASKS[asking].title}</h3>
+      <p>{ASKS[asking].body}</p>
+      <div class="dialog-buttons">
+        <button class="quiet" onclick={() => (asking = null)}>Cancel</button>
+        <button class="primary" onclick={confirmAsk}>{ASKS[asking].label}</button>
+      </div>
+    </div>
+  </div>
+{/if}
 
 <style>
   .chat {
@@ -262,25 +300,6 @@
     text-align: start;
   }
   .choice:active { background: var(--accent-soft); }
-  .chips {
-    display: flex;
-    gap: 8px;
-    padding: 6px 12px 0;
-    max-width: 720px;
-    width: 100%;
-    margin: 0 auto;
-    box-sizing: border-box;
-    border-top: 1px solid var(--border);
-    background: var(--bg-surface);
-  }
-  .chip {
-    padding: 4px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-  }
-  .chips + .composer { border-top: none; }
   .msg :global(.passage) { max-width: 100%; }
   .error { color: var(--danger); font-size: 0.9rem; text-align: center; margin: 4px 0; }
   .link { color: var(--accent-text); text-decoration: underline; font: inherit; }
@@ -291,9 +310,9 @@
   @keyframes blink { 50% { opacity: 1; } }
   .composer {
     display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    padding: 8px 12px calc(8px + var(--safe-bottom));
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px calc(6px + var(--safe-bottom));
     border-top: 1px solid var(--border);
     background: var(--bg-surface);
     max-width: 720px;
@@ -301,7 +320,7 @@
     margin: 0 auto;
     box-sizing: border-box;
   }
-  .box { flex: 1; min-width: 0; display: flex; }
+  .box { min-width: 0; display: flex; }
   .box :global(textarea) {
     font-size: 16px;
     line-height: 1.4;
@@ -309,6 +328,27 @@
     border-radius: 20px;
     display: block;
   }
+  .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .more { position: relative; }
+  .dots-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text-secondary); }
+  .dots-btn:disabled { opacity: 0.4; }
+  .scrim { position: fixed; inset: 0; z-index: 10; cursor: default; }
+  .menu {
+    position: absolute;
+    bottom: 46px;
+    right: 0;
+    z-index: 11;
+    min-width: 180px;
+    padding: 6px 0;
+    border-radius: 12px;
+    background: var(--bg-raised, var(--bg-surface));
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+    display: flex;
+    flex-direction: column;
+  }
+  .menu button { padding: 11px 16px; text-align: start; font-size: 0.95rem; color: var(--text-primary); }
+  .menu button:active { background: var(--accent-soft); }
   .send {
     width: 40px;
     height: 40px;
@@ -320,4 +360,11 @@
     color: var(--bg-surface);
   }
   .send:disabled { opacity: 0.4; }
+  .dialog-scrim { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.45); display: grid; place-items: center; padding: 20px; }
+  .dialog { width: 100%; max-width: 360px; padding: 20px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--border); }
+  .dialog h3 { margin: 0 0 8px; font-size: 1.1rem; }
+  .dialog p { margin: 0 0 18px; color: var(--text-secondary); line-height: 1.45; }
+  .dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+  .dialog-buttons .primary { margin: 0; padding: 9px 18px; }
+  .quiet { padding: 9px 14px; border-radius: 999px; color: var(--text-secondary); }
 </style>
