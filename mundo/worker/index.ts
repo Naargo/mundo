@@ -1,0 +1,203 @@
+// Mundo's API. Static files come from the assets binding; this Worker only
+// sees /api/*. Sign-in is login.finereli.com, and only ALLOWED_EMAILS (a
+// secret, comma-separated) may use it. Model calls run on each learner's own
+// OpenRouter key; the voice is the course app's (SpeechApi in kit/src/worker).
+import { verifyLogin, type LoginClaims } from './verify-login'
+import { DEFAULT_MODEL, MODELS, ModelError, stream } from './model'
+import { DEFAULT_LANG, LANGUAGES } from './languages'
+import { reminder, systemPrompt } from './prompt'
+import { build, compress, forget, insert, messages, validZone } from './timeline'
+
+interface Speech {
+  say(text: string): Promise<Uint8Array | null>
+}
+export interface Env {
+  ASSETS: Fetcher
+  DB: D1Database
+  SPEECH_PT: Fetcher & Speech
+  ALLOWED_EMAILS?: string
+  LOGIN_ISSUER?: string // a stand-in login service, for tests only
+}
+
+const AUDIENCE = ['https://mundo.finereli.com', 'http://localhost:5173', 'http://localhost:8787']
+
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
+const error = (message: string, status: number, code?: string) => json({ error: message, code }, status)
+
+async function signedIn(request: Request, env: Env): Promise<LoginClaims | Response> {
+  const user = await verifyLogin(request, { audience: AUDIENCE, issuer: env.LOGIN_ISSUER || undefined })
+  if (!user || !user.email_verified) return error('Sign in first', 401)
+  const allowed = (env.ALLOWED_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+  if (!allowed.includes(user.email.toLowerCase())) return error("Mundo is invite-only for now. Ask Eli to let you in.", 403)
+  return user
+}
+
+interface UserRow {
+  sub: string
+  openrouter_key: string | null
+  model: string
+  lang: string
+  focus: string | null
+  notes: string | null
+  total_cost: number
+}
+async function userRow(env: Env, sub: string): Promise<UserRow> {
+  await env.DB.prepare('INSERT OR IGNORE INTO users (sub, created_at) VALUES (?, ?)').bind(sub, Date.now()).run()
+  return (await env.DB.prepare('SELECT * FROM users WHERE sub = ?').bind(sub).first<UserRow>())!
+}
+const modelOf = (u: UserRow) => (MODELS[u.model] ? u.model : DEFAULT_MODEL)
+const langOf = (u: UserRow) => LANGUAGES[u.lang] ?? LANGUAGES[DEFAULT_LANG]
+const firstName = (user: LoginClaims) => (user.name || '').split(' ')[0] || 'the learner'
+
+// The settings as the client sees them. The key never leaves.
+async function state(env: Env, sub: string) {
+  const u = await userRow(env, sub)
+  return {
+    connected: !!u.openrouter_key,
+    model: modelOf(u),
+    models: Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label, in: m.in, out: m.out })),
+    lang: langOf(u).code,
+    langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name })),
+    focus: u.focus ?? '',
+    notes: u.notes ?? '',
+    totalCost: u.total_cost,
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url)
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
+    try {
+      return await route(request, env, ctx, url)
+    } catch (e) {
+      if (!(e instanceof ModelError)) throw e
+      return error(e.message, e.code === 'key' ? 400 : e.code === 'credits' ? 402 : 502, e.code)
+    }
+  },
+} satisfies ExportedHandler<Env>
+
+async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+  const user = await signedIn(request, env)
+  if (user instanceof Response) return user
+  const sub = user.sub
+  const path = url.pathname.slice(4)
+  const method = request.method
+  const body = async <T>() => (await request.json().catch(() => ({}))) as T
+  const tz = validZone(request.headers.get('X-Timezone'))
+
+  if (path === '/state' && method === 'GET') return json(await state(env, sub))
+  if (path === '/settings' && method === 'PUT') {
+    const b = await body<{ model?: string; focus?: string; notes?: string; lang?: string; key?: string }>()
+    await userRow(env, sub)
+    if (b.model && MODELS[b.model]) await env.DB.prepare('UPDATE users SET model = ? WHERE sub = ?').bind(b.model, sub).run()
+    if (b.lang && LANGUAGES[b.lang]) await env.DB.prepare('UPDATE users SET lang = ? WHERE sub = ?').bind(b.lang, sub).run()
+    if (typeof b.focus === 'string') await env.DB.prepare('UPDATE users SET focus = ? WHERE sub = ?').bind(b.focus.trim().slice(0, 500) || null, sub).run()
+    if (typeof b.notes === 'string') await env.DB.prepare('UPDATE users SET notes = ? WHERE sub = ?').bind(b.notes.trim().slice(0, 4000) || null, sub).run()
+    if (typeof b.key === 'string') {
+      const key = b.key.trim()
+      if (!/^sk-or-[\w-]{20,}$/.test(key)) return error("That doesn't look like an OpenRouter key (they start with sk-or-).", 400)
+      const check = await fetch('https://openrouter.ai/api/v1/key', { headers: { Authorization: `Bearer ${key}` } })
+      if (!check.ok) return error('OpenRouter turned that key down.', 400)
+      await env.DB.prepare('UPDATE users SET openrouter_key = ? WHERE sub = ?').bind(key, sub).run()
+    }
+    return json(await state(env, sub))
+  }
+  // OpenRouter's sign-in (PKCE): the client has the code and its verifier.
+  if (path === '/connect' && method === 'POST') {
+    const b = await body<{ code?: string; verifier?: string }>()
+    if (!b.code || !b.verifier) return error('Need the code and its verifier', 400)
+    const res = await fetch('https://openrouter.ai/api/v1/auth/keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: b.code, code_verifier: b.verifier, code_challenge_method: 'S256' }),
+    })
+    if (!res.ok) return error(`OpenRouter wouldn't connect (${res.status})`, 502)
+    const { key } = (await res.json()) as { key?: string }
+    if (!key) return error('OpenRouter sent no key', 502)
+    await userRow(env, sub)
+    await env.DB.prepare('UPDATE users SET openrouter_key = ? WHERE sub = ?').bind(key, sub).run()
+    return json(await state(env, sub))
+  }
+  if (path === '/key' && method === 'DELETE') {
+    await env.DB.prepare('UPDATE users SET openrouter_key = NULL WHERE sub = ?').bind(sub).run()
+    return json(await state(env, sub))
+  }
+
+  // A word or phrase in the course voice, for the [[...]] buttons.
+  if (path === '/say' && method === 'GET') {
+    const t = (url.searchParams.get('t') ?? '').trim()
+    if (!t || t.length > 300) return error('Say what?', 400)
+    const audio = await env.SPEECH_PT.say(t).catch((e) => (console.error('say', String(e)), null))
+    if (!audio) return error("The voice didn't answer. Try again in a moment.", 502)
+    return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } })
+  }
+
+  const u = await userRow(env, sub)
+  const lang = langOf(u)
+
+  if (path === '/chat' && method === 'GET') return json({ messages: await messages(env.DB, sub, lang.code, Number(url.searchParams.get('after') ?? -1)) })
+  if (path === '/chat' && method === 'DELETE') {
+    await forget(env.DB, sub, lang.code)
+    return json({ messages: [] })
+  }
+  if ((path === '/chat' || path === '/prompt') && method === 'POST') {
+    const b = await body<{ text?: string }>()
+    const text = String(b.text ?? '').trim().slice(0, 8000)
+    if (!text) return error('Say something first', 400)
+    if (!u.openrouter_key) return error('Connect OpenRouter first, in Settings.', 400, 'key')
+    const model = MODELS[modelOf(u)]
+    const system = systemPrompt(lang, firstName(user), u.focus ?? '', u.notes ?? '')
+    const now = Date.now()
+    // The learner's message goes in first, so the request is built from the
+    // table; it comes out again if the reply fails, and the app gives the
+    // text back to them.
+    await insert(env.DB, sub, lang.code, 'user', text, now, tz).run()
+    const mine = await env.DB.prepare("SELECT MAX(seq) AS s FROM messages WHERE user_sub = ? AND lang = ? AND role = 'user'").bind(sub, lang.code).first<number>('s')
+    const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang))
+    const request = { model: model.id, max_tokens: 8000, messages: turns }
+    if (path === '/prompt') {
+      await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang.code, mine).run()
+      return json(request)
+    }
+    return reply(env, ctx, sub, lang.code, u, request, mine!, firstName(user), tz)
+  }
+  return error('Not found', 404)
+}
+
+// The reply, streamed as server-sent events: {t} for each piece, then {done,
+// messages, totalCost} once it's saved, or {error}. It runs past the
+// response if the phone sleeps mid-reply, so the answer is still saved.
+function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: UserRow, request: Record<string, unknown>, mine: number, learner: string, tz: string): Response {
+  const { readable, writable } = new TransformStream<Uint8Array>()
+  const writer = writable.getWriter()
+  const enc = new TextEncoder()
+  let open = true
+  const send = (o: unknown) => {
+    if (!open) return
+    writer.write(enc.encode(`data: ${JSON.stringify(o)}\n\n`)).catch(() => (open = false))
+  }
+  const work = (async () => {
+    try {
+      const r = await stream(u.openrouter_key!, request, (t) => send({ t }))
+      if (!r.text) throw new ModelError('The tutor sent back nothing. Try again.', 'model')
+      await insert(env.DB, sub, lang, 'assistant', r.text, Date.now(), tz).run()
+      await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(r.usage.cost, sub).run()
+      const saved = await messages(env.DB, sub, lang, mine - 1)
+      const total = await env.DB.prepare('SELECT total_cost FROM users WHERE sub = ?').bind(sub).first<number>('total_cost')
+      send({ done: true, messages: saved, totalCost: total })
+      open && (await writer.close().catch(() => {}))
+      open = false
+      const cost = await compress(env.DB, sub, LANGUAGES[lang], u.openrouter_key!, learner).catch((e) => (console.error('compress', String(e)), 0))
+      if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
+    } catch (e) {
+      await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang, mine).run()
+      send({ error: e instanceof Error ? e.message : String(e), code: e instanceof ModelError ? e.code : 'model' })
+    } finally {
+      open && (await writer.close().catch(() => {}))
+      open = false
+    }
+  })()
+  ctx.waitUntil(work)
+  return new Response(readable, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' } })
+}

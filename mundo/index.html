@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- pwa-kit: shell/index.html v15 -->
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover for the safe areas (iOS); no user scaling because
+         this is an app, not a page (a deliberate choice - see
+         reference/shell.md); resizes-content so the keyboard shrinks the
+         layout viewport, and with it the fixed #app (css/base.css). -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content"
+    />
+    <title>Mundo</title>
+    <meta name="description" content="Learn a language by talking it through with a tutor." />
+
+    <meta name="theme-color" content="#14181c" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mundo" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" href="/icons/favicon.png" type="image/png" />
+    <!-- Dark mode before the first paint (reference/behavior.md -> Boot). -->
+    <script>try{var s=JSON.parse(localStorage.getItem('mundo.settings')||'{}');var d=s.dark!==false;document.documentElement.classList.toggle('dark',d);document.querySelector('meta[name=theme-color]').setAttribute('content',d?'#14181c':'#f4f1ea')}catch(e){}</script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- Captured here, before the bundle: the event fires before Svelte mounts
+         and a component listener misses it. InstallBanner picks it up. -->
+    <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaInstallPrompt=e})</script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

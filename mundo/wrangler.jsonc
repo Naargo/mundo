@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mundo",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  // The app is static; the Worker answers /api/* (worker/index.ts). Who may
+  // sign in is the ALLOWED_EMAILS secret (comma-separated).
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "mundo-db", "database_id": "2987ba59-6011-48a3-9e15-3133f2bd2b57" }],
+  // The course voices: each course app's SpeechApi entrypoint
+  // (kit/src/worker/index.ts), not on the internet.
+  "services": [{ "binding": "SPEECH_PT", "service": "bora-portuguese", "entrypoint": "SpeechApi" }],
+  // The course briefs, imported as text into the prompt (worker/languages.ts).
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "mundo.finereli.com", "custom_domain": true }]
+}

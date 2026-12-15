@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { WorkerEntrypoint } from "cloudflare:workers";
 import type { AppContext, Env } from "./types";
 import { authRoutes } from "./auth";
 import { readCookie, sessionCookieName, verifySession } from "./session";
@@ -237,3 +238,15 @@ app.post("/api/tts", async (c) => {
 app.all("/api/*", (c) => c.json({ error: "not found" }, 404));
 
 export default app;
+
+// The course voice for other workers on the account (Mundo, the tutor at
+// mundo.finereli.com), over a service binding. It isn't on the internet,
+// so it needs no session; nothing calls it unless a worker binds to it.
+export class SpeechApi extends WorkerEntrypoint<Env> {
+  // Bytes as a Uint8Array: wrangler's remote bindings can't pass an
+  // ArrayBuffer ("Cannot serialize value").
+  async say(text: string): Promise<Uint8Array | null> {
+    const res = await synthesize(this.env, String(text ?? ""));
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+  }
+}

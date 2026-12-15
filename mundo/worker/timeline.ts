@@ -1,0 +1,202 @@
+// One long conversation per learner and language, compressed by distance the
+// way Slow Reader's companion timeline is (worker/timeline.ts there): recent
+// messages stay whole; once there are too many characters of them, the
+// oldest stretch is summarized, and five summaries of a tier roll up into one
+// a tier higher. The prompt only grows at its end, so the cache holds until a
+// new summary forms.
+import { WORKHORSE, complete } from './model'
+import type { Language } from './languages'
+
+export interface Message {
+  seq: number
+  role: 'user' | 'assistant'
+  content: string
+  created_at: number
+  tz: string | null
+}
+interface Summary {
+  tier: number
+  first_seq: number
+  last_seq: number
+  text: string
+  start_at: number
+  end_at: number
+}
+
+const SUMMARIZE_AT = 30_000 // chars of unsummarized messages before the oldest stretch is summarized
+const STRETCH = 8_000 // chars of messages in one tier-0 summary
+const FAN_IN = 5 // summaries combined into one a tier up
+
+export async function messages(db: D1Database, sub: string, lang: string, after = -1): Promise<Message[]> {
+  return (await db.prepare('SELECT seq, role, content, created_at, tz FROM messages WHERE user_sub = ? AND lang = ? AND seq > ? ORDER BY seq').bind(sub, lang, after).all<Message>()).results
+}
+
+async function summaries(db: D1Database, sub: string, lang: string): Promise<Summary[]> {
+  return (await db.prepare('SELECT tier, first_seq, last_seq, text, start_at, end_at FROM summaries WHERE user_sub = ? AND lang = ? ORDER BY first_seq, tier').bind(sub, lang).all<Summary>()).results
+}
+
+// seq comes from the table at write time, so two devices can't collide.
+export function insert(db: D1Database, sub: string, lang: string, role: 'user' | 'assistant', content: string, at: number, tz: string) {
+  return db
+    .prepare(
+      `INSERT INTO messages (user_sub, lang, seq, role, content, created_at, tz)
+       VALUES (?1, ?2, (SELECT COALESCE(MAX(seq), -1) + 1 FROM messages WHERE user_sub = ?1 AND lang = ?2), ?3, ?4, ?5, ?6)`
+    )
+    .bind(sub, lang, role, content, at, tz)
+}
+
+// ------------------------------------------------------------------ time
+
+export const validZone = (tz: string | null | undefined): string => {
+  if (!tz) return 'UTC'
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz })
+    return tz
+  } catch {
+    return 'UTC'
+  }
+}
+const when = (ms: number, tz: string | null) => {
+  const z = validZone(tz)
+  return new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: z })
+}
+const GAP_MS = 30 * 60 * 1000
+function gapLabel(ms: number): string {
+  const min = Math.round(ms / 60000)
+  if (min < 60) return `${min} min later`
+  const h = Math.floor(min / 60)
+  if (h < 48) return `${h} h later`
+  return `${Math.round(h / 24)} days later`
+}
+
+// ---------------------------------------------------------------- prompt
+
+// Which summaries stand for the conversation up to `upTo` (a seq): the
+// coarsest covering each point, then the newest finer summary of each tier
+// below the last one, so detail rises toward the present.
+function cover(sums: Summary[], upTo: number): Summary[] {
+  const out: Summary[] = []
+  let at = 0
+  while (at <= upTo) {
+    let pick: Summary | null = null
+    for (const s of sums) if (s.first_seq <= at && s.last_seq >= at && (!pick || s.tier > pick.tier)) pick = s
+    if (!pick) {
+      const next = sums.filter((s) => s.first_seq > at).reduce((m, s) => Math.min(m, s.first_seq), Infinity)
+      if (next === Infinity) break
+      at = next
+      continue
+    }
+    out.push(pick)
+    at = pick.last_seq + 1
+  }
+  const last = out[out.length - 1]
+  if (last && last.tier > 0) {
+    for (let t = last.tier - 1; t >= 0; t--) {
+      const finer = sums.filter((s) => s.tier === t && s.last_seq <= upTo && !out.includes(s))
+      if (finer.length) out.push(finer[finer.length - 1])
+    }
+    out.sort((a, b) => a.first_seq - b.first_seq || b.tier - a.tier)
+  }
+  return out
+}
+
+type Turn = { role: string; content: string | Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl: '1h' } }> }
+
+// The request's messages: the system prompt, the summarized past, then every
+// message since, whole. Cache marks on the system prompt, the end of the
+// past, and the turn before last (Anthropic models only).
+export async function build(db: D1Database, sub: string, lang: string, system: string, modelId: string, reminder: string): Promise<Turn[]> {
+  const [msgs, sums] = await Promise.all([messages(db, sub, lang), summaries(db, sub, lang)])
+  const boundary = sums.filter((s) => s.tier === 0).reduce((m, s) => Math.max(m, s.last_seq), -1)
+  const turns: Array<{ role: string; content: string }> = []
+  let pastEnd = -1
+  const past = cover(sums, boundary)
+  if (past.length) {
+    turns.push({ role: 'user', content: `<past>\n${past.map((s) => `<summary from="${when(s.start_at, null)}" to="${when(s.end_at, null)}">\n${s.text}\n</summary>`).join('\n')}\n</past>` })
+    turns.push({ role: 'assistant', content: 'I have our earlier sessions in mind.' })
+    pastEnd = turns.length - 1
+  }
+  let prevAt = past.length ? Math.max(...past.map((s) => s.end_at)) : null
+  for (const m of msgs) {
+    if (m.seq <= boundary) continue
+    let content = m.content
+    if (m.role === 'user') {
+      content = `<message time="${when(m.created_at, m.tz)}">\n${m.content}\n</message>`
+      if (prevAt != null && m.created_at - prevAt > GAP_MS) content = `(${gapLabel(m.created_at - prevAt)})\n${content}`
+    }
+    const last = turns[turns.length - 1]
+    if (last && last.role === m.role) last.content = `${last.content}\n\n${content}`
+    else turns.push({ role: m.role, content })
+    prevAt = m.created_at
+  }
+  const last = turns[turns.length - 1]
+  if (last?.role === 'user' && reminder) last.content = `${last.content}\n\n${reminder}`
+  const all: Array<{ role: string; content: string }> = [{ role: 'system', content: system }, ...turns]
+  const marks = new Set([0, pastEnd >= 0 ? pastEnd + 1 : -1, all.length - 2].filter((i) => i >= 0 && i < all.length - 1))
+  return modelId.startsWith('anthropic/')
+    ? all.map((m, i) => (marks.has(i) ? { role: m.role, content: [{ type: 'text' as const, text: m.content, cache_control: { type: 'ephemeral' as const, ttl: '1h' as const } }] } : m))
+    : all
+}
+
+// ----------------------------------------------------------- compression
+
+const SUMMARY_SYSTEM = (lang: Language, learner: string) =>
+  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Summarize the stretch of conversation you're given, in the tutor's own voice ("I taught...", "they tried..."), keeping strictly to what's in it. This is what the tutor will have of these sessions from now on, so keep what teaching needs: each new piece of the language that came up, and the words and phrases they met (in ${lang.name}, exactly as written); what they built easily; what they got wrong, the wrong form they produced, and whether it was fixed; what they asked about; anything about their life, plans or preferences they mentioned, and how they want to be taught. End with where things stand: what the next step was going to be. Never invent anything the lines don't show. Plain prose, no headers, as long as it needs to be.`
+const ROLLUP_SYSTEM = (lang: Language, learner: string) =>
+  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Combine these consecutive summaries into one coarser summary in the tutor's voice, oldest first, keeping strictly to what they say. Keep what teaching still needs: everything taught (the ${lang.name} words and structures, as written), which of them they now own and which still trip them up, recurring mistakes, what they've said about their life and how they like to learn, and where things stand at the end. Plain prose, no headers.`
+
+// Summarize the oldest stretch while there's too much whole conversation,
+// then roll five summaries into one a tier up while a tier has five spare.
+// Returns what it cost.
+export async function compress(db: D1Database, sub: string, lang: Language, key: string, learner: string): Promise<number> {
+  const [msgs, sums] = await Promise.all([messages(db, sub, lang.code), summaries(db, sub, lang.code)])
+  let cost = 0
+  let boundary = sums.filter((s) => s.tier === 0).reduce((m, s) => Math.max(m, s.last_seq), -1)
+  const add: Array<Summary & { created_at: number }> = []
+  for (let guard = 0; guard < 6; guard++) {
+    const open = msgs.filter((m) => m.seq > boundary)
+    if (open.reduce((n, m) => n + m.content.length, 0) <= SUMMARIZE_AT) break
+    const stretch: Message[] = []
+    let chars = 0
+    for (const m of open) {
+      stretch.push(m)
+      chars += m.content.length
+      // End a stretch on a tutor message, so a question and its answer stay together.
+      if (chars >= STRETCH && m.role === 'assistant') break
+    }
+    const body = stretch.map((m) => `[${when(m.created_at, m.tz)}] ${m.role === 'user' ? learner : 'Tutor'}: ${m.content}`).join('\n\n')
+    const r = await complete(key, WORKHORSE, SUMMARY_SYSTEM(lang, learner), body, 2000)
+    cost += r.cost
+    if (!r.text) break
+    add.push({ tier: 0, first_seq: stretch[0].seq, last_seq: stretch[stretch.length - 1].seq, text: r.text, start_at: stretch[0].created_at, end_at: stretch[stretch.length - 1].created_at, created_at: Date.now() })
+    boundary = stretch[stretch.length - 1].seq
+  }
+  const all = [...sums, ...add]
+  for (let tier = 0; tier < 6; tier++) {
+    const above = all.filter((s) => s.tier === tier + 1).reduce((m, s) => Math.max(m, s.last_seq), -1)
+    const spare = all.filter((s) => s.tier === tier && s.first_seq > above).sort((a, b) => a.first_seq - b.first_seq)
+    for (let i = 0; i + FAN_IN <= spare.length; i += FAN_IN) {
+      const group = spare.slice(i, i + FAN_IN)
+      const r = await complete(key, WORKHORSE, ROLLUP_SYSTEM(lang, learner), group.map((s) => `[${when(s.start_at, null)} to ${when(s.end_at, null)}] ${s.text}`).join('\n\n'), 2500)
+      cost += r.cost
+      if (!r.text) break
+      const s = { tier: tier + 1, first_seq: group[0].first_seq, last_seq: group[group.length - 1].last_seq, text: r.text, start_at: group[0].start_at, end_at: group[group.length - 1].end_at, created_at: Date.now() }
+      add.push(s)
+      all.push(s)
+    }
+  }
+  if (add.length) {
+    await db.batch(
+      add.map((s) =>
+        db
+          .prepare('INSERT OR REPLACE INTO summaries (user_sub, lang, tier, first_seq, last_seq, text, start_at, end_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(sub, lang.code, s.tier, s.first_seq, s.last_seq, s.text, s.start_at, s.end_at, s.created_at)
+      )
+    )
+  }
+  return cost
+}
+
+export async function forget(db: D1Database, sub: string, lang: string) {
+  await db.batch([db.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ?').bind(sub, lang), db.prepare('DELETE FROM summaries WHERE user_sub = ? AND lang = ?').bind(sub, lang)])
+}

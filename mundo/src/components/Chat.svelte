@@ -1,0 +1,280 @@
+<script lang="ts">
+  // The lesson: one long conversation with the tutor. Words in [[...]] come
+  // as buttons that play them; the send path follows reference/chat.md in the
+  // pwa kit (optimistic insert, never eat a message, Enter by pointer type).
+  import { tick } from 'svelte'
+  import { account, login } from '../lib/account.svelte'
+  import { tutor, type Message } from '../lib/tutor.svelte'
+  import { markdown } from '../lib/markdown'
+
+  let draft = $state(localStorage.getItem('mundo.draft') ?? '')
+  let pending = $state<{ mine: string; reply: string } | null>(null)
+  let error = $state<string | null>(null)
+  let list = $state<HTMLElement>()
+  let box = $state<HTMLTextAreaElement>()
+  let sending = false
+
+  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
+
+  $effect(() => {
+    if (account.user) {
+      tutor.load()
+      tutor.loadMessages().then(() => scrollDown(true))
+    }
+  })
+  $effect(() => {
+    localStorage.setItem('mundo.draft', draft)
+  })
+
+  const st = $derived(tutor.state)
+  const msgs = $derived(tutor.messages ?? [])
+
+  // Follow the reply as it streams, unless they've scrolled up to read.
+  function nearBottom() {
+    return !list || list.scrollHeight - list.scrollTop - list.clientHeight < 120
+  }
+  async function scrollDown(force = false) {
+    const follow = force || nearBottom()
+    await tick()
+    if (follow && list) list.scrollTop = list.scrollHeight
+  }
+
+  async function send(text = draft.trim()) {
+    if (!text || sending || tutor.busy) return
+    sending = true
+    error = null
+    const keep = draft
+    draft = ''
+    pending = { mine: text, reply: '' }
+    scrollDown(true)
+    resize()
+    try {
+      const saved = await tutor.send(text, (t) => {
+        if (pending) pending.reply += t
+        scrollDown()
+      })
+      tutor.messages = [...(tutor.messages ?? []), ...saved.filter((m) => !tutor.messages?.some((x) => x.seq === m.seq))]
+      pending = null
+      scrollDown()
+    } catch (e) {
+      pending = null
+      error = e instanceof Error ? e.message : String(e)
+      // Never eat a message: what they wrote goes back in the box.
+      if (!draft) draft = keep || text
+    } finally {
+      sending = false
+    }
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key !== 'Enter' || e.isComposing || touch || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    send()
+  }
+
+  function resize() {
+    if (!box) return
+    box.style.height = 'auto'
+    box.style.height = `${Math.min(box.scrollHeight, 160)}px`
+  }
+  $effect(() => {
+    void draft
+    resize()
+  })
+
+  // A tap on a word to hear.
+  function onClick(e: MouseEvent) {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button.say')
+    if (b?.dataset.say) tutor.say(b.dataset.say)
+  }
+
+  const html = (m: Pick<Message, 'content'>) => markdown(m.content)
+  const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const newDay = (i: number) => i === 0 || day(msgs[i - 1].created_at) !== day(msgs[i].created_at)
+</script>
+
+<div class="chat">
+  <div class="list" bind:this={list} onclick={onClick} role="presentation">
+    {#if !account.user}
+      <div class="intro">
+        <h2>Learn a language by talking it through.</h2>
+        <p>Your tutor gives you one small piece at a time and asks you to build things you've never said. You'll guess, get some wrong, and work it out. Tap any green word to hear it.</p>
+        <button class="primary" onclick={() => login.signIn()}>Sign in with Google</button>
+      </div>
+    {:else if st && !st.connected}
+      <div class="intro">
+        <h2>Connect OpenRouter</h2>
+        <p>The tutor runs on your own OpenRouter account, so you pay OpenRouter for what you use: a lesson costs a few cents on Sonnet, less on Haiku.</p>
+        <button class="primary" onclick={() => tutor.connect()}>Connect OpenRouter</button>
+        <p class="small">Or paste a key in <a href="#/settings/tutor">Settings</a>.</p>
+      </div>
+    {:else if tutor.messages && !msgs.length && !pending}
+      <div class="intro">
+        <h2>Olá!</h2>
+        <p>We'll start from the very beginning, with how Portuguese sounds, and build from there. If you already know some, just say so.</p>
+        {#if st?.focus}<p class="small">Focus: {st.focus}. Change it in <a href="#/settings/tutor">Settings</a>.</p>{:else}<p class="small">You can give the lessons a focus, like the grocery store or a book, in <a href="#/settings/tutor">Settings</a>.</p>{/if}
+        <button class="primary" onclick={() => send("Hi! Let's start.")}>Let's start</button>
+      </div>
+    {/if}
+
+    {#each msgs as m, i (m.seq)}
+      {#if newDay(i)}<div class="day">{day(m.created_at)}</div>{/if}
+      <div class="msg {m.role}">{@html m.role === 'assistant' ? html(m) : ''}{#if m.role === 'user'}<p>{m.content}</p>{/if}</div>
+    {/each}
+    {#if pending}
+      <div class="msg user"><p>{pending.mine}</p></div>
+      <div class="msg assistant">
+        {#if pending.reply}{@html markdown(pending.reply)}{:else}<span class="dots"><i></i><i></i><i></i></span>{/if}
+      </div>
+    {/if}
+    {#if error}
+      <p class="error">{error}{#if error.includes('OpenRouter')} <a href="#/settings/tutor">Settings</a>{/if}</p>
+    {/if}
+    {#if tutor.notice}
+      <p class="error" role="status">{tutor.notice} <button class="link" onclick={() => (tutor.notice = null)}>OK</button></p>
+    {/if}
+  </div>
+
+  {#if account.user && st?.connected}
+    <div class="composer">
+      <textarea
+        bind:this={box}
+        bind:value={draft}
+        onkeydown={onKey}
+        rows="1"
+        placeholder="Your answer…"
+        lang="pt"
+        autocomplete="off"
+        autocapitalize="sentences"
+        spellcheck="false"
+      ></textarea>
+      <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .chat {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  .intro {
+    margin: auto 0;
+    padding: 20px 6px;
+    text-align: center;
+  }
+  .intro h2 { font-family: var(--font-title); font-weight: 600; font-size: 1.6rem; color: var(--accent-text); margin: 0 0 10px; }
+  .intro p { color: var(--text-secondary); line-height: 1.5; margin: 0 0 18px; }
+  .intro .small { font-size: 0.88rem; }
+  .primary {
+    padding: 11px 22px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--bg-surface);
+    font-weight: 500;
+    font-size: 1rem;
+    margin-bottom: 14px;
+  }
+  .day { align-self: center; font-size: 0.75rem; color: var(--text-secondary); padding: 6px 0 0; }
+  .msg {
+    max-width: 88%;
+    line-height: 1.5;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .msg :global(p) { margin: 0 0 0.6em; }
+  .msg :global(p:last-child) { margin-bottom: 0; }
+  .msg :global(ul), .msg :global(ol) { margin: 0 0 0.6em; padding-inline-start: 1.3em; }
+  .msg :global(blockquote) { margin: 0 0 0.6em; padding-inline-start: 10px; border-inline-start: 3px solid var(--border); color: var(--text-secondary); }
+  .msg :global(.h) { font-weight: 600; }
+  .assistant { align-self: flex-start; color: var(--text-primary); }
+  .user {
+    align-self: flex-end;
+    background: var(--accent-soft);
+    color: var(--text-primary);
+    padding: 8px 13px;
+    border-radius: 18px 18px 4px 18px;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+  .assistant { user-select: text; }
+  /* A word to hear: green, like the course app's, and tappable. */
+  .msg :global(button.say) {
+    display: inline;
+    padding: 0 2px;
+    margin: 0;
+    border-radius: 4px;
+    color: #1f8a4c;
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    user-select: text;
+  }
+  :global(.dark) .msg :global(button.say) { color: #5fd08f; }
+  .msg :global(button.say .ear) { display: inline; vertical-align: -1px; margin-inline-start: 3px; opacity: 0.7; }
+  .msg :global(button.say:active) { background: color-mix(in srgb, #1f8a4c 15%, transparent); }
+  .error { color: var(--danger); font-size: 0.9rem; text-align: center; margin: 4px 0; }
+  .link { color: var(--accent-text); text-decoration: underline; font: inherit; }
+  .dots { display: inline-flex; gap: 4px; padding: 6px 0; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-secondary); opacity: 0.4; animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: 0.2s; }
+  .dots i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 50% { opacity: 1; } }
+  .composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 12px calc(8px + var(--safe-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+    padding: 9px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--text-primary);
+    max-height: 160px;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .send {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg-surface);
+  }
+  .send:disabled { opacity: 0.4; }
+</style>

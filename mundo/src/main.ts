@@ -1,0 +1,22 @@
+// pwa-kit: shell/src/main.ts v15
+import './app.css'
+import { mount } from 'svelte'
+import App from './App.svelte'
+import { updates } from '$shared/lib/updates.svelte'
+import { applyTheme } from './lib/settings.svelte'
+import { router } from './lib/router.svelte'
+import { login } from './lib/account.svelte'
+import { tutor } from './lib/tutor.svelte'
+
+applyTheme()
+// A silent update waits while the tutor is answering.
+updates.init({ canReload: () => !tutor.busy })
+router.start()
+// Finishes a sign-in that fell back to a full redirect, and slides the token.
+// Then back from OpenRouter's sign-in, if that's where we've been.
+login
+  .handleRedirect()
+  .then(() => tutor.finishConnect())
+  .catch(() => {})
+
+export default mount(App, { target: document.getElementById('app')! })

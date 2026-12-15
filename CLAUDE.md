@@ -1,6 +1,8 @@
 # Languages monorepo
 
-Separate course apps (one deploy each) built from a shared kit. Read
+Separate course apps (one deploy each) built from a shared kit, and
+Mundo (`mundo/`), a chat tutor that uses the Portuguese brief and voice;
+it has its own CLAUDE.md. Read
 `README.md` for the layout and `kit/README.md` for how a course plugs into
 the kit. Each course has its own CLAUDE.md and a design brief in
 `courses/<language>/docs/`; read the brief before editing that course's

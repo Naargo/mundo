@@ -1,0 +1,44 @@
+@import '../shared/css/base.css';
+
+/* Azulejo blue on a limewashed wall; the dark theme is the same blue at night. */
+:root {
+  --accent: #2c5ea8;
+  --accent-deep: #1d3f73;
+  --accent-light: #7fa6dc;
+  --accent-text: #24508f;
+  --accent-soft: #e3eaf5;
+
+  --bg-surface: #f4f1ea;
+  --bg-raised: #fffdf8;
+  --bg-hover: #e9e4d9;
+  --text-primary: #23262b;
+  --text-secondary: #686c73;
+  --border: #ddd7ca;
+
+  --topbar-bg: var(--bg-surface);
+  --topbar-fg: var(--text-secondary);
+  --topbar-title-fg: var(--accent-text);
+  --topbar-title-font: var(--font-title);
+  --topbar-title-size: 1.45rem;
+  --topbar-title-weight: 600;
+
+  --font-title: Georgia, 'Times New Roman', serif;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --accent: #6f9ee0;
+  --accent-deep: #3d6db0;
+  --accent-light: #a7c4ee;
+  --accent-text: #8fb5ea;
+  --accent-soft: #1d2a3b;
+
+  --bg-surface: #14181c;
+  --bg-raised: #1c2127;
+  --bg-hover: #242a31;
+  --text-primary: #e6e3dc;
+  --text-secondary: #9a9da3;
+  --border: #2e353d;
+}
+
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }

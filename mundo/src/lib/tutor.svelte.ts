@@ -1,0 +1,194 @@
+// The tutor, client side. The server holds the OpenRouter key and makes every
+// model call; this keeps the settings it reports, the conversation, and the
+// voice for the [[...]] buttons. The streaming and the OpenRouter sign-in
+// come from Slow Reader's lib/companion.svelte.ts.
+import { api, apiJson } from './api'
+
+export interface ModelInfo {
+  key: string
+  label: string
+  in: number
+  out: number
+}
+export interface Message {
+  seq: number
+  role: 'user' | 'assistant'
+  content: string
+  created_at: number
+}
+interface State {
+  connected: boolean
+  model: string
+  models: ModelInfo[]
+  lang: string
+  langs: Array<{ code: string; name: string }>
+  focus: string
+  notes: string
+  totalCost: number
+}
+
+export class TutorError extends Error {
+  constructor(
+    message: string,
+    public code?: string
+  ) {
+    super(message)
+  }
+}
+async function failure(res: Response): Promise<TutorError> {
+  const e = (await res.json().catch(() => ({}))) as { error?: string; code?: string }
+  return new TutorError(e.error || `Something went wrong (${res.status})`, e.code)
+}
+
+class Tutor {
+  state = $state<State | null>(null)
+  messages = $state<Message[] | null>(null)
+  busy = $state(false) // a reply is streaming
+  notice = $state<string | null>(null)
+  playing = $state<string | null>(null)
+
+  async load() {
+    try {
+      this.state = await apiJson<State>('/api/state')
+    } catch {}
+    return this.state
+  }
+
+  async loadMessages() {
+    try {
+      this.messages = (await apiJson<{ messages: Message[] }>('/api/chat')).messages
+    } catch {}
+  }
+
+  async save(s: { model?: string; focus?: string; notes?: string; key?: string; lang?: string }) {
+    this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
+  }
+
+  async disconnect() {
+    this.state = await apiJson<State>('/api/key', { method: 'DELETE' })
+  }
+
+  async startOver() {
+    await apiJson('/api/chat', { method: 'DELETE' })
+    this.messages = []
+  }
+
+  // ---- OpenRouter's sign-in (PKCE). The browser goes to openrouter.ai and
+  // comes back to /?code=...; finishConnect() takes it from there.
+  async connect() {
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)))
+    const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))))
+    // localStorage: an installed app opens openrouter.ai in a browser tab,
+    // and the tab that comes back is a different one.
+    localStorage.setItem('mundo.or', JSON.stringify({ verifier }))
+    location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(`${location.origin}/`)}&code_challenge=${challenge}&code_challenge_method=S256`
+  }
+
+  async finishConnect() {
+    const q = new URLSearchParams(location.search)
+    const saved = JSON.parse(localStorage.getItem('mundo.or') ?? 'null') as { verifier: string } | null
+    if (!q.has('code') || !saved) return
+    localStorage.removeItem('mundo.or')
+    history.replaceState(null, '', '/#/settings/tutor')
+    dispatchEvent(new HashChangeEvent('hashchange'))
+    try {
+      this.state = await apiJson<State>('/api/connect', { method: 'POST', body: { code: q.get('code'), verifier: saved.verifier } })
+      this.notice = null
+    } catch (e) {
+      this.notice = `Connecting to OpenRouter failed: ${e instanceof Error ? e.message : e}`
+    }
+  }
+
+  // ---- talking
+
+  // Sends what they wrote; the reply streams into onPiece. Resolves with the
+  // two saved messages. The server finishes and saves a reply even when the
+  // connection drops, so a broken stream looks for the saved pair first.
+  async send(text: string, onPiece: (t: string) => void): Promise<Message[]> {
+    this.busy = true
+    const before = this.messages?.at(-1)?.seq ?? -1
+    try {
+      return await this.read(text, onPiece)
+    } catch (e) {
+      if (e instanceof TutorError && e.code !== 'cut') throw e
+      const saved = await this.recover(text, before)
+      if (saved) return saved
+      throw e instanceof TutorError ? e : new TutorError('The connection dropped. Try again.')
+    } finally {
+      this.busy = false
+    }
+  }
+
+  private async recover(text: string, before: number): Promise<Message[] | null> {
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 3000))
+      const all = await apiJson<{ messages: Message[] }>(`/api/chat?after=${before}`).catch(() => null)
+      if (!all) continue
+      const k = all.messages.findIndex((m) => m.role === 'user' && m.content === text)
+      if (k >= 0 && all.messages[k + 1]?.role === 'assistant') return all.messages.slice(k, k + 2)
+    }
+    return null
+  }
+
+  private async read(text: string, onPiece: (t: string) => void): Promise<Message[]> {
+    const res = await api('/api/chat', { method: 'POST', body: { text } })
+    if (!res.ok || !res.body) throw await failure(res)
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buf += value
+      let i: number
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const line = buf.slice(0, i)
+        buf = buf.slice(i + 2)
+        if (!line.startsWith('data: ')) continue
+        const ev = JSON.parse(line.slice(6)) as { t?: string; done?: boolean; messages?: Message[]; totalCost?: number; error?: string; code?: string }
+        if (ev.t) onPiece(ev.t)
+        if (ev.error) throw new TutorError(ev.error, ev.code)
+        if (ev.done) {
+          if (this.state && typeof ev.totalCost === 'number') this.state.totalCost = ev.totalCost
+          return ev.messages ?? []
+        }
+      }
+    }
+    throw new TutorError('The reply was cut off.', 'cut')
+  }
+
+  // ---- the voice
+
+  #clips = new Map<string, Promise<string>>()
+  #audio: HTMLAudioElement | null = null
+
+  // Plays a word or phrase in the course voice. Each is fetched once per
+  // session (the server caches it for good).
+  async say(text: string) {
+    this.#audio?.pause()
+    this.playing = text
+    try {
+      let url = this.#clips.get(text)
+      if (!url) {
+        url = api(`/api/say?t=${encodeURIComponent(text)}`).then(async (r) => {
+          if (!r.ok) throw await failure(r)
+          return URL.createObjectURL(await r.blob())
+        })
+        this.#clips.set(text, url)
+        url.catch(() => this.#clips.delete(text))
+      }
+      const audio = new Audio(await url)
+      this.#audio = audio
+      audio.onended = audio.onerror = () => {
+        if (this.#audio === audio) this.playing = null
+      }
+      await audio.play()
+    } catch (e) {
+      this.playing = null
+      this.notice = `Couldn't play that: ${e instanceof Error ? e.message : e}`
+    }
+  }
+}
+
+const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+export const tutor = new Tutor()
