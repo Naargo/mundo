@@ -3,10 +3,11 @@
 // secret, comma-separated) may use it. Model calls run on each learner's own
 // OpenRouter key; the voice is the course app's (SpeechApi in kit/src/worker).
 import { verifyLogin, type LoginClaims } from './verify-login'
-import { DEFAULT_MODEL, MODELS, ModelError, stream } from './model'
+import { DEFAULT_MODEL, MODELS, ModelError, WORKHORSE, complete, stream } from './model'
 import { DEFAULT_LANG, LANGUAGES } from './languages'
 import { reminder, systemPrompt } from './prompt'
 import { build, compress, forget, insert, messages, validZone } from './timeline'
+import { BOOK, Reader, markerStream, story, type Mark } from './books'
 
 interface Speech {
   say(text: string): Promise<Uint8Array | null>
@@ -37,7 +38,6 @@ interface UserRow {
   openrouter_key: string | null
   model: string
   lang: string
-  focus: string | null
   notes: string | null
   total_cost: number
 }
@@ -58,7 +58,6 @@ async function state(env: Env, sub: string) {
     models: Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label, in: m.in, out: m.out })),
     lang: langOf(u).code,
     langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name })),
-    focus: u.focus ?? '',
     notes: u.notes ?? '',
     totalCost: u.total_cost,
   }
@@ -88,11 +87,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
 
   if (path === '/state' && method === 'GET') return json(await state(env, sub))
   if (path === '/settings' && method === 'PUT') {
-    const b = await body<{ model?: string; focus?: string; notes?: string; lang?: string; key?: string }>()
+    const b = await body<{ model?: string; notes?: string; lang?: string; key?: string }>()
     await userRow(env, sub)
     if (b.model && MODELS[b.model]) await env.DB.prepare('UPDATE users SET model = ? WHERE sub = ?').bind(b.model, sub).run()
     if (b.lang && LANGUAGES[b.lang]) await env.DB.prepare('UPDATE users SET lang = ? WHERE sub = ?').bind(b.lang, sub).run()
-    if (typeof b.focus === 'string') await env.DB.prepare('UPDATE users SET focus = ? WHERE sub = ?').bind(b.focus.trim().slice(0, 500) || null, sub).run()
     if (typeof b.notes === 'string') await env.DB.prepare('UPDATE users SET notes = ? WHERE sub = ?').bind(b.notes.trim().slice(0, 4000) || null, sub).run()
     if (typeof b.key === 'string') {
       const key = b.key.trim()
@@ -139,6 +137,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   if (path === '/chat' && method === 'GET') return json({ messages: await messages(env.DB, sub, lang.code, Number(url.searchParams.get('after') ?? -1)) })
   if (path === '/chat' && method === 'DELETE') {
     await forget(env.DB, sub, lang.code)
+    await env.DB.prepare('DELETE FROM reading WHERE user_sub = ? AND lang = ?').bind(sub, lang.code).run()
     return json({ messages: [] })
   }
   if ((path === '/chat' || path === '/prompt') && method === 'POST') {
@@ -147,20 +146,45 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     if (!text) return error('Say something first', 400)
     if (!u.openrouter_key) return error('Connect OpenRouter first, in Settings.', 400, 'key')
     const model = MODELS[modelOf(u)]
-    const system = systemPrompt(lang, firstName(user), u.focus ?? '', u.notes ?? '')
+    const system = systemPrompt(lang, firstName(user), u.notes ?? '')
+    const marks = (await env.DB.prepare('SELECT story, next, updated_at FROM reading WHERE user_sub = ? AND lang = ? AND book = ?').bind(sub, lang.code, BOOK.id).all<Mark>()).results
+    const reader = new Reader(marks)
     const now = Date.now()
     // The learner's message goes in first, so the request is built from the
     // table; it comes out again if the reply fails, and the app gives the
     // text back to them.
     await insert(env.DB, sub, lang.code, 'user', text, now, tz).run()
     const mine = await env.DB.prepare("SELECT MAX(seq) AS s FROM messages WHERE user_sub = ? AND lang = ? AND role = 'user'").bind(sub, lang.code).first<number>('s')
-    const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang))
+    const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang, reader.state()))
     const request = { model: model.id, max_tokens: 8000, messages: turns }
     if (path === '/prompt') {
       await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang.code, mine).run()
       return json(request)
     }
-    return reply(env, ctx, sub, lang.code, u, request, mine!, firstName(user), tz)
+    return reply(env, ctx, sub, lang.code, u, request, mine!, firstName(user), tz, reader)
+  }
+  // English for a passage, for the card's translation. Made once, kept for everyone.
+  if (path === '/translate' && method === 'GET') {
+    const s = story(url.searchParams.get('story') ?? '')
+    const n = Number(url.searchParams.get('n')) - 1
+    if (!s || !(n >= 0 && n < s.passages.length)) return error('No such passage', 404)
+    const have = await env.DB.prepare('SELECT text FROM translations WHERE book = ? AND story = ? AND n = ?').bind(BOOK.id, s.id, n).first<string>('text')
+    if (have) return json({ text: have })
+    if (!u.openrouter_key) return error('Connect OpenRouter first, in Settings.', 400, 'key')
+    const context = s.passages.slice(Math.max(0, n - 2), n).join('\n')
+    const r = await complete(
+      u.openrouter_key,
+      WORKHORSE,
+      `You translate passages of "${BOOK.title}" (${BOOK.by}), a book of children's stories, into English for someone learning Portuguese. Translate closely enough that they can match the English to the Portuguese sentence by sentence, but in natural English. Keep the line breaks. Reply with the translation only.`,
+      `${context ? `What came just before, for context (don't translate it):\n${context}\n\n` : ''}Translate this, from "${s.title}":\n${s.passages[n]}`,
+      1500
+    )
+    if (!r.text) return error("The translation didn't come. Try again.", 502)
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR REPLACE INTO translations (book, story, n, text) VALUES (?, ?, ?, ?)').bind(BOOK.id, s.id, n, r.text),
+      env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(r.cost, sub),
+    ])
+    return json({ text: r.text })
   }
   return error('Not found', 404)
 }
@@ -168,7 +192,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
 // The reply, streamed as server-sent events: {t} for each piece, then {done,
 // messages, totalCost} once it's saved, or {error}. It runs past the
 // response if the phone sleeps mid-reply, so the answer is still saved.
-function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: UserRow, request: Record<string, unknown>, mine: number, learner: string, tz: string): Response {
+function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: UserRow, request: Record<string, unknown>, mine: number, learner: string, tz: string, reader: Reader): Response {
   const { readable, writable } = new TransformStream<Uint8Array>()
   const writer = writable.getWriter()
   const enc = new TextEncoder()
@@ -179,9 +203,26 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
   }
   const work = (async () => {
     try {
-      const r = await stream(u.openrouter_key!, request, (t) => send({ t }))
-      if (!r.text) throw new ModelError('The tutor sent back nothing. Try again.', 'model')
-      await insert(env.DB, sub, lang, 'assistant', r.text, Date.now(), tz).run()
+      // Markers for passages become the passages, in the stream and in what's saved.
+      let text = ''
+      const out = markerStream(
+        (m) => reader.resolve(m),
+        (t) => {
+          text += t
+          send({ t })
+        }
+      )
+      const r = await stream(u.openrouter_key!, request, out.push)
+      out.end()
+      text = text.replace(/\n{3,}/g, '\n\n').trim()
+      if (!text) throw new ModelError('The tutor sent back nothing. Try again.', 'model')
+      const now = Date.now()
+      await env.DB.batch([
+        insert(env.DB, sub, lang, 'assistant', text, now, tz),
+        ...[...reader.changed].map((id) =>
+          env.DB.prepare('INSERT OR REPLACE INTO reading (user_sub, lang, book, story, next, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(sub, lang, BOOK.id, id, reader.marks.get(id), id === reader.current ? now + 1 : now)
+        ),
+      ])
       await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(r.usage.cost, sub).run()
       const saved = await messages(env.DB, sub, lang, mine - 1)
       const total = await env.DB.prepare('SELECT total_cost FROM users WHERE sub = ?').bind(sub).first<number>('total_cost')

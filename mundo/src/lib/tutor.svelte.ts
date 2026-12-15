@@ -22,7 +22,6 @@ interface State {
   models: ModelInfo[]
   lang: string
   langs: Array<{ code: string; name: string }>
-  focus: string
   notes: string
   totalCost: number
 }
@@ -60,7 +59,7 @@ class Tutor {
     } catch {}
   }
 
-  async save(s: { model?: string; focus?: string; notes?: string; key?: string; lang?: string }) {
+  async save(s: { model?: string; notes?: string; key?: string; lang?: string }) {
     this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
   }
 
@@ -154,6 +153,22 @@ class Tutor {
       }
     }
     throw new TutorError('The reply was cut off.', 'cut')
+  }
+
+  // ---- the book
+
+  #english = new Map<string, Promise<string>>()
+
+  // English for a passage of the book, made once on the server.
+  english(story: string, n: number): Promise<string> {
+    const k = `${story}/${n}`
+    let p = this.#english.get(k)
+    if (!p) {
+      p = apiJson<{ text: string }>(`/api/translate?story=${encodeURIComponent(story)}&n=${n}`).then((r) => r.text)
+      this.#english.set(k, p)
+      p.catch(() => this.#english.delete(k))
+    }
+    return p
   }
 
   // ---- the voice

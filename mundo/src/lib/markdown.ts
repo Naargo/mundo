@@ -72,3 +72,66 @@ export function markdown(src: string): string {
   flushList()
   return out.join('')
 }
+
+// A reply in pieces: the tutor's writing, passages of the book (put in by
+// the server where the tutor wrote {{read ...}} or {{next}}, see
+// worker/books.ts), and {{choose: a | b}} buttons.
+export type Part =
+  | { kind: 'text'; html: string }
+  | { kind: 'passage'; story: string; n: number; of: number; title: string; en: string; lines: string[][] }
+  | { kind: 'choices'; options: string[] }
+
+const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
+const CHOOSE = /^\{\{\s*choose:\s*([^}]*)\}\}\s*$/gm
+
+const attrs = (s: string) => Object.fromEntries([...s.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
+
+// Sentences to tap and hear, each short enough for the voice (300
+// characters): long ones break at a comma or semicolon.
+function sentences(line: string): string[] {
+  const out: string[] = []
+  for (const s of line.split(/(?<=[.!?…])\s+(?=["*\-A-ZÀ-Ú])/)) {
+    if (s.length <= 280) {
+      out.push(s)
+      continue
+    }
+    let cur = ''
+    for (const bit of s.split(/(?<=[,;:])\s+/)) {
+      if (cur && cur.length + bit.length > 260) (out.push(cur), (cur = ''))
+      cur = cur ? `${cur} ${bit}` : bit
+    }
+    if (cur) out.push(cur)
+  }
+  return out
+}
+
+export function parts(src: string, streaming = false): Part[] {
+  // While a reply streams, a marker can be half-written: hide it until it's whole.
+  if (streaming) src = src.replace(/\{\{[^}]*\}?$/, '')
+  const out: Part[] = []
+  const text = (t: string) => {
+    let last = 0
+    for (const m of t.matchAll(CHOOSE)) {
+      if (m.index! > last) pushText(t.slice(last, m.index))
+      const options = m[1].split('|').map((o) => o.trim()).filter(Boolean)
+      if (options.length) out.push({ kind: 'choices', options })
+      last = m.index! + m[0].length
+    }
+    pushText(t.slice(last))
+  }
+  const pushText = (t: string) => {
+    if (t.trim()) out.push({ kind: 'text', html: markdown(t) })
+  }
+  let last = 0
+  for (const m of src.matchAll(PASSAGE)) {
+    text(src.slice(last, m.index))
+    const a = attrs(m[1])
+    out.push({ kind: 'passage', story: a.story, n: Number(a.n), of: Number(a.of), title: a.title, en: a.en, lines: m[2].split('\n').filter((l) => l.trim()).map(sentences) })
+    last = m.index! + m[0].length
+  }
+  text(src.slice(last))
+  return out
+}
+
+// A sentence of the book, as HTML: escaped, with its *italics*.
+export const bookText = (s: string) => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>')

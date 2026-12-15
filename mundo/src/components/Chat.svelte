@@ -4,8 +4,9 @@
   // pwa kit (optimistic insert, never eat a message, Enter by pointer type).
   import { tick } from 'svelte'
   import { account, login } from '../lib/account.svelte'
-  import { tutor, type Message } from '../lib/tutor.svelte'
-  import { markdown } from '../lib/markdown'
+  import { tutor } from '../lib/tutor.svelte'
+  import { parts } from '../lib/markdown'
+  import Passage from './Passage.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
 
   let draft = $state(localStorage.getItem('mundo.draft') ?? '')
@@ -77,7 +78,8 @@
     if (b?.dataset.say) tutor.say(b.dataset.say)
   }
 
-  const html = (m: Pick<Message, 'content'>) => markdown(m.content)
+  // Buttons for a choice only work on the latest reply.
+  const live = (i: number) => i === msgs.length - 1 && !pending && !tutor.busy
   // A pause of half an hour starts a new session (GAP_MS in worker/timeline.ts).
   const SESSION_GAP = 30 * 60 * 1000
   const newSession = (i: number) => i === 0 || msgs[i].created_at - msgs[i - 1].created_at > SESSION_GAP
@@ -86,6 +88,18 @@
     return `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
   }
 </script>
+
+{#snippet reply(content: string, streaming: boolean, choose: boolean)}
+  {#each parts(content, streaming) as p, k (k)}
+    {#if p.kind === 'text'}{@html p.html}
+    {:else if p.kind === 'passage'}<Passage {p} />
+    {:else if choose}
+      <div class="choices">
+        {#each p.options as o (o)}<button class="choice" onclick={() => send(o)}>{o}</button>{/each}
+      </div>
+    {/if}
+  {/each}
+{/snippet}
 
 <div class="chat">
   <div class="list" bind:this={list} onclick={onClick} role="presentation">
@@ -106,19 +120,23 @@
       <div class="intro">
         <h2>Olá!</h2>
         <p>We'll start from the very beginning, with how Portuguese sounds, and build from there. If you already know some, just say so.</p>
-        {#if st?.focus}<p class="small">Focus: {st.focus}. Change it in <a href="#/settings/tutor">Settings</a>.</p>{:else}<p class="small">You can give the lessons a focus, like the grocery store or a book, in <a href="#/settings/tutor">Settings</a>.</p>{/if}
+        <p class="small">Your tutor will ask what you'd like to talk about: the café, the grocery store, the signs you pass, or a story to read together.</p>
         <button class="primary" onclick={() => send("Hi! Let's start.")}>Let's start</button>
       </div>
     {/if}
 
     {#each msgs as m, i (m.seq)}
       {#if newSession(i)}<div class="session"><span>{sessionLabel(m.created_at)}</span></div>{/if}
-      <div class="msg {m.role}">{@html m.role === 'assistant' ? html(m) : ''}{#if m.role === 'user'}<p>{m.content}</p>{/if}</div>
+      {#if m.role === 'user'}
+        <div class="msg user"><p>{m.content}</p></div>
+      {:else}
+        <div class="msg assistant">{@render reply(m.content, false, live(i))}</div>
+      {/if}
     {/each}
     {#if pending}
       <div class="msg user"><p>{pending.mine}</p></div>
       <div class="msg assistant">
-        {#if pending.reply}{@html markdown(pending.reply)}{:else}<span class="dots"><i></i><i></i><i></i></span>{/if}
+        {#if pending.reply}{@render reply(pending.reply, true, false)}{:else}<span class="dots"><i></i><i></i><i></i></span>{/if}
       </div>
     {/if}
     {#if error}
@@ -130,6 +148,9 @@
   </div>
 
   {#if account.user && st?.connected}
+    {#if msgs.length && !pending && !tutor.busy}
+      <div class="chips"><button class="chip" onclick={() => send("I'd like to change topic.")}>Change topic</button></div>
+    {/if}
     <div class="composer">
       <div class="box">
         <AutoTextarea
@@ -230,6 +251,37 @@
   :global(.dark) .msg :global(button.say) { color: #5fd08f; }
   .msg :global(button.say .ear) { display: inline; vertical-align: -1px; margin-inline-start: 3px; opacity: 0.7; }
   .msg :global(button.say:active) { background: color-mix(in srgb, #1f8a4c 15%, transparent); }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+  .choice {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    color: var(--accent-text);
+    font: inherit;
+    font-size: 0.95rem;
+    text-align: start;
+  }
+  .choice:active { background: var(--accent-soft); }
+  .chips {
+    display: flex;
+    gap: 8px;
+    padding: 6px 12px 0;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+  .chip {
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+  }
+  .chips + .composer { border-top: none; }
+  .msg :global(.passage) { max-width: 100%; }
   .error { color: var(--danger); font-size: 0.9rem; text-align: center; margin: 4px 0; }
   .link { color: var(--accent-text); text-decoration: underline; font: inherit; }
   .dots { display: inline-flex; gap: 4px; padding: 6px 0; }

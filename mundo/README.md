@@ -22,9 +22,36 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   brief, `../courses/portuguese/docs/portuguese-brief.md`, imported as
   text (wrangler `rules`, `worker/languages.ts`). Editing the brief changes
   the tutor at the next deploy.
-- Focus (Settings > Tutor) is free text: a place (the grocery store) or a
-  book (A Menina do Mar). It steers the words and situations, not the
-  grammar order.
+- The topic lives in the conversation, not in Settings: at the start the
+  tutor asks what the learner wants to talk about (the café, the grocery
+  store, reading signs, or a story) and offers it again whenever they ask,
+  or when it notices they might be ready for something new. The Change
+  topic chip above the composer sends "I'd like to change topic.", so a
+  new learner can see that switching is possible. `users.focus` is left
+  over from the Settings version and no longer used.
+- `{{choose: a | b}}` as the last line of a reply shows buttons under it
+  (only on the latest reply); a tap sends the option as the learner's
+  message.
+- Reading together: `books/contos.json` is Contos para a Infância (Guerra
+  Junqueiro, 1877, Project Gutenberg 16429), 43 stories in passages of a
+  few sentences. The tutor writes `{{read story-id}}`, `{{read story-id
+  5}}` or `{{next}}`, and the worker swaps the marker for a `<passage>`
+  block as the reply streams (`worker/books.ts`), so the text is never
+  misquoted, and moves the learner's bookmark (table `reading`). The app
+  shows the block as a card (`src/components/Passage.svelte`): tap a
+  sentence to hear it, open the English (written by Haiku the first
+  time anyone asks for a passage, then kept in `translations` for
+  everyone). After the
+  learner's message the tutor gets `<reading>` with the passage `{{next}}`
+  would show.
+- The book's spelling is modernized (`scripts/book/`): fixed rules, then
+  respellings checked against the hunspell pt_PT dictionary, then a hand
+  map, `words.tsv`, for what the dictionary gets wrong, including old
+  words that are also modern words (*ultimo*, a verb, for *último*). The
+  words and grammar stay 1877, and the prompt tells the tutor to say so
+  when an old form comes up. Only public-domain texts: an old Portuguese
+  original, or a translation whose translator died more than 70 years
+  ago.
 - One conversation per learner and language, compressed the way Slow
   Reader's companion timeline is (`worker/timeline.ts`): recent messages
   whole (about 100,000 characters, roughly a week), older stretches
@@ -49,6 +76,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   there to compare.
 - `POST /api/prompt` returns the request the tutor would get, without
   sending it.
+- `GET /api/translate?story=&n=` returns the English for a passage.
 
 ## Commands
 

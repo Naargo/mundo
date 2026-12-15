@@ -17,31 +17,19 @@
   const current = $derived(st?.models.find((m) => m.key === st.model))
   const money = (n: number) => (n < 0.01 ? `$${n.toFixed(4)}` : n < 1 ? `$${n.toFixed(3)}` : `$${n.toFixed(2)}`)
 
-  // Ideas for a focus; anything they write works.
-  const FOCI = [
-    'The grocery store: finding things, asking, paying',
-    'The café and the bakery',
-    'Talking with the neighbours',
-    'A Menina do Mar, by Sophia de Mello Breyner Andresen (to read it in Portuguese)',
-    'As Aventuras de Pinóquio (to read it in Portuguese)',
-    'Sherlock Holmes stories in Portuguese',
-  ]
-
-  let focus = $state('')
   let notes = $state('')
   let loaded = false
   $effect(() => {
     if (st && !loaded) {
-      focus = st.focus
       notes = st.notes
       loaded = true
     }
   })
   let saved = $state('')
-  async function save(what: 'focus' | 'notes') {
+  async function save(what: 'notes') {
     saved = ''
     try {
-      await tutor.save(what === 'focus' ? { focus } : { notes })
+      await tutor.save({ notes })
       saved = what
     } catch (e) {
       saved = ''
@@ -74,7 +62,7 @@
       <SettingsRow
         href="#/settings/tutor"
         title="Tutor"
-        sub={!account.user ? 'Sign in first' : !st ? '…' : st.connected ? `${current?.label ?? ''}${st.focus ? ` · ${st.focus.split(/[:(,]/)[0].trim()}` : ''} · ${money(st.totalCost)} spent` : 'Not connected'}
+        sub={!account.user ? 'Sign in first' : !st ? '…' : st.connected ? `${current?.label ?? ''} · ${money(st.totalCost)} spent` : 'Not connected'}
       />
       <SettingsRow href="#/settings/account" title="Account" sub={account.user ? account.user.email : 'Signed out'} />
     </ul>
@@ -84,22 +72,6 @@
     {#if !account.user}
       <section><p class="hint">Sign in first.</p></section>
     {:else if st}
-      <section>
-        <h3>Focus</h3>
-        <p class="hint">What the lessons should be about: a place you need the language for, or a book you want to read. The tutor picks its words and situations from it.</p>
-        <textarea class="field" rows="2" bind:value={focus} placeholder="Nothing in particular"></textarea>
-        <div class="chips">
-          {#each FOCI as f (f)}
-            <button class="chip" class:on={focus === f} onclick={() => (focus = f)}>{f.split(/[:(,]/)[0].trim()}</button>
-          {/each}
-        </div>
-        <div class="actions">
-          <button class="apply-btn" disabled={focus === st.focus} onclick={() => save('focus')}>Save</button>
-          {#if focus}<button class="quiet-btn neutral" onclick={() => (focus = '')}>Clear</button>{/if}
-          {#if saved === 'focus' && focus === st.focus}<span class="hint">Saved</span>{/if}
-        </div>
-      </section>
-
       <section>
         <h3>Model</h3>
         <div class="models" role="radiogroup" aria-label="Model">
@@ -178,9 +150,6 @@
   .model.on .name { color: var(--accent-text); }
   .what { font-size: 0.8rem; color: var(--text-secondary); }
   textarea.field { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; resize: vertical; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-  .chip { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-raised); font-size: 0.85rem; color: var(--text-secondary); }
-  .chip.on { border-color: var(--accent); color: var(--accent-text); }
   .actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
   .key { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
   .key .field { flex: 1; min-width: 0; font-size: 16px; }
