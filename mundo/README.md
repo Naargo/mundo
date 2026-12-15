@@ -27,9 +27,19 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   grammar order.
 - One conversation per learner and language, compressed the way Slow
   Reader's companion timeline is (`worker/timeline.ts`): recent messages
-  whole, older stretches summarized by Haiku in tiers of five. The
-  summaries keep what the tutor needs to teach on: what was taught, what
-  the learner owns, their mistakes, where things stand.
+  whole (about 100,000 characters, roughly a week), older stretches
+  summarized by Haiku in tiers of five. The summaries tell the story of
+  the conversation, tangents and questions included, not a ledger of what
+  was learned: Eli learns by asking why, and the tutor should be able to
+  say "remember when you asked...". A record of what the learner knows
+  belongs in memory, edited in place, since every roll-up wears a ledger
+  down (not built yet).
+- A pause of 30 minutes ends a session: the app draws a separator with the
+  date, and the tutor gets `<session minutes=...>` after the latest message
+  so it can suggest stopping at a good place, somewhere past 20 minutes.
+- The tutor meets the learner's mood (a little excitement when they're
+  excited, warmth when they struggle). Eli wants this as the smallest
+  nudge: too much reads as fake.
 - `[[words]]` in a reply become buttons (`src/lib/markdown.ts`). A tap
   fetches `/api/say`, which calls the Portuguese course worker's
   `SpeechApi` entrypoint (`kit/src/worker/index.ts`) over a service

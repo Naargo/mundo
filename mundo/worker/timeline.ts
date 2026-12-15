@@ -23,8 +23,10 @@ interface Summary {
   end_at: number
 }
 
-const SUMMARIZE_AT = 30_000 // chars of unsummarized messages before the oldest stretch is summarized
-const STRETCH = 8_000 // chars of messages in one tier-0 summary
+// A long raw tail (about a week of sessions): the learner's tangents and
+// questions stay word for word, and cached turns cost little.
+const SUMMARIZE_AT = 100_000 // chars of unsummarized messages before the oldest stretch is summarized
+const STRETCH = 15_000 // chars of messages in one tier-0 summary
 const FAN_IN = 5 // summaries combined into one a tier up
 
 export async function messages(db: D1Database, sub: string, lang: string, after = -1): Promise<Message[]> {
@@ -60,7 +62,8 @@ const when = (ms: number, tz: string | null) => {
   const z = validZone(tz)
   return new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: z })
 }
-const GAP_MS = 30 * 60 * 1000
+// A pause this long ends a session (also the app's separators, Chat.svelte).
+export const GAP_MS = 30 * 60 * 1000
 function gapLabel(ms: number): string {
   const min = Math.round(ms / 60000)
   if (min < 60) return `${min} min later`
@@ -100,6 +103,17 @@ function cover(sums: Summary[], upTo: number): Summary[] {
   return out
 }
 
+// How long this session has run, from the first message after the last
+// long pause: the tutor's cue for a good place to stop.
+function sessionLine(msgs: Message[]) {
+  if (!msgs.length) return ''
+  let start = msgs.length - 1
+  while (start > 0 && msgs[start].created_at - msgs[start - 1].created_at <= GAP_MS) start--
+  const min = Math.round((msgs[msgs.length - 1].created_at - msgs[start].created_at) / 60000)
+  const theirs = msgs.slice(start).filter((m) => m.role === 'user').length
+  return `<session minutes="${min}" their_messages="${theirs}"/>\n`
+}
+
 type Turn = { role: string; content: string | Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl: '1h' } }> }
 
 // The request's messages: the system prompt, the summarized past, then every
@@ -130,7 +144,7 @@ export async function build(db: D1Database, sub: string, lang: string, system: s
     prevAt = m.created_at
   }
   const last = turns[turns.length - 1]
-  if (last?.role === 'user' && reminder) last.content = `${last.content}\n\n${reminder}`
+  if (last?.role === 'user' && reminder) last.content = `${last.content}\n\n${sessionLine(msgs)}${reminder}`
   const all: Array<{ role: string; content: string }> = [{ role: 'system', content: system }, ...turns]
   const marks = new Set([0, pastEnd >= 0 ? pastEnd + 1 : -1, all.length - 2].filter((i) => i >= 0 && i < all.length - 1))
   return modelId.startsWith('anthropic/')
@@ -140,10 +154,15 @@ export async function build(db: D1Database, sub: string, lang: string, system: s
 
 // ----------------------------------------------------------- compression
 
+// The story of the conversation, as Slow Reader keeps it, not a ledger of
+// what was learned: the learner's tangents and questions are how they learn,
+// and the tutor builds on them ("remember when you asked why..."). What they
+// know for sure belongs in a record edited in place (memory, later), since
+// every roll-up would wear it down.
 const SUMMARY_SYSTEM = (lang: Language, learner: string) =>
-  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Summarize the stretch of conversation you're given, in the tutor's own voice ("I taught...", "they tried..."), keeping strictly to what's in it. This is what the tutor will have of these sessions from now on, so keep what teaching needs: each new piece of the language that came up, and the words and phrases they met (in ${lang.name}, exactly as written); what they built easily; what they got wrong, the wrong form they produced, and whether it was fixed; what they asked about; anything about their life, plans or preferences they mentioned, and how they want to be taught. End with where things stand: what the next step was going to be. Never invent anything the lines don't show. Plain prose, no headers, as long as it needs to be.`
+  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Summarize the stretch of conversation you're given, in the tutor's own voice ("I showed them...", "they asked why..."), in order, keeping strictly to what's in it. Tell it as the conversation it was: what we worked on, the questions they asked and where those tangents led, what they noticed or connected on their own, the guesses they made and how we worked out the right answer, and what they said about their life. Keep every ${lang.name} word and phrase exactly as written, and their own words where they carry the point. Never invent what anyone said, asked or felt. Plain prose, no headers, as long as it needs to be.`
 const ROLLUP_SYSTEM = (lang: Language, learner: string) =>
-  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Combine these consecutive summaries into one coarser summary in the tutor's voice, oldest first, keeping strictly to what they say. Keep what teaching still needs: everything taught (the ${lang.name} words and structures, as written), which of them they now own and which still trip them up, recurring mistakes, what they've said about their life and how they like to learn, and where things stand at the end. Plain prose, no headers.`
+  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Combine these consecutive summaries into one coarser summary in the tutor's voice, oldest first, keeping strictly to what they say. Keep the story: what we worked on, their questions and tangents and where they led, the turning points, their own words where they carry the point, and the ${lang.name} exactly as written. Plain prose, no headers.`
 
 // Summarize the oldest stretch while there's too much whole conversation,
 // then roll five summaries into one a tier up while a tier has five spare.

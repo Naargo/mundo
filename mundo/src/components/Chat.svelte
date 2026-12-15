@@ -89,8 +89,13 @@
   }
 
   const html = (m: Pick<Message, 'content'>) => markdown(m.content)
-  const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
-  const newDay = (i: number) => i === 0 || day(msgs[i - 1].created_at) !== day(msgs[i].created_at)
+  // A pause of half an hour starts a new session (GAP_MS in worker/timeline.ts).
+  const SESSION_GAP = 30 * 60 * 1000
+  const newSession = (i: number) => i === 0 || msgs[i].created_at - msgs[i - 1].created_at > SESSION_GAP
+  const sessionLabel = (ms: number) => {
+    const d = new Date(ms)
+    return `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+  }
 </script>
 
 <div class="chat">
@@ -118,7 +123,7 @@
     {/if}
 
     {#each msgs as m, i (m.seq)}
-      {#if newDay(i)}<div class="day">{day(m.created_at)}</div>{/if}
+      {#if newSession(i)}<div class="session"><span>{sessionLabel(m.created_at)}</span></div>{/if}
       <div class="msg {m.role}">{@html m.role === 'assistant' ? html(m) : ''}{#if m.role === 'user'}<p>{m.content}</p>{/if}</div>
     {/each}
     {#if pending}
@@ -193,7 +198,9 @@
     font-size: 1rem;
     margin-bottom: 14px;
   }
-  .day { align-self: center; font-size: 0.75rem; color: var(--text-secondary); padding: 6px 0 0; }
+  .session { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--text-secondary); padding: 14px 0 4px; }
+  .session:first-child { padding-top: 4px; }
+  .session::before, .session::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
   .msg {
     max-width: 88%;
     line-height: 1.5;
