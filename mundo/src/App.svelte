@@ -33,7 +33,7 @@
   {/if}
   <div class="body">
     {#if view === 'settings'}
-      <Settings {section} />
+      <div class="scroll"><Settings {section} /></div>
     {:else}
       <Chat />
     {/if}
@@ -74,6 +74,14 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+  }
+  /* The chat scrolls its own list; every other page scrolls here. */
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
   }
   @media (min-width: 768px) {
     .shell { margin-inline-start: min(78vw, 300px); }

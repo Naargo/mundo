@@ -6,12 +6,12 @@
   import { account, login } from '../lib/account.svelte'
   import { tutor, type Message } from '../lib/tutor.svelte'
   import { markdown } from '../lib/markdown'
+  import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
 
   let draft = $state(localStorage.getItem('mundo.draft') ?? '')
   let pending = $state<{ mine: string; reply: string } | null>(null)
   let error = $state<string | null>(null)
   let list = $state<HTMLElement>()
-  let box = $state<HTMLTextAreaElement>()
   let sending = false
 
   const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
@@ -47,7 +47,6 @@
     draft = ''
     pending = { mine: text, reply: '' }
     scrollDown(true)
-    resize()
     try {
       const saved = await tutor.send(text, (t) => {
         if (pending) pending.reply += t
@@ -71,16 +70,6 @@
     e.preventDefault()
     send()
   }
-
-  function resize() {
-    if (!box) return
-    box.style.height = 'auto'
-    box.style.height = `${Math.min(box.scrollHeight, 160)}px`
-  }
-  $effect(() => {
-    void draft
-    resize()
-  })
 
   // A tap on a word to hear.
   function onClick(e: MouseEvent) {
@@ -142,17 +131,19 @@
 
   {#if account.user && st?.connected}
     <div class="composer">
-      <textarea
-        bind:this={box}
-        bind:value={draft}
-        onkeydown={onKey}
-        rows="1"
-        placeholder="Your answer…"
-        lang="pt"
-        autocomplete="off"
-        autocapitalize="sentences"
-        spellcheck="false"
-      ></textarea>
+      <div class="box">
+        <AutoTextarea
+          bind:value={draft}
+          onkeydown={onKey}
+          rows={1}
+          maxHeight={160}
+          placeholder="Your answer…"
+          lang="pt"
+          autocomplete="off"
+          autocapitalize="sentences"
+          spellcheck="false"
+        />
+      </div>
       <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
@@ -258,21 +249,14 @@
     margin: 0 auto;
     box-sizing: border-box;
   }
-  textarea {
-    flex: 1;
-    min-width: 0;
-    resize: none;
-    font: inherit;
+  .box { flex: 1; min-width: 0; display: flex; }
+  .box :global(textarea) {
     font-size: 16px;
     line-height: 1.4;
     padding: 9px 14px;
     border-radius: 20px;
-    border: 1px solid var(--border);
-    background: var(--bg-raised);
-    color: var(--text-primary);
-    max-height: 160px;
+    display: block;
   }
-  textarea:focus { outline: none; border-color: var(--accent); }
   .send {
     width: 40px;
     height: 40px;
