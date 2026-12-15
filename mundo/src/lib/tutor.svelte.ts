@@ -10,6 +10,12 @@ export interface ModelInfo {
   in: number
   out: number
 }
+export interface Word {
+  text: string
+  en: string | null
+  seq: number
+  created_at: number
+}
 export interface Message {
   seq: number
   role: 'user' | 'assistant'
@@ -45,6 +51,7 @@ class Tutor {
   busy = $state(false) // a reply is streaming
   notice = $state<string | null>(null)
   playing = $state<string | null>(null)
+  words = $state<Word[] | null>(null)
 
   async load() {
     try {
@@ -59,6 +66,15 @@ class Tutor {
     } catch {}
   }
 
+  // The word list. New words get their English on the server as it's asked for.
+  async loadWords() {
+    try {
+      this.words = (await apiJson<{ words: Word[] }>('/api/words')).words
+    } catch (e) {
+      this.notice = `Couldn't load the words: ${e instanceof Error ? e.message : e}`
+    }
+  }
+
   async save(s: { model?: string; notes?: string; key?: string; lang?: string }) {
     this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
   }
@@ -70,6 +86,7 @@ class Tutor {
   async startOver() {
     await apiJson('/api/chat', { method: 'DELETE' })
     this.messages = []
+    this.words = null
   }
 
   // ---- OpenRouter's sign-in (PKCE). The browser goes to openrouter.ai and

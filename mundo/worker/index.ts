@@ -8,6 +8,7 @@ import { DEFAULT_LANG, LANGUAGES } from './languages'
 import { reminder, systemPrompt } from './prompt'
 import { build, compress, forget, insert, messages, validZone } from './timeline'
 import { BOOK, Reader, markerStream, story, type Mark } from './books'
+import { collect, words } from './words'
 
 interface Speech {
   say(text: string): Promise<Uint8Array | null>
@@ -137,7 +138,6 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   if (path === '/chat' && method === 'GET') return json({ messages: await messages(env.DB, sub, lang.code, Number(url.searchParams.get('after') ?? -1)) })
   if (path === '/chat' && method === 'DELETE') {
     await forget(env.DB, sub, lang.code)
-    await env.DB.prepare('DELETE FROM reading WHERE user_sub = ? AND lang = ?').bind(sub, lang.code).run()
     return json({ messages: [] })
   }
   if ((path === '/chat' || path === '/prompt') && method === 'POST') {
@@ -162,6 +162,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
       return json(request)
     }
     return reply(env, ctx, sub, lang.code, u, request, mine!, firstName(user), tz, reader)
+  }
+  // The word list: everything the tutor gave them to hear, with English.
+  if (path === '/words' && method === 'GET') {
+    const cost = await collect(env.DB, sub, lang.code, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0))
+    if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
+    return json({ words: await words(env.DB, sub, lang.code) })
   }
   // English for a passage, for the card's translation. Made once, kept for everyone.
   if (path === '/translate' && method === 'GET') {
@@ -229,7 +235,9 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
       send({ done: true, messages: saved, totalCost: total })
       open && (await writer.close().catch(() => {}))
       open = false
-      const cost = await compress(env.DB, sub, LANGUAGES[lang], u.openrouter_key!, learner).catch((e) => (console.error('compress', String(e)), 0))
+      const cost =
+        (await compress(env.DB, sub, LANGUAGES[lang], u.openrouter_key!, learner).catch((e) => (console.error('compress', String(e)), 0))) +
+        (await collect(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0)))
       if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
     } catch (e) {
       await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang, mine).run()

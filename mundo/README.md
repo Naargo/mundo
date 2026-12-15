@@ -26,12 +26,10 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   tutor asks what the learner wants to talk about (the café, the grocery
   store, reading signs, or a story) and offers it again whenever they ask,
   or when it notices they might be ready for something new. The ...
-  menu at the bottom left, under the input box, has Change topic and End session, so a new
-  learner can see that switching is possible; Change topic opens a
-  popup with the topics (or something else, typed) and sends "Let's switch
-  topic: Reading signs."; End session asks first, then sends "Let's stop
-  here for today.". `users.focus` is left
-  over from the Settings version and no longer used.
+  menu at the bottom left, under the input box, has Change topic, so a
+  new learner can see that switching is possible: a popup with the topics
+  (or something else, typed) that sends "Let's switch topic: Reading
+  signs.".
 - `{{choose: a | b}}` as the last line of a reply shows buttons under it
   (only on the latest reply); a tap sends the option as the learner's
   message.
@@ -64,9 +62,20 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   say "remember when you asked...". A record of what the learner knows
   belongs in memory, edited in place, since every roll-up wears a ledger
   down (not built yet).
-- A pause of 30 minutes ends a session: the app draws a separator with the
-  date, and the tutor gets `<session minutes=...>` after the latest message
-  so it can suggest stopping at a good place, somewhere past 20 minutes.
+- The tutor talks about the language, never about time: no session clock,
+  no suggestions to stop, no goodbyes of its own. An earlier version
+  suggested ending after twenty minutes, and a goodbye made coming back
+  the same day feel like knocking again after leaving someone's house. A
+  pause of 30 minutes still draws a dated separator in the app, to find
+  your way back through the history.
+- Pacing is the app's job: the first time someone spends half an hour
+  actually using the app in one sitting (typing, tapping, scrolling, with
+  the app on screen), a note says a little every day beats a lot at once,
+  and never shows again (`src/lib/engagement.svelte.ts`).
+- The word list (icon at the top right): every `[[...]]` the tutor wrote,
+  in the order it first came up, by day, with English that Haiku writes in
+  batches from the message each came from (`worker/words.ts`, table
+  `words`, filled after each reply and when the list opens).
 - The tutor meets the learner's mood (a little excitement when they're
   excited, warmth when they struggle). Eli wants this as the smallest
   nudge: too much reads as fake.

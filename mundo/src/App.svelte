@@ -7,6 +7,8 @@
   import ThemeIcon from './components/ThemeIcon.svelte'
   import Chat from './components/Chat.svelte'
   import Settings from './components/Settings.svelte'
+  import Words from './components/Words.svelte'
+  import SpacingNote from './components/SpacingNote.svelte'
   import { router } from './lib/router.svelte'
   import { account, login } from './lib/account.svelte'
   import { settings } from './lib/settings.svelte'
@@ -28,17 +30,27 @@
     <TopBar leading="back" title={titles[section]} onleading={() => router.back('/settings')} />
   {:else if view === 'settings'}
     <TopBar leading="back" title="Settings" onleading={() => router.back('/')} />
+  {:else if view === 'words'}
+    <TopBar leading="back" title="Words" onleading={() => router.back('/')} />
   {:else}
-    <TopBar leading="menu" title="Mundo" onleading={() => (menuOpen = true)} />
+    <TopBar leading="menu" title="Mundo" onleading={() => (menuOpen = true)} trailing={account.user ? wordsIcon : undefined} trailingLabel="Words" ontrailing={() => router.go('/words')} />
   {/if}
   <div class="body">
     {#if view === 'settings'}
       <div class="scroll"><Settings {section} /></div>
+    {:else if view === 'words'}
+      <div class="scroll"><Words /></div>
     {:else}
       <Chat />
     {/if}
   </div>
 </div>
+
+{#snippet wordsIcon()}
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11M4 10h11M4 15h7" /><path d="M17 13v6l2.5-1.5L22 19v-6" /></svg>
+{/snippet}
+
+<SpacingNote />
 
 <Drawer open={menuOpen} onclose={() => (menuOpen = false)} {entries}>
   {#snippet brand()}

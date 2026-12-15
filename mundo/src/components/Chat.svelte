@@ -81,7 +81,6 @@
   // The ... menu: each item asks first, then sends its message to the tutor.
   const ASKS = {
     topic: { label: 'Change topic', title: 'Change topic', body: 'What would you like to talk about?', message: '' },
-    end: { label: 'End session', title: 'End the session?', body: 'Your tutor will wrap up with what we did today. Pick up again any time.', message: "Let's stop here for today." },
   }
   let menu = $state(false)
   let asking = $state<keyof typeof ASKS | null>(null)
@@ -234,7 +233,7 @@
       {/if}
       <div class="dialog-buttons">
         <button class="quiet" onclick={() => ((asking = null), (topic = null), (other = ''))}>Cancel</button>
-        <button class="primary" onclick={confirmAsk} disabled={asking === 'topic' && !chosen}>{asking === 'topic' ? 'Switch' : ASKS[asking].label}</button>
+        <button class="primary" onclick={confirmAsk} disabled={asking === 'topic' && !chosen}>Switch</button>
       </div>
     </div>
   </div>

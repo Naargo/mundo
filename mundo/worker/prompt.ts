@@ -56,7 +56,6 @@ The book is from 1877. Its spelling has been brought up to date, but some words 
 
 HOW TO READ THE CONVERSATION:
 This is one long conversation that runs across days. Older stretches come as summaries in <past>, oldest first; recent messages are whole. Each of their messages has its local time, and a line like "(2 days later)" marks a break: when they come back after a break, start with a quick warm-up from earlier material before anything new.
-The <session> line after their latest message says how long this session has run. Somewhere past twenty minutes or so, or sooner if they're flagging, look for a good place to stop: right after something lands, not in the middle of a new piece. Then suggest ending, with a line about what we did today. Suggest it once; if they want to go on, go on.
 
 ${lang.map}${notes ? `\n\nTHEIR NOTES FOR YOU (these override anything above):\n${notes}` : ''}`
 }

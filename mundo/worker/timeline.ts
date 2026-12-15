@@ -103,17 +103,6 @@ function cover(sums: Summary[], upTo: number): Summary[] {
   return out
 }
 
-// How long this session has run, from the first message after the last
-// long pause: the tutor's cue for a good place to stop.
-function sessionLine(msgs: Message[]) {
-  if (!msgs.length) return ''
-  let start = msgs.length - 1
-  while (start > 0 && msgs[start].created_at - msgs[start - 1].created_at <= GAP_MS) start--
-  const min = Math.round((msgs[msgs.length - 1].created_at - msgs[start].created_at) / 60000)
-  const theirs = msgs.slice(start).filter((m) => m.role === 'user').length
-  return `<session minutes="${min}" their_messages="${theirs}"/>\n`
-}
-
 type Turn = { role: string; content: string | Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl: '1h' } }> }
 
 // The request's messages: the system prompt, the summarized past, then every
@@ -144,7 +133,7 @@ export async function build(db: D1Database, sub: string, lang: string, system: s
     prevAt = m.created_at
   }
   const last = turns[turns.length - 1]
-  if (last?.role === 'user' && reminder) last.content = `${last.content}\n\n${sessionLine(msgs)}${reminder}`
+  if (last?.role === 'user' && reminder) last.content = `${last.content}\n\n${reminder}`
   const all: Array<{ role: string; content: string }> = [{ role: 'system', content: system }, ...turns]
   const marks = new Set([0, pastEnd >= 0 ? pastEnd + 1 : -1, all.length - 2].filter((i) => i >= 0 && i < all.length - 1))
   return modelId.startsWith('anthropic/')
@@ -217,5 +206,5 @@ export async function compress(db: D1Database, sub: string, lang: Language, key:
 }
 
 export async function forget(db: D1Database, sub: string, lang: string) {
-  await db.batch([db.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ?').bind(sub, lang), db.prepare('DELETE FROM summaries WHERE user_sub = ? AND lang = ?').bind(sub, lang)])
+  await db.batch(['messages', 'summaries', 'reading', 'words'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_sub = ? AND lang = ?`).bind(sub, lang)))
 }
