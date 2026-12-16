@@ -20,5 +20,9 @@
   // The daily reminders (worker/reminders.ts sendDue).
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true },
+  // Eli's email when a learner nears the end of the concept graph
+  // (worker/graph.ts, worker/notify.ts). ALERT_TO is a secret.
+  "send_email": [{ "name": "ALERT_EMAIL" }],
+  "vars": { "ALERT_FROM": "mundo@finereli.com" },
   "routes": [{ "pattern": "mundo.finereli.com", "custom_domain": true }]
 }

@@ -10,6 +10,7 @@ import { build, compress, forget, insert, messages, validZone } from './timeline
 import { BOOK, Reader, markerStream, story, type Mark } from './books'
 import { collect, words } from './words'
 import { pushRoutes, sendDue } from './reminders'
+import { alertIfNear, judge, map, nearLine } from './graph'
 
 interface Speech {
   say(text: string): Promise<Uint8Array | null>
@@ -23,6 +24,9 @@ export interface Env {
   VAPID_PUBLIC_KEY: string
   VAPID_PRIVATE_KEY: string
   VAPID_SUBJECT: string
+  ALERT_EMAIL?: SendEmail // Eli's email when a learner nears the end of the map (worker/notify.ts)
+  ALERT_TO?: string
+  ALERT_FROM?: string
 }
 
 const AUDIENCE = ['https://mundo.finereli.com', 'http://localhost:5173', 'http://localhost:8787']
@@ -163,7 +167,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     if (!text) return error('Say something first', 400)
     if (!u.openrouter_key) return error('Connect OpenRouter first, in Settings.', 400, 'key')
     const model = MODELS[modelOf(u)]
-    const system = systemPrompt(lang, firstName(user), u.notes ?? '')
+    const where = await map(env.DB, sub, lang.code).then(nearLine).catch(() => '')
+    const system = systemPrompt(lang, firstName(user), u.notes ?? '', where)
     const marks = (await env.DB.prepare('SELECT story, next, updated_at FROM reading WHERE user_sub = ? AND lang = ? AND book = ?').bind(sub, lang.code, BOOK.id).all<Mark>()).results
     const reader = new Reader(marks)
     const now = Date.now()
@@ -185,6 +190,21 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     const cost = await collect(env.DB, sub, lang.code, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0))
     if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
     return json({ words: await words(env.DB, sub, lang.code) })
+  }
+  // Where the learner is on the concept graph (worker/graph.ts), after
+  // reading anything not judged yet.
+  if (path === '/graph' && method === 'GET') {
+    let cost = 0
+    for (let i = 0; i < 10; i++) {
+      const before = await env.DB.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, lang.code).first<number>('judged_seq')
+      cost += await judge(env.DB, sub, lang.code, u.openrouter_key)
+      const after = await env.DB.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, lang.code).first<number>('judged_seq')
+      if (after === before) break
+    }
+    if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
+    const m = await map(env.DB, sub, lang.code)
+    await alertIfNear(env.DB, env, sub, lang.code, m).catch((e) => console.error('alert', String(e)))
+    return json(m)
   }
   // English for a passage, for the card's translation. Made once, kept for everyone.
   if (path === '/translate' && method === 'GET') {
@@ -254,7 +274,9 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
       open = false
       const cost =
         (await compress(env.DB, sub, LANGUAGES[lang], u.openrouter_key!, learner).catch((e) => (console.error('compress', String(e)), 0))) +
-        (await collect(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0)))
+        (await collect(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0))) +
+        (await judge(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('judge', String(e)), 0)))
+      await alertIfNear(env.DB, env, sub, lang, await map(env.DB, sub, lang)).catch((e) => console.error('alert', String(e)))
       if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
     } catch (e) {
       await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang, mine).run()

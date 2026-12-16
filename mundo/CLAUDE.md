@@ -59,9 +59,31 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   summarized by Haiku in tiers of five. The summaries tell the story of
   the conversation, tangents and questions included, not a ledger of what
   was learned: Eli learns by asking why, and the tutor should be able to
-  say "remember when you asked...". A record of what the learner knows
-  belongs in memory, edited in place, since every roll-up wears a ledger
-  down (not built yet).
+  say "remember when you asked...". The record of what the learner knows
+  is the familiarity layer below, since every roll-up wears a ledger down.
+- Familiarity on the concept graph (`worker/graph.ts`, migration 0005).
+  The plan is the Portuguese course's graph, plus Mundo's overlay
+  (`graph/overlay.json`), plus words Haiku adds as learners meet them
+  (`graph_nodes`, shared by everyone). After each reply the judge reads
+  the learner's new messages: the form index (`worker/forms.ts`) finds the
+  cells (a word crossed with the grammar that makes the form: comer ×
+  past-er-ir for *comi*), and Haiku says for each whether they built it,
+  echoed the tutor or got it wrong, which grammar the message shows on its
+  own, and what Portuguese the graph lacks. Typos and missing accents count
+  as built, and so does a "wrong" whose fix is the same word: Haiku files
+  mistakes loosely, so the code checks it. Each judgement is a row in
+  `evidence`, and levels are worked out when read (seen, echoed, built,
+  solid on three separate days, fading after three weeks, shaky when one
+  of the last three uses was wrong), so the rules can change without
+  losing data. `GET /api/graph` judges anything pending and returns the
+  learner's map. The tutor sees none of it yet, except near the end: once
+  they've reached 80% of the trackable grammar (sounds, stress and
+  cognates can't be seen in typing), the prompt says what's left, and Eli
+  gets one email per learner (`worker/notify.ts`, pwa kit notify/;
+  `ALERT_TO` secret) so he can extend the graph. Extending the grammar is
+  Opus's job, by hand into the overlay and reviewed: in a test it placed
+  new grammar better than Sonnet and knew Portugal's forms, while Haiku
+  dropped *ter de*. Words are Haiku's: it got every form right.
 - Sessions: a pause of 30 minutes draws a dated separator, and the tutor
   gets `<session minutes=...>` after the latest message. Somewhere past
   twenty minutes, at a natural stopping point, it says once, lightly, that
@@ -108,15 +130,10 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 
 ## Roadmap
 
-- Memory as familiarity: a level for each concept in the course's graph
-  (`courses/portuguese/src/content/concepts.ts`), per learner, with the
-  evidence behind it: claimed, seen, built when asked, used unprompted,
-  shaky. Haiku updates it after each exchange, the way the word list
-  fills in. Levels fade without use and only settle after correct use on
-  separate days (the floor rule in `kit/docs/concept-graph-design.md`).
-  The tutor gets the frontier (not yet known, everything it needs known)
-  and what's shaky. The same table works for beginners, who climb it, and
-  for people who know some already, who start with claims to test.
+- Familiarity in the prompt: once Eli has looked at the tables, give the
+  tutor the frontier (not yet reached, everything it needs reached) and
+  what's shaky or fading, to weave into what comes next. Then claims: what
+  a learner says they know goes in as a level below seen, to test.
 - Threads: several conversations for one learner and language, each on
   its own topic (the café in one, a story in another), for variety. They
   share the learner's level and memory, so a word learned in one thread
@@ -126,7 +143,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - Learners who already know some of the language. Yael knew a little
   and the start didn't fit her: the tutor needs to find out what they
   know, how well, and where it sits on the map, before it teaches from
-  the beginning. That's placement, and it probably wants memory first.
+  the beginning. That's placement: claims in the familiarity table, then
+  probes that touch many cells at once.
 - Comparison languages, after familiarity: the course apps' parallel
   notes (`cross-language.ts`: per concept and language, a relation of
   shared, false friend, divergent or absent, and a note), brought into

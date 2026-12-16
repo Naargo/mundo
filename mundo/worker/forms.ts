@@ -43,7 +43,7 @@ export function formIndex(concepts: Node[]): { exact: Map<string, Cell[]>; folde
   }
   for (const c of concepts) {
     if (c.words) for (const w of c.words ?? []) add(w, { concept: c.id, key: 'word' })
-    if (c.kind === 'word') for (const [key, forms] of Object.entries(c.forms ?? {})) for (const f of forms) add(f, { concept: c.id, key })
+    if (c.kind === 'word') for (const [key, forms] of Object.entries(c.forms ?? {})) for (const f of Array.isArray(forms) ? forms : [forms]) add(f, { concept: c.id, key })
   }
   return { exact, folded }
 }
