@@ -108,8 +108,15 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 
 ## Roadmap
 
-- Memory: a record of what the learner knows, edited in place, read by
-  the tutor (the summaries tell the story, not the ledger).
+- Memory as familiarity: a level for each concept in the course's graph
+  (`courses/portuguese/src/content/concepts.ts`), per learner, with the
+  evidence behind it: claimed, seen, built when asked, used unprompted,
+  shaky. Haiku updates it after each exchange, the way the word list
+  fills in. Levels fade without use and only settle after correct use on
+  separate days (the floor rule in `kit/docs/concept-graph-design.md`).
+  The tutor gets the frontier (not yet known, everything it needs known)
+  and what's shaky. The same table works for beginners, who climb it, and
+  for people who know some already, who start with claims to test.
 - Threads: several conversations for one learner and language, each on
   its own topic (the café in one, a story in another), for variety. They
   share the learner's level and memory, so a word learned in one thread
@@ -120,6 +127,15 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   and the start didn't fit her: the tutor needs to find out what they
   know, how well, and where it sits on the map, before it teaches from
   the beginning. That's placement, and it probably wants memory first.
+- Comparison languages, after familiarity: the course apps' parallel
+  notes (`cross-language.ts`: per concept and language, a relation of
+  shared, false friend, divergent or absent, and a note), brought into
+  the prompt. Brazilian Portuguese first, the closest parallel there is:
+  much carries over, and *tu*, the vowels and Portugal's own words have to
+  be relearned. Then Russian, for Eli: the unstressed vowels reduce in a
+  similar way. We don't know how well a learner knows their other
+  languages, so a parallel is offered as a question ("does this ring a
+  bell from Russian?") until their answers show it helps.
 - Prompt changes from Yael's conversation, to review: read the first
   message for what they already know (she wrote "Meu nome é" and got
   taught it); when they say what they want, ask what they'd like to say
