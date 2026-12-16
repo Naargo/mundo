@@ -158,6 +158,14 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - `bash scripts/icons.sh <name>...` (pwa kit icons/) writes the Material
   Symbols the kit banners use to `src/lib/icons.ts`; move it to
   `shared/lib/icons.ts`, where `shared/ui/Icon.svelte` looks.
+- The graph experiments (`scripts/graph/`, `graph/overlay.json`): `node
+  --experimental-strip-types scripts/graph/index.mts > index.json` writes
+  the form index (`worker/forms.ts`: every form in the course graph plus
+  Mundo's overlay, mapped to its word × grammar cells); `tag.py` tags the
+  learners' messages with cells and lists what the graph misses;
+  `extend.py` has a model write new nodes and checks them (ids, keys,
+  hunspell pt_PT). Both need `pip install wordfreq`; extend.py needs
+  `OPENROUTER_API_TOKEN`.
 - Local cron: `npx wrangler dev --test-scheduled`, then
   `curl "localhost:8787/cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*"`.
 

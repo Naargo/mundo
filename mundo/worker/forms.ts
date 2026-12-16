@@ -1,0 +1,49 @@
+// The form index: every Portuguese form the concept graph lists, mapped back
+// to the cells it belongs to. A cell is a word crossed with the grammar
+// concept that unlocks the form (comer x past-er-ir: comi, comeste...), or a
+// function word on its own. "comemos" is two cells (present and past), so a
+// form maps to a list.
+
+export interface Cell {
+  concept: string // the word or function-word concept id
+  key: string // the grammar concept id, or "base" ("word" for function words)
+}
+
+interface Node {
+  id: string
+  kind: string
+  words?: string[]
+  forms?: Record<string, string[]>
+}
+
+export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC')
+
+// Mundo's overlay (graph/overlay.json): words for grammar concepts that are
+// word lists (the articles, the pronouns), and nodes the course lacks.
+export interface Overlay {
+  words: Record<string, string[]>
+  nodes: Node[]
+}
+
+export function withOverlay(concepts: Node[], overlay: Overlay): Node[] {
+  const out = concepts.map((c) => (overlay.words[c.id] ? { ...c, words: [...(c.words ?? []), ...overlay.words[c.id]] } : c))
+  return [...out, ...overlay.nodes]
+}
+
+export function formIndex(concepts: Node[]): { exact: Map<string, Cell[]>; folded: Map<string, Cell[]> } {
+  const exact = new Map<string, Cell[]>()
+  const folded = new Map<string, Cell[]>()
+  const add = (form: string, cell: Cell) => {
+    const f = form.toLowerCase()
+    for (const [map, k] of [[exact, f], [folded, fold(f)]] as const) {
+      const list = map.get(k) ?? []
+      if (!list.some((c) => c.concept === cell.concept && c.key === cell.key)) list.push(cell)
+      map.set(k, list)
+    }
+  }
+  for (const c of concepts) {
+    if (c.words) for (const w of c.words ?? []) add(w, { concept: c.id, key: 'word' })
+    if (c.kind === 'word') for (const [key, forms] of Object.entries(c.forms ?? {})) for (const f of forms) add(f, { concept: c.id, key })
+  }
+  return { exact, folded }
+}
