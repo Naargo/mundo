@@ -14,7 +14,15 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 
 ## How it works
 
-- The prompt is `worker/prompt.ts`: defaults with reasons, not rules.
+- The prompt is `worker/prompt.ts`: defaults with reasons, not rules,
+  edited with a light touch so the tutor keeps room for judgement. Sound
+  stays in every step (European Portuguese swallows so much that reading
+  isn't hearing). When a learner asks for something, the tutor bends the
+  plan to it but doesn't drop it, and explains the method and asks for a
+  little patience when the fundamentals have to come first: Eli doesn't
+  want it agreeing its way out of the plan. Learners who know some already
+  get a few sentences that need several pieces at once, rather than
+  lesson one. Spelling is corrected only when it changes the word.
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
   learner's own notes (Settings > Tutor) go at the end and override it.
@@ -76,11 +84,22 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   solid on three separate days, fading after three weeks, shaky when one
   of the last three uses was wrong), so the rules can change without
   losing data. `GET /api/graph` judges anything pending and returns the
-  learner's map. The tutor sees none of it yet, except near the end: once
-  they've reached 80% of the trackable grammar (sounds, stress and
-  cognates can't be seen in typing), the prompt says what's left, and Eli
+  learner's map. After each message the tutor gets `<map>` (`mapBlock`):
+  what's next on the map, what's shaky (with the fixes), what's fading,
+  what they say they know but haven't shown, and notes from
+  `graph/parallels.json` for other languages they know where those differ
+  on what's around (Brazilian Portuguese so far, in the course apps'
+  cross-language shape). The prompt calls it a machine's hint and tells
+  the tutor to trust the conversation over it. The judge records claims
+  ("I know the past tense", level claimed) and languages. Once they've
+  reached 80% of the trackable grammar (sounds, stress and cognates can't
+  be seen in typing), `<map>` says the map ends there for now, and Eli
   gets one email per learner (`worker/notify.ts`, pwa kit notify/;
-  `ALERT_TO` secret) so he can extend the graph. Extending the grammar is
+  `ALERT_TO` secret) so he can extend the graph. Every Monday Opus
+  rereads a sample of each learner's week with Haiku's verdicts
+  (`worker/audit.ts`, table `audits`), corrects the evidence it disagrees
+  with, and emails Eli only when agreement drops below 85%. Eli doesn't
+  review the tables by hand. Extending the grammar is
   Opus's job, by hand into the overlay and reviewed: in a test it placed
   new grammar better than Sonnet and knew Portugal's forms, while Haiku
   dropped *ter de*. Words are Haiku's: it got every form right.
@@ -122,46 +141,27 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   `SpeechApi` entrypoint (`kit/src/worker/index.ts`) over a service
   binding: same Azure voice and cache as the course app.
 - Models run on each learner's own OpenRouter key (connect or paste in
-  Settings), like Slow Reader. Sonnet is the default; Haiku and Opus are
-  there to compare.
+  Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
+  for it, and the model choice in Settings was dropped. Haiku does the
+  cheap background work (summaries, words, the judge), Opus the weekly
+  audit.
 - `POST /api/prompt` returns the request the tutor would get, without
   sending it.
 - `GET /api/translate?story=&n=` returns the English for a passage.
 
 ## Roadmap
 
-- Familiarity in the prompt: once Eli has looked at the tables, give the
-  tutor the frontier (not yet reached, everything it needs reached) and
-  what's shaky or fading, to weave into what comes next. Then claims: what
-  a learner says they know goes in as a level below seen, to test.
 - Threads: several conversations for one learner and language, each on
   its own topic (the café in one, a story in another), for variety. They
   share the learner's level and memory, so a word learned in one thread
   can come back in another; each keeps its own history and summaries.
 - More books, and a page to read a whole story with the bookmark marked.
 - Taking a photo of a sign and asking about it.
-- Learners who already know some of the language. Yael knew a little
-  and the start didn't fit her: the tutor needs to find out what they
-  know, how well, and where it sits on the map, before it teaches from
-  the beginning. That's placement: claims in the familiarity table, then
-  probes that touch many cells at once.
-- Comparison languages, after familiarity: the course apps' parallel
-  notes (`cross-language.ts`: per concept and language, a relation of
-  shared, false friend, divergent or absent, and a note), brought into
-  the prompt. Brazilian Portuguese first, the closest parallel there is:
-  much carries over, and *tu*, the vowels and Portugal's own words have to
-  be relearned. Then Russian, for Eli: the unstressed vowels reduce in a
-  similar way. We don't know how well a learner knows their other
-  languages, so a parallel is offered as a question ("does this ring a
-  bell from Russian?") until their answers show it helps.
-- Prompt changes from Yael's conversation, to review: read the first
-  message for what they already know (she wrote "Meu nome é" and got
-  taught it); when they say what they want, ask what they'd like to say
-  and teach that (her shopping list was ignored for a stress quiz);
-  pronunciation as an occasional point, not a module; don't correct
-  spelling that doesn't change the word; notice when attention drops.
-  Tom's tutor also spelled sounds with English letters, which the prompt
-  already says not to do.
+- More comparison languages: Russian for Eli (the unstressed vowels
+  reduce in a similar way) and Spanish for sound, which Eli and Tom have a
+  feel for. We don't know how well a learner knows their other languages,
+  so a parallel should be offered as a question ("does this ring a bell
+  from Russian?") until their answers show it helps.
 
 ## Commands
 

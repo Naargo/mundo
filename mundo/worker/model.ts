@@ -53,14 +53,15 @@ export async function call(key: string, body: Record<string, unknown>): Promise<
 // One reply, whole, for summaries. Haiku 5.5 thinks by default and can spend
 // the whole allowance on it, so thinking is off, and an empty or cut reply
 // gets one more try with three times the room.
-export async function complete(key: string, model: string, system: string, user: string, maxTokens: number): Promise<{ text: string; cost: number }> {
+export async function complete(key: string, model: string, system: string, user: string, maxTokens: number, think = false): Promise<{ text: string; cost: number }> {
   let cost = 0
   let text = ''
-  for (const limit of [maxTokens, maxTokens * 3]) {
+  for (const limit of think ? [maxTokens * 4] : [maxTokens, maxTokens * 3]) {
     const res = await call(key, {
       model,
       max_tokens: limit,
-      reasoning: { enabled: false },
+      // Opus won't run without thinking; a little is enough for a check.
+      reasoning: think ? { effort: 'low' } : { enabled: false },
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: user },

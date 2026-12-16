@@ -17,8 +17,9 @@
   "services": [{ "binding": "SPEECH_PT", "service": "bora-portuguese", "entrypoint": "SpeechApi" }],
   // The course briefs, imported as text into the prompt (worker/languages.ts).
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
-  // The daily reminders (worker/reminders.ts sendDue).
-  "triggers": { "crons": ["*/15 * * * *"] },
+  // The daily reminders (worker/reminders.ts sendDue), and Monday's check of
+  // the familiarity judge (worker/audit.ts, AUDIT_CRON).
+  "triggers": { "crons": ["*/15 * * * *", "41 3 * * 1"] },
   "observability": { "enabled": true },
   // Eli's email when a learner nears the end of the concept graph
   // (worker/graph.ts, worker/notify.ts). ALERT_TO is a secret.

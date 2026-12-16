@@ -12,6 +12,7 @@
 // reaches most of the map, the tutor is told and Eli gets an email.
 import { concepts as courseConcepts } from '../../courses/portuguese/src/content/concepts'
 import overlay from '../graph/overlay.json'
+import parallels from '../graph/parallels.json'
 import { type Cell, type Overlay, fold, formIndex, withOverlay } from './forms'
 import { WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
@@ -87,14 +88,17 @@ For each found cell (by its number i), say:
 - "wrong": this word itself is the wrong form or the wrong word for what they meant (quero for queres, um for uma, the infinitive for the conjugated verb); put the right form of this word in "fix". If this word is right and the mistake is elsewhere in the message, this cell is "built" and the mistake goes on its own cell. A typo or a missing accent that leaves the word recognizable (agua, iogurt, cafe) is not wrong: it's "built" (or "echo"), with the spelling in "fix".
 - "skip": it isn't this cell here. A form that fits two cells counts only for the one they meant: "queria" as a polite request is queria-polite, not querer × imperfect, unless they mean the past. Also skip words they only quote to ask about ("what does faz mean?") and English words that happen to look Portuguese.
 
-Then list two more things:
+Then list what else the message shows:
 - "grammar": concepts from the list below that the message shows on its own terms, beyond the cells: pronoun-drop when they write "quero" without eu, gostar-de when they write "gosto de", adj-gender when an adjective agrees. Same verdicts (built, echo, wrong with fix). Only what the message clearly shows.
 - "other": Portuguese words they wrote that no found cell covers: the form as written, its dictionary form ("lemma"), and "built", "echo" or "wrong" with "fix", by the same rules. "iogurt" is lemma "iogurte", built, fix "iogurte". Leave out names, and English words written as English (a shopping list in English isn't an attempt at Portuguese, so "apples" is not a wrong "maçãs"). A Spanish or Brazilian form they wrote as Portuguese ("una", "você" in direct address) is wrong, with Portugal's form as the fix.
+
+- "claims": things they say they already know ("I learned the past tense at school", "I know the numbers"), as concept ids from the list below with their words in "note". Only what they say about themselves, not what they show.
+- "languages": other languages they say they know some of, as codes: "pt-BR" for Brazilian Portuguese, "es" for Spanish, and so on.
 
 Grammar concepts:
 ${grammar.map((g) => `${g.id} | ${g.name}`).join('\n')}
 
-Reply with JSON only, one entry per message: [{"n": 1, "cells": [{"i": 0, "v": "built"}], "grammar": [{"id": "pronoun-drop", "v": "built"}], "other": [{"form": "iogurt", "lemma": "iogurte", "v": "wrong", "fix": "iogurte"}]}]`
+Reply with JSON only, one entry per message: [{"n": 1, "cells": [{"i": 0, "v": "built"}], "grammar": [{"id": "pronoun-drop", "v": "built"}], "other": [{"form": "iogurt", "lemma": "iogurte", "v": "built", "fix": "iogurte"}], "claims": [{"id": "past-ar", "note": "learned the past tense at school"}], "languages": ["pt-BR"]}]. Leave out any list that would be empty.`
 
 const EXTEND = (grammar: Node[]) => `You extend a concept graph for a European Portuguese (Portugal, not Brazil) course with word nodes. Each node: {"id": the dictionary form, "kind": "word", "name": "word - English meaning", "pos": "noun" | "verb" | "adj" | "adv" | "other", "gender": "m" or "f" for nouns, "requires": [], "frequency": 1-5, "complexity": 1-5, "topic": a word or two, "forms": {...}}. forms are keyed by the grammar concept that makes each form available, and every value is a list of single words: "base" is the dictionary form; every other key must be one of: ${[...FORM_KEYS].join(', ')}. No articles in forms. A noun's plural goes under "plural-s"; an adjective's feminine under "adj-gender"; a verb's present under its conjugation's present (verb-ar-present, verb-er-present, verb-ir-present), its past under past-ar or past-er-ir, its imperfect under imperfect. Portugal's spelling (1990 agreement) and conjugations, tu forms included. A verb that takes a preposition (precisar de, gostar de) requires the concept for it when there is one. Give one node per dictionary form, even if you were given several of its forms. Leave out names and anything that isn't a Portuguese word.
 
@@ -145,6 +149,8 @@ interface Judgement {
   cells?: Array<{ i: number; v: Verdict; fix?: string }>
   grammar?: Array<{ id: string; v: Verdict; fix?: string }>
   other?: Array<{ form: string; lemma: string; v: Verdict; fix?: string }>
+  claims?: Array<{ id: string; note?: string }>
+  languages?: string[]
 }
 interface Row {
   seq: number
@@ -172,7 +178,7 @@ function clean(n: Node): Node {
 
 // Adds words Haiku hasn't seen in the graph. Returns the cost.
 async function extend(db: D1Database, lang: string, g: Graph, key: string, words: string[]): Promise<number> {
-  const want = [...new Set(words.map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.index.folded.has(fold(w)) && !g.byId.has(w)).slice(0, 40)
+  const want = [...new Set(words.filter((w): w is string => typeof w === 'string' && !!w.trim()).map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.index.folded.has(fold(w)) && !g.byId.has(w)).slice(0, 40)
   if (!want.length) return 0
   const grammar = g.nodes.filter(isGrammar)
   const r = await complete(key, WORKHORSE, EXTEND(grammar), `Write nodes for: ${want.join(', ')}`, 6000)
@@ -258,7 +264,9 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
         if (hit) add(hit.c.concept, hit.c.key, noop(c.v, hit.f.form, c.fix), hit.f.form, hit.f.noAccent && !c.fix ? 'accent' : c.fix)
       }
       for (const gr of j.grammar ?? []) if (g.byId.has(gr.id) && isGrammar(g.byId.get(gr.id)!)) add(gr.id, 'grammar', gr.v, null, gr.fix)
-      for (const o of j.other ?? []) lemmas.push(o.lemma)
+      for (const o of j.other ?? []) if (typeof o.lemma === 'string') lemmas.push(o.lemma)
+      for (const c of j.claims ?? []) if (g.byId.has(c.id)) rows.push({ seq: t.seq, concept: c.id, key: 'claim', kind: 'claim', form: null, fix: c.note ?? null, day: t.day, created_at: t.at })
+      for (const l of j.languages ?? []) if (/^[a-z]{2}(-[A-Z]{2})?$/.test(l)) rows.push({ seq: t.seq, concept: `lang:${l}`, key: 'claim', kind: 'claim', form: null, fix: null, day: t.day, created_at: t.at })
     }
     // Words the graph lacked: add them, then file the evidence on their cells.
     cost += await extend(db, lang, g, key, lemmas).catch((e) => (console.error('extend', String(e)), 0))
@@ -268,6 +276,8 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
       if (!t) continue
       for (const o of j.other ?? []) {
         if (o.v === 'skip' || !o.lemma) continue
+        // Already filed as a found cell: Haiku sometimes lists it twice.
+        if (t.found.some((f) => f.form === o.form.toLowerCase())) continue
         const node = g.byId.get(o.lemma.toLowerCase()) ?? g.index.exact.get(o.lemma.toLowerCase())?.map((c) => g.byId.get(c.concept)).find(Boolean)
         if (!node) continue
         const cell = o.v !== 'wrong' && find(g.index, o.form).flatMap((f) => f.cells).find((c) => c.concept === node.id)
@@ -290,13 +300,14 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
 }
 
 // Levels, from the evidence:
+// - claimed: they said they know it, and haven't shown it yet
 // - seen: the tutor gave it to hear, they haven't written it
 // - echoed: they've only said it back
 // - built: they made it themselves
 // - solid: built right on three separate days (the floor rule), lately
 // - fading: was solid, unused for three weeks
 // - shaky: wrong in one of their last three uses
-export type Level = 'seen' | 'echoed' | 'built' | 'solid' | 'fading' | 'shaky'
+export type Level = 'claimed' | 'seen' | 'echoed' | 'built' | 'solid' | 'fading' | 'shaky'
 export interface Familiarity {
   concept: string
   key: string
@@ -313,7 +324,7 @@ export interface Familiarity {
 const FADE = 21 * 86400_000
 
 function level(ev: Row[], now: number): Omit<Familiarity, 'concept' | 'key'> {
-  const uses = ev.filter((e) => e.kind !== 'shown').sort((a, b) => a.created_at - b.created_at)
+  const uses = ev.filter((e) => e.kind !== 'shown' && e.kind !== 'claim').sort((a, b) => a.created_at - b.created_at)
   const built = uses.filter((e) => e.kind === 'built')
   const days = new Set(built.map((e) => e.day)).size
   const last = Math.max(0, ...ev.map((e) => e.created_at))
@@ -321,7 +332,7 @@ function level(ev: Row[], now: number): Omit<Familiarity, 'concept' | 'key'> {
     built: built.length,
     echoed: uses.filter((e) => e.kind === 'echo').length,
     wrong: uses.filter((e) => e.kind === 'wrong').length,
-    shown: ev.length - uses.length,
+    shown: ev.filter((e) => e.kind === 'shown').length,
     days,
     last,
     fixes: [...new Set(uses.filter((e) => e.kind === 'wrong' && e.form).map((e) => `${e.form}${e.fix ? ` → ${e.fix}` : ''}`))].slice(-3),
@@ -336,7 +347,9 @@ function level(ev: Row[], now: number): Omit<Familiarity, 'concept' | 'key'> {
         ? 'built'
         : uses.length
           ? 'echoed'
-          : 'seen'
+          : ev.some((e) => e.kind === 'claim')
+            ? 'claimed'
+            : 'seen'
   return { ...base, level: l }
 }
 
@@ -348,6 +361,8 @@ export interface LearnerMap {
   reached: number
   total: number
   frontier: Array<{ id: string; name: string }>
+  languages: string[] // other languages they say they know some of (pt-BR, es)
+  recent: string[] // concepts with evidence in the last day
   added: number // words added to the graph at runtime
 }
 
@@ -386,6 +401,8 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
     reached: goal.filter((n) => reachedIds.has(n.id)).length,
     total: goal.length,
     frontier: goal.filter((n) => !reachedIds.has(n.id) && ready(n)).map((n) => ({ id: n.id, name: n.name })),
+    languages: [...new Set(ev.filter((e) => e.concept.startsWith('lang:')).map((e) => e.concept.slice(5)))],
+    recent: [...new Set(ev.filter((e) => now - e.created_at < 86400_000 && e.kind !== 'shown').flatMap((e) => [e.concept, e.key]))].filter((id) => g.byId.has(id)),
     added: g.nodes.length - BASE.length,
   }
 }
@@ -394,10 +411,42 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
 // per learner so he can extend the graph.
 export const NEAR = 0.8
 
-export function nearLine(m: LearnerMap): string {
-  if (!m.total || m.reached / m.total < NEAR) return ''
-  const left = m.frontier.map((f) => f.name).slice(0, 8)
-  return `\n\nWHERE THEY ARE ON THE MAP:\nThey've used ${m.reached} of the ${m.total} grammar points on your map (the lesson plan above) for themselves. ${left.length ? `Still to come: ${left.join('; ')}.` : 'Nothing on the map is left.'} The map ends there for now; Eli is extending it. Teach what's left first. Past it, use what they know in new combinations, in conversation and reading, and bring in new grammar only when they reach for it.`
+type Parallels = Record<string, { name: string; concepts: Record<string, { relation: string; note: string }> }>
+const PARALLELS = Object.fromEntries(Object.entries(parallels).filter(([k]) => k !== 'note')) as unknown as Parallels
+
+// What the tutor gets after the learner's message: a tracker's notes on
+// where they are, short enough to read every turn. Empty until there's
+// evidence.
+export function mapBlock(m: LearnerMap): string {
+  if (!m.concepts.length && !m.languages.length) return ''
+  const name = (c: { name: string }) => c.name.replace(/\s*\(.*\)$/, '')
+  const pick = (l: Level) => m.concepts.filter((c) => c.level === l).sort((a, b) => b.last - a.last).slice(0, 6)
+  const lines: string[] = []
+  const next = m.frontier.slice(0, 6)
+  if (next.length) lines.push(`Next on the map (they have what each needs): ${next.map(name).join('; ')}.`)
+  const shaky = pick('shaky')
+  if (shaky.length) lines.push(`Shaky lately: ${shaky.map((c) => `${name(c)}${c.fixes.length ? ` (${c.fixes.join(', ')})` : ''}`).join('; ')}.`)
+  const fading = pick('fading')
+  if (fading.length) lines.push(`Solid once, not used for three weeks: ${fading.map(name).join('; ')}.`)
+  const claimed = pick('claimed')
+  if (claimed.length) lines.push(`They say they know, not shown yet: ${claimed.map(name).join('; ')}.`)
+  for (const l of m.languages) {
+    const p = PARALLELS[l]
+    if (!p) continue
+    const near = new Set([...next.map((c) => c.id), ...shaky.map((c) => c.concept), ...fading.map((c) => c.concept), ...m.recent])
+    const notes = Object.entries(p.concepts)
+      .filter(([id, n]) => near.has(id) && n.relation !== 'shared')
+      .map(([, n]) => n.note)
+      .slice(0, 5)
+    lines.push(`They know some ${p.name}.${notes.length ? ` Where it differs on what's around now: ${notes.join(' ')}` : ''}`)
+  }
+  if (m.total && m.reached / m.total >= NEAR) {
+    const left = m.frontier.length
+    lines.push(
+      `They've reached ${m.reached} of the ${m.total} grammar points on the map. ${left ? 'Teach what\'s left first. ' : ''}The map ends there for now and Eli is extending it: past it, use what they know in new combinations, in conversation and reading, and bring in new grammar when they reach for it.`
+    )
+  }
+  return `<map>\n${lines.join('\n')}\n</map>`
 }
 
 export async function alertIfNear(db: D1Database, env: NotifyEnv, sub: string, lang: string, m: LearnerMap): Promise<void> {

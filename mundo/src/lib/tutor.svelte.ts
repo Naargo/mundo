@@ -4,12 +4,6 @@
 // come from Slow Reader's lib/companion.svelte.ts.
 import { api, apiJson } from './api'
 
-export interface ModelInfo {
-  key: string
-  label: string
-  in: number
-  out: number
-}
 export interface Word {
   text: string
   en: string | null
@@ -24,8 +18,6 @@ export interface Message {
 }
 interface State {
   connected: boolean
-  model: string
-  models: ModelInfo[]
   lang: string
   langs: Array<{ code: string; name: string }>
   notes: string
@@ -76,7 +68,7 @@ class Tutor {
     }
   }
 
-  async save(s: { model?: string; notes?: string; key?: string; lang?: string; remindAt?: string | null }) {
+  async save(s: { notes?: string; key?: string; lang?: string; remindAt?: string | null }) {
     this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
   }
 

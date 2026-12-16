@@ -16,7 +16,6 @@
   })
 
   const st = $derived(tutor.state)
-  const current = $derived(st?.models.find((m) => m.key === st.model))
   const money = (n: number) => (n < 0.01 ? `$${n.toFixed(4)}` : n < 1 ? `$${n.toFixed(3)}` : `$${n.toFixed(2)}`)
 
   let notes = $state('')
@@ -91,7 +90,7 @@
 {#if !section}
   <SettingsPage title="Settings">
     <ul class="rows">
-      <SettingsRow href="#/settings/tutor" title="Tutor" sub={!account.user ? 'Sign in first' : !st ? '…' : (current?.label ?? '')} />
+      <SettingsRow href="#/settings/tutor" title="Tutor" sub={!account.user ? 'Sign in first' : !st ? '…' : st.notes ? 'With your notes' : 'No notes yet'} />
       <SettingsRow
         href="#/settings/reminder"
         title="Daily reminder"
@@ -110,18 +109,6 @@
     {#if !account.user}
       <section><p class="hint">Sign in first.</p></section>
     {:else if st}
-      <section>
-        <h3>Model</h3>
-        <div class="models" role="radiogroup" aria-label="Model">
-          {#each st.models as m (m.key)}
-            <button class="model" class:on={m.key === st.model} role="radio" aria-checked={m.key === st.model} onclick={() => tutor.save({ model: m.key })}>
-              <span class="name">{m.label}</span>
-              <span class="what">${m.in} in, ${m.out} out per million tokens</span>
-            </button>
-          {/each}
-        </div>
-      </section>
-
       <section>
         <h3>Your notes for the tutor</h3>
         <p class="hint">Anything about how you want to be taught. They go into its instructions and win over them.</p>
@@ -207,22 +194,6 @@
 {/if}
 
 <style>
-  .models { display: flex; flex-direction: column; gap: 8px; }
-  .model {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    text-align: start;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--bg-raised);
-  }
-  .model.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  .name { font-size: 0.98rem; font-weight: 500; color: var(--text-primary); }
-  .model.on .name { color: var(--accent-text); }
-  .what { font-size: 0.8rem; color: var(--text-secondary); }
   textarea.field { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; resize: vertical; }
   .actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
   .key { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }

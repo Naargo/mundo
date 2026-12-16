@@ -217,5 +217,5 @@ export async function compress(db: D1Database, sub: string, lang: Language, key:
 }
 
 export async function forget(db: D1Database, sub: string, lang: string) {
-  await db.batch(['messages', 'summaries', 'reading', 'words'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_sub = ? AND lang = ?`).bind(sub, lang)))
+  await db.batch(['messages', 'summaries', 'reading', 'words', 'evidence', 'graph_progress'].map((t) => db.prepare(`DELETE FROM ${t} WHERE user_sub = ? AND lang = ?`).bind(sub, lang)))
 }

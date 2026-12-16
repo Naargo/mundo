@@ -1,0 +1,32 @@
+{
+  "note": "Comparison languages: notes on the graph's own nodes, in the course apps' cross-language shape (courses/*/src/content/cross-language.ts). A concept not listed works the same way. The tutor gets a note when the learner has said they know the language and the concept is coming up next, is shaky or is fading (worker/graph.ts).",
+  "pt-BR": {
+    "name": "Brazilian Portuguese",
+    "concepts": {
+      "sound-reduced-a": { "relation": "divergent", "note": "Brazil says an unstressed a fully; Portugal shortens it to the uh in about." },
+      "sound-vanishing-e": { "relation": "divergent", "note": "Brazil says a final e as ee (sete, 'setchee'); in Portugal it nearly vanishes (sete is close to 'set')." },
+      "sound-s-sh": { "relation": "divergent", "note": "Most of Brazil says an s at the end of a syllable as s; Portugal says sh (dois, mesmo)." },
+      "sound-soft-d": { "relation": "divergent", "note": "Brazil turns d before an ee sound into dj (cidade); Portugal keeps a soft d, close to the th in this." },
+      "sound-dark-l": { "relation": "divergent", "note": "Brazil says an l at the end of a syllable as w (Brasil, 'brasiw'); Portugal keeps a dark l." },
+      "pronoun-drop": { "relation": "divergent", "note": "Brazil keeps the subject pronoun (eu acho, você quer?); Portugal drops it whenever the verb says who (acho, quer?)." },
+      "address-forms": { "relation": "divergent", "note": "Brazil says você to everyone. In Portugal it's tu with friends, the verb alone or o senhor / a senhora with strangers, and você to someone's face can sound cold." },
+      "clitic-enclisis": { "relation": "divergent", "note": "Brazil puts the short pronoun before the verb (me chamo, me liga); Portugal puts it after, with a hyphen (chamo-me, liga-me)." },
+      "clitic-proclisis": { "relation": "divergent", "note": "Brazil puts the pronoun in front everywhere; Portugal only when something pulls it there (não, a question word, que, também, já)." },
+      "object-pronoun-o-a": { "relation": "divergent", "note": "Spoken Brazil says vi ele; Portugal says vi-o." },
+      "estar-a-progressive": { "relation": "divergent", "note": "Brazil says estou falando; Portugal says estou a falar. The -ndo form sounds Brazilian here." },
+      "possessive-article": { "relation": "divergent", "note": "Brazil often drops the article (meu carro); Portugal keeps it (o meu carro)." },
+      "past-ar": { "relation": "divergent", "note": "Portugal writes and says the past 'we' with an accent and an open a (falámos), apart from the present (falamos); Brazil has falamos for both." },
+      "há-existential": { "relation": "divergent", "note": "Brazil says tem for there is (tem café?); Portugal says há (há café?)." },
+      "small-talk": { "relation": "divergent", "note": "Portugal's fillers are pois, então and olha; né and tipo sound Brazilian." },
+      "sumo": { "relation": "divergent", "note": "Juice is sumo in Portugal, suco in Brazil." },
+      "autocarro": { "relation": "divergent", "note": "The bus is o autocarro in Portugal, o ônibus in Brazil." },
+      "comboio": { "relation": "divergent", "note": "The train is o comboio in Portugal, o trem in Brazil." },
+      "bica": { "relation": "divergent", "note": "An espresso is um café (uma bica in Lisbon); cafezinho is Brazilian." },
+      "galão": { "relation": "divergent", "note": "Milky coffee is um galão or uma meia de leite; café com leite is Brazilian." },
+      "meia de leite": { "relation": "divergent", "note": "Milky coffee in a cup is uma meia de leite; café com leite is Brazilian." },
+      "perceber": { "relation": "divergent", "note": "Portugal says perceber for understand (não percebo); entender is understood but sounds Brazilian." },
+      "infantário": { "relation": "divergent", "note": "Kindergarten is o infantário in Portugal; creche is Brazilian." },
+      "canadiano": { "relation": "divergent", "note": "Canadian is canadiano in Portugal, canadense in Brazil." }
+    }
+  }
+}

@@ -10,7 +10,8 @@ import { build, compress, forget, insert, messages, validZone } from './timeline
 import { BOOK, Reader, markerStream, story, type Mark } from './books'
 import { collect, words } from './words'
 import { pushRoutes, sendDue } from './reminders'
-import { alertIfNear, judge, map, nearLine } from './graph'
+import { alertIfNear, judge, map, mapBlock } from './graph'
+import { AUDIT_CRON, auditAll } from './audit'
 
 interface Speech {
   say(text: string): Promise<Uint8Array | null>
@@ -55,7 +56,6 @@ async function userRow(env: Env, sub: string): Promise<UserRow> {
   await env.DB.prepare('INSERT OR IGNORE INTO users (sub, created_at) VALUES (?, ?)').bind(sub, Date.now()).run()
   return (await env.DB.prepare('SELECT * FROM users WHERE sub = ?').bind(sub).first<UserRow>())!
 }
-const modelOf = (u: UserRow) => (MODELS[u.model] ? u.model : DEFAULT_MODEL)
 const langOf = (u: UserRow) => LANGUAGES[u.lang] ?? LANGUAGES[DEFAULT_LANG]
 const firstName = (user: LoginClaims) => (user.name || '').split(' ')[0] || 'the learner'
 
@@ -64,8 +64,6 @@ async function state(env: Env, sub: string) {
   const u = await userRow(env, sub)
   return {
     connected: !!u.openrouter_key,
-    model: modelOf(u),
-    models: Object.entries(MODELS).map(([key, m]) => ({ key, label: m.label, in: m.in, out: m.out })),
     lang: langOf(u).code,
     langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name })),
     notes: u.notes ?? '',
@@ -91,8 +89,8 @@ export default {
     }
   },
   // The daily reminders (wrangler.jsonc crons).
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(sendDue(env.DB, env))
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(event.cron === AUDIT_CRON ? auditAll(env.DB, env) : sendDue(env.DB, env))
   },
 } satisfies ExportedHandler<Env>
 
@@ -107,11 +105,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
 
   if (path === '/state' && method === 'GET') return json(await state(env, sub))
   if (path === '/settings' && method === 'PUT') {
-    const b = await body<{ model?: string; notes?: string; lang?: string; key?: string; remindAt?: string | null }>()
+    const b = await body<{ notes?: string; lang?: string; key?: string; remindAt?: string | null }>()
     await userRow(env, sub)
     if (b.remindAt === null || (typeof b.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.remindAt)))
       await env.DB.prepare('UPDATE users SET remind_at = ?, tz = ? WHERE sub = ?').bind(b.remindAt, tz, sub).run()
-    if (b.model && MODELS[b.model]) await env.DB.prepare('UPDATE users SET model = ? WHERE sub = ?').bind(b.model, sub).run()
     if (b.lang && LANGUAGES[b.lang]) await env.DB.prepare('UPDATE users SET lang = ? WHERE sub = ?').bind(b.lang, sub).run()
     if (typeof b.notes === 'string') await env.DB.prepare('UPDATE users SET notes = ? WHERE sub = ?').bind(b.notes.trim().slice(0, 4000) || null, sub).run()
     if (typeof b.key === 'string') {
@@ -166,9 +163,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     const text = String(b.text ?? '').trim().slice(0, 8000)
     if (!text) return error('Say something first', 400)
     if (!u.openrouter_key) return error('Connect OpenRouter first, in Settings.', 400, 'key')
-    const model = MODELS[modelOf(u)]
-    const where = await map(env.DB, sub, lang.code).then(nearLine).catch(() => '')
-    const system = systemPrompt(lang, firstName(user), u.notes ?? '', where)
+    // The tutor is Sonnet: the prompt is written and tuned for it.
+    const model = MODELS[DEFAULT_MODEL]
+    const mapNotes = await map(env.DB, sub, lang.code).then(mapBlock).catch((e) => (console.error('map', String(e)), ''))
+    const system = systemPrompt(lang, firstName(user), u.notes ?? '')
     const marks = (await env.DB.prepare('SELECT story, next, updated_at FROM reading WHERE user_sub = ? AND lang = ? AND book = ?').bind(sub, lang.code, BOOK.id).all<Mark>()).results
     const reader = new Reader(marks)
     const now = Date.now()
@@ -177,7 +175,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     // text back to them.
     await env.DB.batch([insert(env.DB, sub, lang.code, 'user', text, now, tz), env.DB.prepare('UPDATE users SET tz = ? WHERE sub = ?').bind(tz, sub)])
     const mine = await env.DB.prepare("SELECT MAX(seq) AS s FROM messages WHERE user_sub = ? AND lang = ? AND role = 'user'").bind(sub, lang.code).first<number>('s')
-    const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang, reader.state()))
+    const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang, reader.state(), mapNotes))
     const request = { model: model.id, max_tokens: 8000, messages: turns }
     if (path === '/prompt') {
       await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang.code, mine).run()
