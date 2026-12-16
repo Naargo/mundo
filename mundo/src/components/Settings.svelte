@@ -1,6 +1,6 @@
 <script lang="ts">
   import { push } from '../lib/push'
-  import type { PushState } from '$shared/lib/push'
+  import { reminder, refreshPush } from '../lib/reminder.svelte'
   // Settings in the kit's multi-pane shape: an index whose rows say the
   // current state, and a page per section.
   import SettingsPage from '$shared/ui/SettingsPage.svelte'
@@ -51,19 +51,22 @@
     }
   }
 
-  // The daily reminder: push on this device, and the time (kept on the server).
-  let pushState = $state<PushState | null>(null)
+  // The daily reminder: push on this device (shared with the banner), and the
+  // time, kept on the server.
+  const pushState = $derived(reminder.push)
   let pushBusy = $state(false)
   let testNote = $state('')
   $effect(() => {
-    push.pushState().then((s) => (pushState = s))
+    refreshPush()
   })
   async function setPush(on: boolean) {
     pushBusy = true
+    testNote = ''
     try {
-      pushState = on ? await push.enablePush() : await push.disablePush()
+      reminder.push = on ? await push.enablePush() : await push.disablePush()
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e))
+      refreshPush()
     } finally {
       pushBusy = false
     }
@@ -88,10 +91,16 @@
 {#if !section}
   <SettingsPage title="Settings">
     <ul class="rows">
+      <SettingsRow href="#/settings/tutor" title="Tutor" sub={!account.user ? 'Sign in first' : !st ? '…' : (current?.label ?? '')} />
       <SettingsRow
-        href="#/settings/tutor"
-        title="Tutor"
-        sub={!account.user ? 'Sign in first' : !st ? '…' : st.connected ? `${current?.label ?? ''} · ${money(st.totalCost)} spent` : 'Not connected'}
+        href="#/settings/reminder"
+        title="Daily reminder"
+        sub={!account.user ? 'Sign in first' : !st || !pushState ? '…' : pushState === 'on' ? `At ${st.remindAt ?? '18:30'}` : 'Off'}
+      />
+      <SettingsRow
+        href="#/settings/openrouter"
+        title="OpenRouter"
+        sub={!account.user ? 'Sign in first' : !st ? '…' : st.connected ? `Connected · ${money(st.totalCost)} spent` : 'Not connected'}
       />
       <SettingsRow href="#/settings/account" title="Account" sub={account.user ? account.user.email : 'Signed out'} />
     </ul>
@@ -101,27 +110,6 @@
     {#if !account.user}
       <section><p class="hint">Sign in first.</p></section>
     {:else if st}
-      <section>
-        <h3>Daily reminder</h3>
-        <p class="hint">A notification once a day, with something you've learned lately, if you haven't practiced yet that day.</p>
-        {#if pushState === 'on'}
-          <div class="actions">
-            <label class="time">At <input type="time" value={st.remindAt ?? '18:30'} onchange={(e) => tutor.save({ remindAt: e.currentTarget.value || null })} /></label>
-            <button class="quiet-btn neutral" onclick={sendTest}>Send one now</button>
-            <button class="quiet-btn neutral" disabled={pushBusy} onclick={() => setPush(false)}>Turn off</button>
-          </div>
-          {#if testNote}<p class="hint">{testNote}</p>{/if}
-        {:else if pushState === 'off'}
-          <div class="actions"><button class="apply-btn" disabled={pushBusy} onclick={() => setPush(true)}>Turn on</button></div>
-        {:else if pushState === 'needs-install'}
-          <p class="hint">On an iPhone, add Mundo to your Home Screen first (Share, then Add to Home Screen), and turn it on from there.</p>
-        {:else if pushState === 'denied'}
-          <p class="hint">Notifications are blocked for Mundo in your browser's settings. Allow them there, then come back.</p>
-        {:else if pushState === 'unsupported'}
-          <p class="hint">This browser can't show notifications.</p>
-        {/if}
-      </section>
-
       <section>
         <h3>Model</h3>
         <div class="models" role="radiogroup" aria-label="Model">
@@ -145,7 +133,48 @@
       </section>
 
       <section>
-        <h3>OpenRouter</h3>
+        <h3>Start over</h3>
+        <p class="hint">The tutor forgets the whole conversation and starts again from the beginning.</p>
+        <button class="danger-btn" onclick={startOver}>Start over</button>
+      </section>
+    {/if}
+  </SettingsPage>
+{:else if section === 'reminder'}
+  <SettingsPage title="Daily reminder" back="/settings">
+    {#if !account.user}
+      <section><p class="hint">Sign in first.</p></section>
+    {:else if st}
+      <section>
+        <p class="hint">Once a day, on days you haven't practiced yet, a notification with something you've learned lately.</p>
+        {#if pushState === 'on' || pushState === 'off'}
+          <div class="setting">
+            <span>Remind me on this phone</span>
+            <button class="switch" class:on={pushState === 'on'} role="switch" aria-checked={pushState === 'on'} aria-label="Remind me on this phone" disabled={pushBusy} onclick={() => setPush(pushState !== 'on')}><span></span></button>
+          </div>
+          {#if pushState === 'on'}
+            <label class="setting">
+              <span>Time</span>
+              <input type="time" value={st.remindAt ?? '18:30'} onchange={(e) => tutor.save({ remindAt: e.currentTarget.value || null })} />
+            </label>
+            <button class="link" onclick={sendTest}>Send me one now</button>
+            {#if testNote}<p class="hint">{testNote}</p>{/if}
+          {/if}
+        {:else if pushState === 'needs-install'}
+          <p class="hint">On an iPhone, add Mundo to your Home Screen first (Share, then Add to Home Screen), and turn it on from there.</p>
+        {:else if pushState === 'denied'}
+          <p class="hint">Notifications are blocked for Mundo in your browser's settings. Allow them there, then come back.</p>
+        {:else if pushState === 'unsupported'}
+          <p class="hint">This browser can't show notifications.</p>
+        {/if}
+      </section>
+    {/if}
+  </SettingsPage>
+{:else if section === 'openrouter'}
+  <SettingsPage title="OpenRouter" back="/settings">
+    {#if !account.user}
+      <section><p class="hint">Sign in first.</p></section>
+    {:else if st}
+      <section>
         {#if st.connected}
           <p class="hint">Connected. {money(st.totalCost)} spent so far.</p>
           <button class="quiet-btn neutral" onclick={() => tutor.disconnect()}>Disconnect</button>
@@ -162,11 +191,6 @@
         {#if tutor.notice}<p class="hint warn">{tutor.notice}</p>{/if}
       </section>
 
-      <section>
-        <h3>Start over</h3>
-        <p class="hint">The tutor forgets the whole conversation and starts again from the beginning.</p>
-        <button class="danger-btn" onclick={startOver}>Start over</button>
-      </section>
     {/if}
   </SettingsPage>
 {:else if section === 'account'}
@@ -204,6 +228,12 @@
   .key { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
   .key .field { flex: 1; min-width: 0; font-size: 16px; }
   .gap { margin-top: 12px; }
-  .time { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); }
-  .time input { font: inherit; font-size: 16px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+  .setting input { font: inherit; font-size: 16px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); }
+  .switch { position: relative; width: 46px; height: 28px; flex: none; padding: 0; border: none; border-radius: 14px; background: var(--border); cursor: pointer; transition: background 0.15s; }
+  .switch span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+  .switch.on { background: var(--accent); }
+  .switch.on span { transform: translateX(18px); }
+  .switch:disabled { opacity: 0.6; }
+  .link { margin-top: 12px; padding: 0; border: none; background: none; font: inherit; color: var(--accent-text); cursor: pointer; }
 </style>

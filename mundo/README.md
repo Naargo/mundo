@@ -72,11 +72,16 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   leaving someone's house. A one-time "half an hour in" note in the app was
   tried and dropped: the tutor's nudge is enough.
 - The daily reminder: a push notification at the learner's time
-  (Settings > Tutor, default 18:30 in their time zone, taken from the
+  (Settings > Daily reminder, default 18:30 in their time zone, taken from the
   app's requests), only on days they haven't written to the tutor yet. A
   cron every 15 minutes (`worker/reminders.ts` sendDue) has Haiku pick a
   word or phrase from the recent conversation, a notch easier than the
-  newest or hardest thing, so it's recognized at a glance. Push follows
+  newest or hardest thing, so it's recognized at a glance. The line is
+  English with the Portuguese dropped in, until the conversation shows
+  the learner reading whole sentences: a full Portuguese sentence on a
+  lock screen looked scary to Eli even when he knew every word. The banner and
+  Settings share this device's push state (`src/lib/reminder.svelte.ts`),
+  read again whenever the app comes to the front. Push follows
   the pwa kit's push/ (`shared/lib/push.ts`, `shared/ui/PushBanner.svelte`,
   `public/push-sw.js`, `worker/web-push.ts`), with a user column in
   `push_subs`. Secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
@@ -111,6 +116,18 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   can come back in another; each keeps its own history and summaries.
 - More books, and a page to read a whole story with the bookmark marked.
 - Taking a photo of a sign and asking about it.
+- Learners who already know some of the language. Yael knew a little
+  and the start didn't fit her: the tutor needs to find out what they
+  know, how well, and where it sits on the map, before it teaches from
+  the beginning. That's placement, and it probably wants memory first.
+- Prompt changes from Yael's conversation, to review: read the first
+  message for what they already know (she wrote "Meu nome é" and got
+  taught it); when they say what they want, ask what they'd like to say
+  and teach that (her shopping list was ignored for a stress quiz);
+  pronunciation as an occasional point, not a module; don't correct
+  spelling that doesn't change the word; notice when attention drops.
+  Tom's tutor also spelled sounds with English letters, which the prompt
+  already says not to do.
 
 ## Commands
 

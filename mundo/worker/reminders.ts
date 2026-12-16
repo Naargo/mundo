@@ -76,9 +76,9 @@ async function fanOut(db: D1Database, who: string, payload: unknown, vapid: Vapi
 // a notch easier than the newest or hardest thing, so they recognize it at a
 // glance and feel they know some Portuguese: an invitation, not a quiz.
 const REMINDER_SYSTEM = (lang: string) =>
-  `You write the daily reminder notification for a ${lang} learner who studies by chatting with a tutor. From the recent conversation, pick one word or short phrase they met recently and handled well. Not the newest or hardest thing they're working on: something a notch easier, that they'll recognize and understand at a glance. Build a short, friendly line around it that invites them back for a few minutes, with the ${lang} in it and English only where they'd need it. No guilt, no streaks, no exclamation pile-ups. Title at most 40 characters, body at most 110. Reply with JSON only: {"title": "...", "body": "..."}`
+  `You write the daily reminder notification for a ${lang} learner who studies by chatting with a tutor. From the recent conversation, pick one word or short phrase they met recently and handled well. Not the newest or hardest thing they're working on: something a notch easier, that they'll recognize and understand at a glance. Build a short, friendly line around it that invites them back for a few minutes. Write it in English with the ${lang} word or phrase dropped in, plus any other ${lang} words the conversation shows they already know well. The line should read at a glance on a lock screen, so match what they can actually read: if they're still building their first sentences, a whole ${lang} sentence looks like a wall even when they know each word. Write whole sentences in ${lang} only once the conversation shows them reading sentences like it easily. No guilt, no streaks, no exclamation pile-ups. Title at most 40 characters, body at most 110. Reply with JSON only: {"title": "...", "body": "..."}`
 
-const FALLBACK = { title: 'Um bocadinho de português?', body: 'A few minutes with your tutor today.' }
+const FALLBACK = { title: 'A little Portuguese today?', body: 'A few minutes with your tutor today.' }
 
 async function reminderText(db: D1Database, who: string, key: string | null, lang: string): Promise<{ title: string; body: string; cost: number }> {
   if (!key) return { ...FALLBACK, cost: 0 }

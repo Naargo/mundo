@@ -10,6 +10,7 @@
   import Words from './components/Words.svelte'
   import InstallBanner from '$shared/ui/InstallBanner.svelte'
   import PushBanner from '$shared/ui/PushBanner.svelte'
+  import { reminder, refreshPush } from './lib/reminder.svelte'
   import { push } from './lib/push'
   import { tutor } from './lib/tutor.svelte'
   import { router } from './lib/router.svelte'
@@ -23,13 +24,13 @@
   const engaged = $derived((tutor.messages?.filter((m) => m.role === 'user').length ?? 0) >= 3)
   let installShowing = $state(false)
   $effect(() => {
-    if (account.user) push.keepPush()
+    if (account.user) push.keepPush().then(refreshPush)
   })
   router.onChange(() => (menuOpen = false))
 
   const view = $derived(router.route.view)
   const section = $derived(router.route.view === 'settings' ? router.route.section : undefined)
-  const titles = { tutor: 'Tutor', account: 'Account' }
+  const titles = { tutor: 'Tutor', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
   const entries = $derived([
     { label: 'Lesson', hash: '/', current: view === 'chat' },
     { label: 'Settings', hash: '/settings', current: view === 'settings' },
@@ -62,7 +63,7 @@
 {/snippet}
 
 <InstallBanner when={engaged} text="Install Mundo on this phone" bind:visible={installShowing} />
-<PushBanner {push} storageKey="mundo.pushask.v1" when={engaged && !installShowing && !!tutor.state?.remindAt} text="Get a short reminder to practice each day?" />
+<PushBanner {push} storageKey="mundo.pushask.v1" when={engaged && !installShowing && !!tutor.state?.remindAt} text="Get a short reminder to practice each day?" ondone={(st) => (reminder.push = st)} />
 
 <Drawer open={menuOpen} onclose={() => (menuOpen = false)} {entries}>
   {#snippet brand()}
