@@ -101,6 +101,17 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   sending it.
 - `GET /api/translate?story=&n=` returns the English for a passage.
 
+## Roadmap
+
+- Memory: a record of what the learner knows, edited in place, read by
+  the tutor (the summaries tell the story, not the ledger).
+- Threads: several conversations for one learner and language, each on
+  its own topic (the café in one, a story in another), for variety. They
+  share the learner's level and memory, so a word learned in one thread
+  can come back in another; each keeps its own history and summaries.
+- More books, and a page to read a whole story with the bookmark marked.
+- Taking a photo of a sign and asking about it.
+
 ## Commands
 
 - `npm run deploy` - check, build and deploy (needs `CLOUDFLARE_API_TOKEN`)
