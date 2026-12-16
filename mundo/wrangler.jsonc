@@ -17,6 +17,8 @@
   "services": [{ "binding": "SPEECH_PT", "service": "bora-portuguese", "entrypoint": "SpeechApi" }],
   // The course briefs, imported as text into the prompt (worker/languages.ts).
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  // The daily reminders (worker/reminders.ts sendDue).
+  "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true },
   "routes": [{ "pattern": "mundo.finereli.com", "custom_domain": true }]
 }

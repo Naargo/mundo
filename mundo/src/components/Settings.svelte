@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { push } from '../lib/push'
+  import type { PushState } from '$shared/lib/push'
   // Settings in the kit's multi-pane shape: an index whose rows say the
   // current state, and a page per section.
   import SettingsPage from '$shared/ui/SettingsPage.svelte'
@@ -49,6 +51,33 @@
     }
   }
 
+  // The daily reminder: push on this device, and the time (kept on the server).
+  let pushState = $state<PushState | null>(null)
+  let pushBusy = $state(false)
+  let testNote = $state('')
+  $effect(() => {
+    push.pushState().then((s) => (pushState = s))
+  })
+  async function setPush(on: boolean) {
+    pushBusy = true
+    try {
+      pushState = on ? await push.enablePush() : await push.disablePush()
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e))
+    } finally {
+      pushBusy = false
+    }
+  }
+  async function sendTest() {
+    testNote = 'Sending…'
+    try {
+      const r = await push.testPush()
+      testNote = r.sent ? 'Sent. It should arrive in a moment.' : "It didn't reach this device. Try turning the reminder off and on."
+    } catch (e) {
+      testNote = e instanceof Error ? e.message : String(e)
+    }
+  }
+
   async function startOver() {
     if (!confirm('Start over from the beginning? The tutor forgets the whole conversation.')) return
     await tutor.startOver()
@@ -72,6 +101,27 @@
     {#if !account.user}
       <section><p class="hint">Sign in first.</p></section>
     {:else if st}
+      <section>
+        <h3>Daily reminder</h3>
+        <p class="hint">A notification once a day, with something you've learned lately, if you haven't practiced yet that day.</p>
+        {#if pushState === 'on'}
+          <div class="actions">
+            <label class="time">At <input type="time" value={st.remindAt ?? '18:30'} onchange={(e) => tutor.save({ remindAt: e.currentTarget.value || null })} /></label>
+            <button class="quiet-btn neutral" onclick={sendTest}>Send one now</button>
+            <button class="quiet-btn neutral" disabled={pushBusy} onclick={() => setPush(false)}>Turn off</button>
+          </div>
+          {#if testNote}<p class="hint">{testNote}</p>{/if}
+        {:else if pushState === 'off'}
+          <div class="actions"><button class="apply-btn" disabled={pushBusy} onclick={() => setPush(true)}>Turn on</button></div>
+        {:else if pushState === 'needs-install'}
+          <p class="hint">On an iPhone, add Mundo to your Home Screen first (Share, then Add to Home Screen), and turn it on from there.</p>
+        {:else if pushState === 'denied'}
+          <p class="hint">Notifications are blocked for Mundo in your browser's settings. Allow them there, then come back.</p>
+        {:else if pushState === 'unsupported'}
+          <p class="hint">This browser can't show notifications.</p>
+        {/if}
+      </section>
+
       <section>
         <h3>Model</h3>
         <div class="models" role="radiogroup" aria-label="Model">
@@ -154,4 +204,6 @@
   .key { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
   .key .field { flex: 1; min-width: 0; font-size: 16px; }
   .gap { margin-top: 12px; }
+  .time { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+  .time input { font: inherit; font-size: 16px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); }
 </style>

@@ -9,6 +9,7 @@ import { reminder, systemPrompt } from './prompt'
 import { build, compress, forget, insert, messages, validZone } from './timeline'
 import { BOOK, Reader, markerStream, story, type Mark } from './books'
 import { collect, words } from './words'
+import { pushRoutes, sendDue } from './reminders'
 
 interface Speech {
   say(text: string): Promise<Uint8Array | null>
@@ -19,6 +20,9 @@ export interface Env {
   SPEECH_PT: Fetcher & Speech
   ALLOWED_EMAILS?: string
   LOGIN_ISSUER?: string // a stand-in login service, for tests only
+  VAPID_PUBLIC_KEY: string
+  VAPID_PRIVATE_KEY: string
+  VAPID_SUBJECT: string
 }
 
 const AUDIENCE = ['https://mundo.finereli.com', 'http://localhost:5173', 'http://localhost:8787']
@@ -41,6 +45,7 @@ interface UserRow {
   lang: string
   notes: string | null
   total_cost: number
+  remind_at: string | null
 }
 async function userRow(env: Env, sub: string): Promise<UserRow> {
   await env.DB.prepare('INSERT OR IGNORE INTO users (sub, created_at) VALUES (?, ?)').bind(sub, Date.now()).run()
@@ -60,6 +65,7 @@ async function state(env: Env, sub: string) {
     lang: langOf(u).code,
     langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name })),
     notes: u.notes ?? '',
+    remindAt: u.remind_at,
     totalCost: u.total_cost,
   }
 }
@@ -68,12 +74,21 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
+    const pushed = await pushRoutes(request, url, env.DB, env, async () => {
+      const user = await signedIn(request, env)
+      return user instanceof Response ? user : user.sub
+    })
+    if (pushed) return pushed
     try {
       return await route(request, env, ctx, url)
     } catch (e) {
       if (!(e instanceof ModelError)) throw e
       return error(e.message, e.code === 'key' ? 400 : e.code === 'credits' ? 402 : 502, e.code)
     }
+  },
+  // The daily reminders (wrangler.jsonc crons).
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(sendDue(env.DB, env))
   },
 } satisfies ExportedHandler<Env>
 
@@ -88,8 +103,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
 
   if (path === '/state' && method === 'GET') return json(await state(env, sub))
   if (path === '/settings' && method === 'PUT') {
-    const b = await body<{ model?: string; notes?: string; lang?: string; key?: string }>()
+    const b = await body<{ model?: string; notes?: string; lang?: string; key?: string; remindAt?: string | null }>()
     await userRow(env, sub)
+    if (b.remindAt === null || (typeof b.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.remindAt)))
+      await env.DB.prepare('UPDATE users SET remind_at = ?, tz = ? WHERE sub = ?').bind(b.remindAt, tz, sub).run()
     if (b.model && MODELS[b.model]) await env.DB.prepare('UPDATE users SET model = ? WHERE sub = ?').bind(b.model, sub).run()
     if (b.lang && LANGUAGES[b.lang]) await env.DB.prepare('UPDATE users SET lang = ? WHERE sub = ?').bind(b.lang, sub).run()
     if (typeof b.notes === 'string') await env.DB.prepare('UPDATE users SET notes = ? WHERE sub = ?').bind(b.notes.trim().slice(0, 4000) || null, sub).run()
@@ -153,7 +170,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     // The learner's message goes in first, so the request is built from the
     // table; it comes out again if the reply fails, and the app gives the
     // text back to them.
-    await insert(env.DB, sub, lang.code, 'user', text, now, tz).run()
+    await env.DB.batch([insert(env.DB, sub, lang.code, 'user', text, now, tz), env.DB.prepare('UPDATE users SET tz = ? WHERE sub = ?').bind(tz, sub)])
     const mine = await env.DB.prepare("SELECT MAX(seq) AS s FROM messages WHERE user_sub = ? AND lang = ? AND role = 'user'").bind(sub, lang.code).first<number>('s')
     const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang, reader.state()))
     const request = { model: model.id, max_tokens: 8000, messages: turns }

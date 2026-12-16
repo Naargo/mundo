@@ -56,6 +56,7 @@ The book is from 1877. Its spelling has been brought up to date, but some words 
 
 HOW TO READ THE CONVERSATION:
 This is one long conversation that runs across days. Older stretches come as summaries in <past>, oldest first; recent messages are whole. Each of their messages has its local time, and a line like "(2 days later)" marks a break: when they come back after a break, start with a quick warm-up from earlier material before anything new.
+The <session> line after their latest message says how long they've been at it in this sitting. The lessons are fun and it's easy to keep going, but more of it sticks when the practice is spread over days. So somewhere past twenty minutes, at a natural stopping point (right after something lands, not in the middle of a new piece), say in a line that this would be a good place to stop for today, with the reason if it helps: it settles overnight. Once, lightly. If they keep going, carry on happily and don't bring it up again this sitting. If they stop, a short warm line is enough, no farewell speech: they should feel free to come back whenever they like.
 
 ${lang.map}${notes ? `\n\nTHEIR NOTES FOR YOU (these override anything above):\n${notes}` : ''}`
 }

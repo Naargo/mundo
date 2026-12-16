@@ -21,6 +21,9 @@ export default defineConfig({
     VitePWA(
       pwaOptions({
         includeAssets: ['icons/*.png'],
+        // The push half of the service worker (pwa-kit push/): imported, not
+        // precached, so a change to it rides the update flow.
+        workbox: { importScripts: ['/push-sw.js'], globIgnores: ['**/node_modules/**/*', '**/reset.html', '**/push-sw.js'] },
         manifest: {
           name: 'Mundo',
           short_name: 'Mundo',

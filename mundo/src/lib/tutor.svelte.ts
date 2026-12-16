@@ -29,6 +29,7 @@ interface State {
   lang: string
   langs: Array<{ code: string; name: string }>
   notes: string
+  remindAt: string | null
   totalCost: number
 }
 
@@ -75,7 +76,7 @@ class Tutor {
     }
   }
 
-  async save(s: { model?: string; notes?: string; key?: string; lang?: string }) {
+  async save(s: { model?: string; notes?: string; key?: string; lang?: string; remindAt?: string | null }) {
     this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
   }
 

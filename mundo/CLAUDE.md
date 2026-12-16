@@ -62,16 +62,27 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   say "remember when you asked...". A record of what the learner knows
   belongs in memory, edited in place, since every roll-up wears a ledger
   down (not built yet).
-- The tutor talks about the language, never about time: no session clock,
-  no suggestions to stop, no goodbyes of its own. An earlier version
-  suggested ending after twenty minutes, and a goodbye made coming back
-  the same day feel like knocking again after leaving someone's house. A
-  pause of 30 minutes still draws a dated separator in the app, to find
-  your way back through the history.
-- Pacing is the app's job: the first time someone spends half an hour
-  actually using the app in one sitting (typing, tapping, scrolling, with
-  the app on screen), a note says a little every day beats a lot at once,
-  and never shows again (`src/lib/engagement.svelte.ts`).
+- Sessions: a pause of 30 minutes draws a dated separator, and the tutor
+  gets `<session minutes=...>` after the latest message. Somewhere past
+  twenty minutes, at a natural stopping point, it says once, lightly, that
+  this would be a good place to stop for today. The lessons are fun enough
+  that people binge (Tom did), and more sticks when practice is spread
+  out. It never makes a farewell speech: an earlier version said goodbye
+  so firmly that coming back the same day felt like knocking again after
+  leaving someone's house. A one-time "half an hour in" note in the app was
+  tried and dropped: the tutor's nudge is enough.
+- The daily reminder: a push notification at the learner's time
+  (Settings > Tutor, default 18:30 in their time zone, taken from the
+  app's requests), only on days they haven't written to the tutor yet. A
+  cron every 15 minutes (`worker/reminders.ts` sendDue) has Haiku pick a
+  word or phrase from the recent conversation, a notch easier than the
+  newest or hardest thing, so it's recognized at a glance. Push follows
+  the pwa kit's push/ (`shared/lib/push.ts`, `shared/ui/PushBanner.svelte`,
+  `public/push-sw.js`, `worker/web-push.ts`), with a user column in
+  `push_subs`. Secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+  `VAPID_SUBJECT`: never regenerate them, or every subscription stops.
+- The asks, one at a time, after the learner's third message: the kit's
+  InstallBanner in a browser, then PushBanner for the reminder.
 - The word list (icon at the top right): every `[[...]]` the tutor wrote,
   in the order it first came up, by day, with English that Haiku writes in
   batches from the message each came from (`worker/words.ts`, table
@@ -99,12 +110,17 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   `npx wrangler dev`. The voice binding isn't connected locally unless you
   add `"remote": true` to it in a copy of wrangler.jsonc.
 - `node scripts/icons.mjs` (with `NODE_PATH=$(npm root -g)`) renders the
-  icons from `public/icon.svg`.
+  icons from `public/icon.svg`, and the notification badge.
+- `bash scripts/icons.sh <name>...` (pwa kit icons/) writes the Material
+  Symbols the kit banners use to `src/lib/icons.ts`; move it to
+  `shared/lib/icons.ts`, where `shared/ui/Icon.svelte` looks.
+- Local cron: `npx wrangler dev --test-scheduled`, then
+  `curl "localhost:8787/cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*"`.
 
 ## Setup
 
 Worker `mundo`, D1 `mundo-db`. Secret `ALLOWED_EMAILS` (comma-separated)
-lists who may sign in; add Yael and Tom there.
+lists who may sign in.
 
 ## Wording
 
