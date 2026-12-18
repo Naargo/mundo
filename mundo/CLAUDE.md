@@ -14,8 +14,17 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 
 ## How it works
 
-- The prompt is `worker/prompt.ts`: defaults with reasons, not rules,
-  edited with a light touch so the tutor keeps room for judgement. Sound
+- The prompt is `worker/prompt.ts`, written the way you'd brief a human
+  tutor you trust with initiative inside a framework: intent first (WHAT
+  WE'RE AFTER: they build what they've never heard, from parts not
+  phrases; they leave each sitting capable and wanting to come back,
+  ending on a high; a person teaching a person, with praise in proportion),
+  then defaults and examples clearly offered as examples, and few strict
+  rules. Strong models judge well but follow prompts to the letter: "past
+  twenty minutes" kept the tutor from suggesting a stop at a perfect
+  moment 19 minutes in, and "hand over the tool" let it hand over *tenho
+  fome* whole. When a reply feels off, sharpen the intent or add an
+  example before adding a rule. Sound
   stays in every step (European Portuguese swallows so much that reading
   isn't hearing). When a learner asks for something, the tutor bends the
   plan to it but doesn't drop it, and explains the method and asks for a
