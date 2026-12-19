@@ -49,6 +49,7 @@ export interface Language {
   judge: { cells: string; wrong: string; typos: string; skip: string; grammar: string; other: string }
   fallback: string // the reminder's title when there's nothing better
   translit?: Translit
+  typing?: string // what the tutor tells them about typing it, early on
 }
 
 // The brief's sections 1 (what's different) and 2 (the lesson plan); its
@@ -144,6 +145,8 @@ export const LANGUAGES: Record<string, Language> = {
       other: '"kafeto" is lemma "кафе", built, fix "кафето" (Latin letters are fine; the lemma is always in Cyrillic). A Bulgarian, Serbian or Russian form they wrote as Macedonian ("съм", "я") is wrong, with the Macedonian form as the fix.',
     },
     fallback: 'A little Macedonian today?',
+    typing:
+      "They can type Macedonian with Latin letters, which turn into Cyrillic as they type (gj for ѓ, kj for ќ, dzh for џ, zh for ж, ch for ч, sh for ш). The button under the box, marked абв, turns that off so they can write English, and back on (it shows abc while it's off). Tell them about it the first time they need to type Macedonian, in a line, and again if their English comes out in Cyrillic.",
     translit: {
       multi: [
         ['dzh', 'џ'],

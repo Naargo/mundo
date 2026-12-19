@@ -55,7 +55,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   (`src/lib/translit.ts`, ported from the course kit's `check.ts`, with
   the course's spec: gj for ѓ, kj for ќ, dzh for џ). In a chat the learner
   writes English too, so the абв button under the box turns it off, per
-  language, on that device. The tutor reads Latin letters as the Cyrillic
+  language, on that device. The tutor tells them about the button the
+  first time they type Macedonian, and reads Latin letters as the Cyrillic
   they stand for, and so does the judge.
 - The topic lives in the conversation, not in Settings: at the start the
   tutor asks what the learner wants to talk about (the café, the grocery
