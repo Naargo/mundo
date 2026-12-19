@@ -12,10 +12,8 @@
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [{ "binding": "DB", "database_name": "mundo-db", "database_id": "2987ba59-6011-48a3-9e15-3133f2bd2b57" }],
-  // The Portuguese voice: the course app's SpeechApi entrypoint
-  // (kit/src/worker/index.ts), not on the internet. Macedonian calls Azure
-  // directly (worker/speech.ts, secret AZURE_SPEECH_KEY).
-  "services": [{ "binding": "SPEECH_PT", "service": "bora-portuguese", "entrypoint": "SpeechApi" }],
+  // The voices: Azure, called directly (worker/speech.ts, secret
+  // AZURE_SPEECH_KEY).
   // The course briefs, imported as text into the prompt (worker/languages.ts).
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   // The daily reminders (worker/reminders.ts sendDue), and Monday's check of

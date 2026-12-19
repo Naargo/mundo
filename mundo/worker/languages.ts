@@ -27,9 +27,8 @@ export interface Language {
   code: string
   name: string
   voice: string // how the prompt names the voice
-  // Who says it: a course app's SpeechApi over a service binding, or Azure
-  // directly (worker/speech.ts) for a course whose app predates SpeechApi.
-  speech: { binding: 'SPEECH_PT' } | { azure: string; locale: string }
+  // The Azure voice the course app uses (worker/speech.ts).
+  speech: { voice: string; locale: string }
   learner: (name: string) => string
   map: string
   nodes: Node[] // the course graph, with Mundo's overlay
@@ -82,7 +81,7 @@ export const LANGUAGES: Record<string, Language> = {
     code: 'pt',
     name: 'European Portuguese',
     voice: 'Portuguese (Portugal)',
-    speech: { binding: 'SPEECH_PT' },
+    speech: { voice: 'pt-PT-RaquelNeural', locale: 'pt-PT' },
     learner: (name) =>
       `${name} speaks English and is living near Coimbra, in central Portugal, for a few months with their family. They want to follow what people say, get by in shops and cafés, talk to the neighbours, and read. Teach the Portuguese of Portugal, never Brazil's: Brazilian forms creep in easily (você in direct address, estou falando, ônibus, celular), so check yourself.`,
     map: sections(portugueseBrief, '## 1.', '## 3.'),
@@ -115,7 +114,7 @@ export const LANGUAGES: Record<string, Language> = {
     code: 'mk',
     name: 'Macedonian',
     voice: 'Macedonian',
-    speech: { azure: 'mk-MK-MarijaNeural', locale: 'mk-MK' },
+    speech: { voice: 'mk-MK-MarijaNeural', locale: 'mk-MK' },
     learner: (name) =>
       `${name} speaks English and is learning Macedonian, to read it, follow it and talk to people in it. Teach the standard language of North Macedonia, in Cyrillic. Bulgarian and Serbian forms creep in easily (съм for сум, я for ја, the Bulgarian article), so check yourself.`,
     map: `This map was written for a Macedonian course adapted from a Bulgarian one, so it often describes Macedonian against Bulgarian. The learner is an English speaker: bring Bulgarian in only if they know it.\n\n${sections(macedonianBrief, '## 1.', '## 3.')}`,

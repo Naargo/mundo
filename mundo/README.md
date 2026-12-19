@@ -166,14 +166,14 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   excited, warmth when they struggle). Eli wants this as the smallest
   nudge: too much reads as fake.
 - `[[words]]` in a reply become buttons (`src/lib/markdown.ts`). A tap
-  fetches `/api/say` (`worker/speech.ts`). Portuguese calls the course
-  worker's `SpeechApi` entrypoint (`kit/src/worker/index.ts`) over a
-  service binding: same Azure voice and cache as the course app.
-  Macedonian calls Azure directly with the course's voice
-  (mk-MK-MarijaNeural), because the Macedonian app was last deployed
-  before SpeechApi existed and old courses aren't redeployed for Mundo.
-  It needs the secret `AZURE_SPEECH_KEY` (the course's Azure resource,
-  Macedonian-language-transfer, region eastus).
+  fetches `/api/say` (`worker/speech.ts`), which calls Azure directly with
+  each course's voice (pt-PT-RaquelNeural, mk-MK-MarijaNeural) and the
+  course apps' settings (a little slower, 300 ms of silence first so a
+  phone doesn't clip the start). One key, `AZURE_SPEECH_KEY`, works for
+  every voice in its region (eastus). It used to go through the Portuguese
+  app's `SpeechApi` over a service binding, but the Macedonian app predates
+  SpeechApi and old courses aren't redeployed for Mundo, so now no course
+  app has to be running.
 - Models run on each learner's own OpenRouter key (connect or paste in
   Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
   for it, and the model choice in Settings was dropped. Haiku does the
@@ -205,8 +205,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - `npm run db:migrate` - D1 migrations on mundo-db (remote)
 - Local: `npm run build`, `node test/fake-login.mjs`, `.dev.vars` with
   `LOGIN_ISSUER=http://localhost:8790` and `ALLOWED_EMAILS=eli@test.dev`,
-  `npx wrangler dev`. The voice binding isn't connected locally unless you
-  add `"remote": true` to it in a copy of wrangler.jsonc.
+  `npx wrangler dev`. Add `AZURE_SPEECH_KEY` to `.dev.vars` for the
+  voices.
 - `node scripts/icons.mjs` (with `NODE_PATH=$(npm root -g)`) renders the
   icons from `public/icon.svg`, and the notification badge.
 - `bash scripts/icons.sh <name>...` (pwa kit icons/) writes the Material
@@ -226,7 +226,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 ## Setup
 
 Worker `mundo`, D1 `mundo-db`. Secret `ALLOWED_EMAILS` (comma-separated)
-lists who may sign in. `AZURE_SPEECH_KEY` is the Macedonian voice.
+lists who may sign in. `AZURE_SPEECH_KEY` is the voices (Azure Speech, eastus).
 
 ## Wording
 
