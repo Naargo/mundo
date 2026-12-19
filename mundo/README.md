@@ -1,7 +1,7 @@
 # Mundo
 
 A language tutor you chat with, at mundo.finereli.com. It teaches European
-Portuguese by the Thinking Method: the tutor hands over one piece at a
+Portuguese and Macedonian by the Thinking Method: the tutor hands over one piece at a
 time and asks the learner to build sentences they haven't seen, from the
 very beginning. It's the experiment in `../docs/ideas.md`, built in
 December 2026 after the Portuguese course app felt like it wasn't making
@@ -35,10 +35,28 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
   learner's own notes (Settings > Tutor) go at the end and override it.
+- Languages: `worker/languages.ts` has everything that differs between
+  them: the map, the concept graph, the parallels, the learner line, the
+  examples in the tutor's and the judge's prompts, the voice, and Latin to
+  Cyrillic typing. Each comes from its course in `../courses/`, imported
+  as is, so the course stays the one source. A learner picks one in
+  Settings > Language; each language has its own conversation, map and
+  word list, and switching keeps the other where they left it. Bulgarian
+  isn't in yet: its course has a graph but no brief, and the brief is the
+  tutor's map.
 - The language map in the prompt is sections 1 and 2 of the course
-  brief, `../courses/portuguese/docs/portuguese-brief.md`, imported as
-  text (wrangler `rules`, `worker/languages.ts`). Editing the brief changes
-  the tutor at the next deploy.
+  brief (`../courses/portuguese/docs/portuguese-brief.md`,
+  `../courses/macedonian/docs/macedonian-brief.md`), imported as text
+  (wrangler `rules`). Editing a brief changes the tutor at the next deploy.
+  The Macedonian brief describes Macedonian against Bulgarian, since that
+  course was adapted from the Bulgarian one, so the prompt says the
+  learner is an English speaker and Bulgarian comes in only if they know it.
+- Macedonian is typed in Latin letters that turn into Cyrillic as you go
+  (`src/lib/translit.ts`, ported from the course kit's `check.ts`, with
+  the course's spec: gj for ѓ, kj for ќ, dzh for џ). In a chat the learner
+  writes English too, so the абв button under the box turns it off, per
+  language, on that device. The tutor reads Latin letters as the Cyrillic
+  they stand for, and so does the judge.
 - The topic lives in the conversation, not in Settings: at the start the
   tutor asks what the learner wants to talk about (the café, the grocery
   store, reading signs, or a story) and offers it again whenever they ask,
@@ -79,14 +97,14 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   say "remember when you asked...". The record of what the learner knows
   is the familiarity layer below, since every roll-up wears a ledger down.
 - Familiarity on the concept graph (`worker/graph.ts`, migration 0005).
-  The plan is the Portuguese course's graph, plus Mundo's overlay
-  (`graph/overlay.json`), plus words Haiku adds as learners meet them
+  The plan is the course's graph (for Portuguese, plus Mundo's overlay,
+  `graph/overlay.json`), plus words Haiku adds as learners meet them
   (`graph_nodes`, shared by everyone). After each reply the judge reads
   the learner's new messages: the form index (`worker/forms.ts`) finds the
   cells (a word crossed with the grammar that makes the form: comer ×
   past-er-ir for *comi*), and Haiku says for each whether they built it,
   echoed the tutor or got it wrong, which grammar the message shows on its
-  own, and what Portuguese the graph lacks. Typos and missing accents count
+  own, and what words the graph lacks. Typos and missing accents count
   as built, and so does a "wrong" whose fix is the same word: Haiku files
   mistakes loosely, so the code checks it. Each judgement is a row in
   `evidence`, and levels are worked out when read (seen, echoed, built,
@@ -95,10 +113,12 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   losing data. `GET /api/graph` judges anything pending and returns the
   learner's map. After each message the tutor gets `<map>` (`mapBlock`):
   what's next on the map, what's shaky (with the fixes), what's fading,
-  what they say they know but haven't shown, and notes from
-  `graph/parallels.json` for other languages they know where those differ
-  on what's around (Brazilian Portuguese so far, in the course apps'
-  cross-language shape). The prompt calls it a machine's hint and tells
+  what they say they know but haven't shown, and notes on what's around
+  for other languages they know, with how each relates (shared, divergent,
+  false friend, absent), since we can't tell how well they know them:
+  Brazilian Portuguese for Portuguese (`graph/parallels.json`, in the
+  course apps' cross-language shape), and Russian, Hebrew and Bulgarian
+  for Macedonian (the course's own `cross-language.ts`). The prompt calls it a machine's hint and tells
   the tutor to trust the conversation over it. The judge records claims
   ("I know the past tense", level claimed) and languages. Once they've
   reached 80% of the trackable grammar (sounds, stress and cognates can't
@@ -146,9 +166,14 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   excited, warmth when they struggle). Eli wants this as the smallest
   nudge: too much reads as fake.
 - `[[words]]` in a reply become buttons (`src/lib/markdown.ts`). A tap
-  fetches `/api/say`, which calls the Portuguese course worker's
-  `SpeechApi` entrypoint (`kit/src/worker/index.ts`) over a service
-  binding: same Azure voice and cache as the course app.
+  fetches `/api/say` (`worker/speech.ts`). Portuguese calls the course
+  worker's `SpeechApi` entrypoint (`kit/src/worker/index.ts`) over a
+  service binding: same Azure voice and cache as the course app.
+  Macedonian calls Azure directly with the course's voice
+  (mk-MK-MarijaNeural), because the Macedonian app was last deployed
+  before SpeechApi existed and old courses aren't redeployed for Mundo.
+  It needs the secret `AZURE_SPEECH_KEY` (the course's Azure resource,
+  Macedonian-language-transfer, region eastus).
 - Models run on each learner's own OpenRouter key (connect or paste in
   Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
   for it, and the model choice in Settings was dropped. Haiku does the
@@ -166,7 +191,9 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   can come back in another; each keeps its own history and summaries.
 - More books, and a page to read a whole story with the bookmark marked.
 - Taking a photo of a sign and asking about it.
-- More comparison languages: Russian for Eli (the unstressed vowels
+- Bulgarian, once it has a brief (sections 1 and 2 are the tutor's map).
+  The Bulgarian course would be the source, as Macedonian's is.
+- More comparison languages for Portuguese: Russian for Eli (the unstressed vowels
   reduce in a similar way) and Spanish for sound, which Eli and Tom have a
   feel for. We don't know how well a learner knows their other languages,
   so a parallel should be offered as a question ("does this ring a bell
@@ -199,7 +226,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 ## Setup
 
 Worker `mundo`, D1 `mundo-db`. Secret `ALLOWED_EMAILS` (comma-separated)
-lists who may sign in.
+lists who may sign in. `AZURE_SPEECH_KEY` is the Macedonian voice.
 
 ## Wording
 

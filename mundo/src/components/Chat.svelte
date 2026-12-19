@@ -8,6 +8,7 @@
   import { parts } from '../lib/markdown'
   import Passage from './Passage.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
+  import { translit } from '../lib/translit'
 
   let draft = $state(localStorage.getItem('mundo.draft') ?? '')
   let pending = $state<{ mine: string; reply: string } | null>(null)
@@ -30,6 +31,22 @@
   const st = $derived(tutor.state)
   const msgs = $derived(tutor.messages ?? [])
 
+  // Latin letters become Cyrillic as they're typed (Settings > Language).
+  const lang = $derived(tutor.language)
+  const typing = $derived(lang?.translit && tutor.typing[lang.code] !== false ? translit(lang.translit) : null)
+  let box = $state<HTMLElement>()
+  $effect(() => {
+    const raw = draft
+    if (!typing) return
+    const out = typing.live(raw)
+    if (out === raw) return
+    const ta = box?.querySelector('textarea')
+    const pos = ta?.selectionStart ?? raw.length
+    const caret = pos >= raw.length ? out.length : typing.final(raw.slice(0, pos)).length
+    draft = out
+    tick().then(() => ta?.setSelectionRange(caret, caret))
+  })
+
   // Follow the reply as it streams, unless they've scrolled up to read.
   function nearBottom() {
     return !list || list.scrollHeight - list.scrollTop - list.clientHeight < 120
@@ -40,7 +57,8 @@
     if (follow && list) list.scrollTop = list.scrollHeight
   }
 
-  async function send(text = draft.trim()) {
+  async function send(given?: string) {
+    const text = given ?? (typing ? typing.final(draft.trim()) : draft.trim())
     if (!text || sending || tutor.busy) return
     sending = true
     error = null
@@ -138,15 +156,21 @@
     {:else if st && !st.connected}
       <div class="intro">
         <h2>Connect OpenRouter</h2>
-        <p>The tutor runs on your own OpenRouter account, so you pay OpenRouter for what you use: a lesson costs a few cents on Sonnet, less on Haiku.</p>
+        <p>The tutor runs on your own OpenRouter account, so you pay OpenRouter for what you use: a lesson costs a few cents.</p>
         <button class="primary" onclick={() => tutor.connect()}>Connect OpenRouter</button>
-        <p class="small">Or paste a key in <a href="#/settings/tutor">Settings</a>.</p>
+        <p class="small">Or paste a key in <a href="#/settings/openrouter">Settings</a>.</p>
       </div>
     {:else if tutor.messages && !msgs.length && !pending}
       <div class="intro">
-        <h2>Olá!</h2>
-        <p>We'll start from the very beginning, with how Portuguese sounds, and build from there. If you already know some, just say so.</p>
-        <p class="small">Your tutor will ask what you'd like to talk about: the café, the grocery store, the signs you pass, or a story to read together.</p>
+        {#if st?.lang === 'mk'}
+          <h2>Здраво!</h2>
+          <p>We'll start from the very beginning, with the letters and how Macedonian sounds, and build from there. If you already know some, just say so.</p>
+          <p class="small">Your tutor will ask what you'd like to talk about: the café, the grocery store, or the signs and shop fronts, which are the best practice there is for the letters.</p>
+        {:else}
+          <h2>Olá!</h2>
+          <p>We'll start from the very beginning, with how Portuguese sounds, and build from there. If you already know some, just say so.</p>
+          <p class="small">Your tutor will ask what you'd like to talk about: the café, the grocery store, the signs you pass, or a story to read together.</p>
+        {/if}
         <button class="primary" onclick={() => send("Hi! Let's start.")}>Let's start</button>
       </div>
     {/if}
@@ -166,7 +190,7 @@
       </div>
     {/if}
     {#if error}
-      <p class="error">{error}{#if error.includes('OpenRouter')} <a href="#/settings/tutor">Settings</a>{/if}</p>
+      <p class="error">{error}{#if error.includes('OpenRouter')} <a href="#/settings/openrouter">Settings</a>{/if}</p>
     {/if}
     {#if tutor.notice}
       <p class="error" role="status">{tutor.notice} <button class="link" onclick={() => (tutor.notice = null)}>OK</button></p>
@@ -175,14 +199,14 @@
 
   {#if account.user && st?.connected}
     <div class="composer">
-      <div class="box">
+      <div class="box" bind:this={box}>
         <AutoTextarea
           bind:value={draft}
           onkeydown={onKey}
           rows={1}
           maxHeight={160}
           placeholder="Your answer…"
-          lang="pt"
+          lang={st.lang}
           autocomplete="off"
           autocapitalize="sentences"
           spellcheck="false"
@@ -202,6 +226,12 @@
             </div>
           {/if}
         </div>
+        {#if lang?.translit}
+          <!-- Latin letters to Cyrillic as you type; off for writing English. -->
+          <button class="script-btn" class:on={!!typing} onclick={() => tutor.setTyping(lang.code, !typing)} aria-pressed={!!typing} title={typing ? 'Typing Latin letters as Cyrillic' : 'Typing as is'}>
+            {typing ? 'абв' : 'abc'}
+          </button>
+        {/if}
         <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
@@ -361,6 +391,8 @@
   .more { position: relative; }
   .dots-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text-secondary); }
   .dots-btn:disabled { opacity: 0.4; }
+  .script-btn { margin-inline-start: auto; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--border); color: var(--text-secondary); font-size: 0.9rem; }
+  .script-btn.on { color: var(--accent-text); border-color: var(--accent); }
   .scrim { position: fixed; inset: 0; z-index: 10; cursor: default; }
   .menu {
     position: absolute;

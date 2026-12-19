@@ -74,22 +74,22 @@ async function fanOut(db: D1Database, who: string, payload: unknown, vapid: Vapi
 
 // What the reminder says. Something they met recently and got the hang of,
 // a notch easier than the newest or hardest thing, so they recognize it at a
-// glance and feel they know some Portuguese: an invitation, not a quiz.
+// glance and feel they know some of the language: an invitation, not a quiz.
 const REMINDER_SYSTEM = (lang: string) =>
   `You write the daily reminder notification for a ${lang} learner who studies by chatting with a tutor. From the recent conversation, pick one word or short phrase they met recently and handled well. Not the newest or hardest thing they're working on: something a notch easier, that they'll recognize and understand at a glance. Build a short, friendly line around it that invites them back for a few minutes today. The conversation is from before, with times; the line at the end says what time it is now. Write for now: don't echo how the last session ended (no goodbyes, no "see you tomorrow", no "good stopping point"), and if it's been more than a day, it's fine to say so warmly. Write it in English with the ${lang} word or phrase dropped in, plus any other ${lang} words the conversation shows they already know well. The line should read at a glance on a lock screen, so match what they can actually read: if they're still building their first sentences, a whole ${lang} sentence looks like a wall even when they know each word. Write whole sentences in ${lang} only once the conversation shows them reading sentences like it easily. No guilt, no streaks, no exclamation pile-ups. Title at most 40 characters, body at most 110. Reply with JSON only: {"title": "...", "body": "..."}`
 
-const FALLBACK = { title: 'A little Portuguese today?', body: 'A few minutes with your tutor today.' }
+const fallback = (lang: string) => ({ title: (LANGUAGES[lang] ?? LANGUAGES[DEFAULT_LANG]).fallback, body: 'A few minutes with your tutor today.' })
 
 // A message's time as the learner saw it: "Wed 16 Dec, 21:10".
 const when = (ms: number, tz: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: validZone(tz), weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms))
 
 async function reminderText(db: D1Database, who: string, key: string | null, lang: string, tz: string, now = Date.now()): Promise<{ title: string; body: string; cost: number }> {
-  if (!key) return { ...FALLBACK, cost: 0 }
+  if (!key) return { ...fallback(lang), cost: 0 }
   const recent = (
     await db.prepare('SELECT role, content, created_at FROM messages WHERE user_sub = ? AND lang = ? ORDER BY seq DESC LIMIT 40').bind(who, lang).all<{ role: string; content: string; created_at: number }>()
   ).results.reverse()
-  if (!recent.length) return { ...FALLBACK, cost: 0 }
+  if (!recent.length) return { ...fallback(lang), cost: 0 }
   let convo = recent
     .map((m) => `[${when(m.created_at, tz)}] ${m.role === 'user' ? 'Learner' : 'Tutor'}: ${m.content.replace(/<passage[\s\S]*?<\/passage>/g, '[a passage of the book]')}`)
     .join('\n\n')
@@ -101,14 +101,14 @@ async function reminderText(db: D1Database, who: string, key: string | null, lan
   const ago = hours < 36 ? `${hours} hours ago` : `${Math.round(hours / 24)} days ago`
   convo += `\n\n---\nNow: ${when(now, tz)}. They last practised ${ago}, and haven't yet today. The notification goes out now.`
   const r = await complete(key, WORKHORSE, REMINDER_SYSTEM(LANGUAGES[lang]?.name ?? 'European Portuguese'), convo, 400).catch(() => null)
-  if (!r) return { ...FALLBACK, cost: 0 }
+  if (!r) return { ...fallback(lang), cost: 0 }
   try {
     const j = JSON.parse(r.text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { title?: string; body?: string }
     // The tutor's [[hear-it]] brackets mean nothing on a lock screen.
     const plain = (t: string) => t.replace(/\[\[|\]\]/g, '')
     if (j.title && j.body) return { title: plain(j.title).slice(0, 60), body: plain(j.body).slice(0, 160), cost: r.cost }
   } catch {}
-  return { ...FALLBACK, cost: r.cost }
+  return { ...fallback(lang), cost: r.cost }
 }
 
 async function remind(db: D1Database, vapid: Vapid, who: string) {

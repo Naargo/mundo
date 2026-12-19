@@ -12,8 +12,9 @@
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [{ "binding": "DB", "database_name": "mundo-db", "database_id": "2987ba59-6011-48a3-9e15-3133f2bd2b57" }],
-  // The course voices: each course app's SpeechApi entrypoint
-  // (kit/src/worker/index.ts), not on the internet.
+  // The Portuguese voice: the course app's SpeechApi entrypoint
+  // (kit/src/worker/index.ts), not on the internet. Macedonian calls Azure
+  // directly (worker/speech.ts, secret AZURE_SPEECH_KEY).
   "services": [{ "binding": "SPEECH_PT", "service": "bora-portuguese", "entrypoint": "SpeechApi" }],
   // The course briefs, imported as text into the prompt (worker/languages.ts).
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
@@ -24,6 +25,6 @@
   // Eli's email when a learner nears the end of the concept graph
   // (worker/graph.ts, worker/notify.ts). ALERT_TO is a secret.
   "send_email": [{ "name": "ALERT_EMAIL" }],
-  "vars": { "ALERT_FROM": "mundo@finereli.com" },
+  "vars": { "ALERT_FROM": "mundo@finereli.com", "AZURE_SPEECH_REGION": "eastus" },
   "routes": [{ "pattern": "mundo.finereli.com", "custom_domain": true }]
 }

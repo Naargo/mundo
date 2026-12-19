@@ -3,6 +3,7 @@
 // translates new ones in batches, given the message each came from, since
 // "fruta" needs no context but "vez" does.
 import { WORKHORSE, complete } from './model'
+import { DEFAULT_LANG, LANGUAGES } from './languages'
 
 export interface Word {
   text: string
@@ -63,7 +64,7 @@ export async function collect(db: D1Database, sub: string, lang: string, key: st
     const r = await complete(
       key,
       WORKHORSE,
-      'You give short English translations of European Portuguese words and phrases for a learner\'s word list. For each item, translate it as it was meant in the tutor\'s message it came from: a few words, no explanations, no Portuguese. Reply with a JSON array of strings, one per item, in order, and nothing else.',
+      `You give short English translations of ${(LANGUAGES[lang] ?? LANGUAGES[DEFAULT_LANG]).name} words and phrases for a learner's word list. For each item, translate it as it was meant in the tutor's message it came from: a few words, no explanations, nothing in the original language. Reply with a JSON array of strings, one per item, in order, and nothing else.`,
       list,
       2000
     )

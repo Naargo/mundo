@@ -1,4 +1,4 @@
-// The form index: every Portuguese form the concept graph lists, mapped back
+// The form index: every form the concept graph lists, mapped back
 // to the cells it belongs to. A cell is a word crossed with the grammar
 // concept that unlocks the form (comer x past-er-ir: comi, comeste...), or a
 // function word on its own. "comemos" is two cells (present and past), so a
@@ -9,14 +9,16 @@ export interface Cell {
   key: string // the grammar concept id, or "base" ("word" for function words)
 }
 
-interface Node {
+export interface Node {
   id: string
   kind: string
+  name: string
+  requires: string[]
   words?: string[]
   forms?: Record<string, string[]>
+  pos?: string
+  topic?: string
 }
-
-export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC')
 
 // Mundo's overlay (graph/overlay.json): words for grammar concepts that are
 // word lists (the articles, the pronouns), and nodes the course lacks.
@@ -30,7 +32,8 @@ export function withOverlay(concepts: Node[], overlay: Overlay): Node[] {
   return [...out, ...overlay.nodes]
 }
 
-export function formIndex(concepts: Node[]): { exact: Map<string, Cell[]>; folded: Map<string, Cell[]> } {
+// `fold` is the language's: what a phone keyboard drops (worker/languages.ts).
+export function formIndex(concepts: Node[], fold: (s: string) => string): { exact: Map<string, Cell[]>; folded: Map<string, Cell[]> } {
   const exact = new Map<string, Cell[]>()
   const folded = new Map<string, Cell[]>()
   const add = (form: string, cell: Cell) => {

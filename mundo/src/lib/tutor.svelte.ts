@@ -3,6 +3,7 @@
 // voice for the [[...]] buttons. The streaming and the OpenRouter sign-in
 // come from Slow Reader's lib/companion.svelte.ts.
 import { api, apiJson } from './api'
+import type { Translit } from './translit'
 
 export interface Word {
   text: string
@@ -19,7 +20,7 @@ export interface Message {
 interface State {
   connected: boolean
   lang: string
-  langs: Array<{ code: string; name: string }>
+  langs: Array<{ code: string; name: string; translit: Translit | null }>
   notes: string
   remindAt: string | null
   totalCost: number
@@ -45,6 +46,26 @@ class Tutor {
   notice = $state<string | null>(null)
   playing = $state<string | null>(null)
   words = $state<Word[] | null>(null)
+  // Latin-to-Cyrillic typing, per language, on this device. On unless turned off.
+  typing = $state<Record<string, boolean>>(JSON.parse(localStorage.getItem('mundo.typing') ?? '{}'))
+
+  get language() {
+    return this.state?.langs.find((l) => l.code === this.state?.lang) ?? null
+  }
+
+  setTyping(code: string, on: boolean) {
+    this.typing = { ...this.typing, [code]: on }
+    localStorage.setItem('mundo.typing', JSON.stringify(this.typing))
+  }
+
+  // Each language has its own conversation; switching shows that one.
+  async setLang(code: string) {
+    if (code === this.state?.lang) return
+    await this.save({ lang: code })
+    this.messages = null
+    this.words = null
+    await this.loadMessages()
+  }
 
   async load() {
     try {
@@ -98,7 +119,7 @@ class Tutor {
     const saved = JSON.parse(localStorage.getItem('mundo.or') ?? 'null') as { verifier: string } | null
     if (!q.has('code') || !saved) return
     localStorage.removeItem('mundo.or')
-    history.replaceState(null, '', '/#/settings/tutor')
+    history.replaceState(null, '', '/#/settings/openrouter')
     dispatchEvent(new HashChangeEvent('hashchange'))
     try {
       this.state = await apiJson<State>('/api/connect', { method: 'POST', body: { code: q.get('code'), verifier: saved.verifier } })
@@ -192,14 +213,16 @@ class Tutor {
     this.#audio?.pause()
     this.playing = text
     try {
-      let url = this.#clips.get(text)
+      const lang = this.state?.lang ?? ''
+      const k = `${lang}|${text}`
+      let url = this.#clips.get(k)
       if (!url) {
-        url = api(`/api/say?t=${encodeURIComponent(text)}`).then(async (r) => {
+        url = api(`/api/say?lang=${lang}&t=${encodeURIComponent(text)}`).then(async (r) => {
           if (!r.ok) throw await failure(r)
           return URL.createObjectURL(await r.blob())
         })
-        this.#clips.set(text, url)
-        url.catch(() => this.#clips.delete(text))
+        this.#clips.set(k, url)
+        url.catch(() => this.#clips.delete(k))
       }
       const audio = new Audio(await url)
       this.#audio = audio

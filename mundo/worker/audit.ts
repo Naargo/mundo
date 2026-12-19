@@ -5,18 +5,19 @@
 // It runs on the learner's own key, like everything else.
 import { MODELS, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
+import { DEFAULT_LANG, LANGUAGES, type Language } from './languages'
 
 export const AUDIT_CRON = '41 3 * * 1'
 const SAMPLE = 20
 const WEEK = 8 * 86400_000
 
-const SYSTEM = `You check the work of a cheaper model that tracks what a learner of European Portuguese can do, from their messages in a chat with their tutor. For each message you get the tutor's message before it, the learner's message, and the rows the tracker recorded. A row is a word crossed with the grammar that makes the form (comer × past-er-ir for "comi"), or a grammar concept on its own (key "grammar"), or something they said they know (kind "claim"), with a verdict:
+const SYSTEM = (lang: Language) => `You check the work of a cheaper model that tracks what a learner of ${lang.name} can do, from their messages in a chat with their tutor. For each message you get the tutor's message before it, the learner's message, and the rows the tracker recorded. A row is a word crossed with the grammar that makes the form (${lang.judge.cells}), or a grammar concept on its own (key "grammar"), or something they said they know (kind "claim"), with a verdict:
 - built: they produced it themselves, right for what they meant. Typos and missing accents that leave the word recognizable count as built.
 - echo: they repeated it from the tutor's message just before.
 - wrong: this word is the wrong form or the wrong word for what they meant; "fix" has the right form. A mistake elsewhere in the message doesn't make this word wrong.
 - claim: they said they know it.
-The standard is Portugal's: a Brazilian form they wrote as Portuguese is wrong (você said to the person they're talking to, estou falando, me chamo), though você about someone else, or as a word they're asking about, isn't.
-Rows can also be plain mistakes: a word that isn't there, English counted as Portuguese, a form filed under the wrong cell.
+The standard is ${lang.standard}.
+Rows can also be plain mistakes: a word that isn't there, English counted as ${lang.name}, a form filed under the wrong cell.
 
 Correct only what's clearly wrong; when a verdict is arguable, leave it. Reply with JSON only:
 {"changes": [{"row": 12, "v": "built" | "echo" | "wrong" | "claim" | "delete", "fix": "only for wrong"}], "agreement": the share of rows you'd leave as they are (0 to 1), "note": "a sentence or two on what the tracker gets wrong, if there's a pattern, or an empty string"}`
@@ -57,7 +58,7 @@ export async function audit(db: D1Database, env: NotifyEnv, sub: string, lang: s
           .join('\n')}`
     )
     .join('\n\n')
-  const r = await complete(key, MODELS.opus.id, SYSTEM, user, 4000, true)
+  const r = await complete(key, MODELS.opus.id, SYSTEM(LANGUAGES[lang] ?? LANGUAGES[DEFAULT_LANG]), user, 4000, true)
   let out: { changes?: Array<{ row: number; v: string; fix?: string }>; agreement?: number; note?: string }
   try {
     out = JSON.parse(r.text.replace(/^```(?:json)?\s*|\s*```$/g, '').trim())

@@ -1,7 +1,7 @@
 // Mundo's API. Static files come from the assets binding; this Worker only
 // sees /api/*. Sign-in is login.finereli.com, and only ALLOWED_EMAILS (a
 // secret, comma-separated) may use it. Model calls run on each learner's own
-// OpenRouter key; the voice is the course app's (SpeechApi in kit/src/worker).
+// OpenRouter key; the voices are in worker/speech.ts.
 import { verifyLogin, type LoginClaims } from './verify-login'
 import { DEFAULT_MODEL, MODELS, ModelError, WORKHORSE, complete, stream } from './model'
 import { DEFAULT_LANG, LANGUAGES } from './languages'
@@ -12,14 +12,11 @@ import { collect, words } from './words'
 import { pushRoutes, sendDue } from './reminders'
 import { alertIfNear, judge, map, mapBlock } from './graph'
 import { AUDIT_CRON, auditAll } from './audit'
+import { type SpeechEnv, say } from './speech'
 
-interface Speech {
-  say(text: string): Promise<Uint8Array | null>
-}
-export interface Env {
+export interface Env extends SpeechEnv {
   ASSETS: Fetcher
   DB: D1Database
-  SPEECH_PT: Fetcher & Speech
   ALLOWED_EMAILS?: string
   LOGIN_ISSUER?: string // a stand-in login service, for tests only
   VAPID_PUBLIC_KEY: string
@@ -65,7 +62,7 @@ async function state(env: Env, sub: string) {
   return {
     connected: !!u.openrouter_key,
     lang: langOf(u).code,
-    langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name })),
+    langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name, translit: l.translit ?? null })),
     notes: u.notes ?? '',
     remindAt: u.remind_at,
     totalCost: u.total_cost,
@@ -141,11 +138,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     return json(await state(env, sub))
   }
 
-  // A word or phrase in the course voice, for the [[...]] buttons.
+  // A word or phrase in the course voice, for the [[...]] buttons. The
+  // language is the learner's, or ?lang= for a message from before a switch.
   if (path === '/say' && method === 'GET') {
     const t = (url.searchParams.get('t') ?? '').trim()
     if (!t || t.length > 300) return error('Say what?', 400)
-    const audio = await env.SPEECH_PT.say(t).catch((e) => (console.error('say', String(e)), null))
+    const sayLang = LANGUAGES[url.searchParams.get('lang') ?? ''] ?? langOf(await userRow(env, sub))
+    const audio = await say(env, sayLang, t).catch((e) => (console.error('say', String(e)), null))
     if (!audio) return error("The voice didn't answer. Try again in a moment.", 502)
     return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } })
   }
@@ -165,10 +164,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     if (!u.openrouter_key) return error('Connect OpenRouter first, in Settings.', 400, 'key')
     // The tutor is Sonnet: the prompt is written and tuned for it.
     const model = MODELS[DEFAULT_MODEL]
-    const mapNotes = await map(env.DB, sub, lang.code).then(mapBlock).catch((e) => (console.error('map', String(e)), ''))
+    const mapNotes = await map(env.DB, sub, lang.code).then((m) => mapBlock(m, lang.code)).catch((e) => (console.error('map', String(e)), ''))
     const system = systemPrompt(lang, firstName(user), u.notes ?? '')
     const marks = (await env.DB.prepare('SELECT story, next, updated_at FROM reading WHERE user_sub = ? AND lang = ? AND book = ?').bind(sub, lang.code, BOOK.id).all<Mark>()).results
-    const reader = new Reader(marks)
+    const reader = new Reader(lang.book ? marks : [])
     const now = Date.now()
     // The learner's message goes in first, so the request is built from the
     // table; it comes out again if the reply fails, and the app gives the

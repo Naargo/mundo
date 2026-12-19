@@ -80,8 +80,21 @@
     }
   }
 
+  let switching = $state(false)
+  async function setLang(code: string) {
+    switching = true
+    try {
+      await tutor.setLang(code)
+      location.hash = '#/'
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e))
+    } finally {
+      switching = false
+    }
+  }
+
   async function startOver() {
-    if (!confirm('Start over from the beginning? The tutor forgets the whole conversation.')) return
+    if (!confirm(`Start over from the beginning? The tutor forgets the whole ${tutor.language?.name ?? ''} conversation.`)) return
     await tutor.startOver()
     location.hash = '#/'
   }
@@ -90,6 +103,7 @@
 {#if !section}
   <SettingsPage title="Settings">
     <ul class="rows">
+      <SettingsRow href="#/settings/language" title="Language" sub={!account.user ? 'Sign in first' : !st ? '…' : (tutor.language?.name ?? '')} />
       <SettingsRow href="#/settings/tutor" title="Tutor" sub={!account.user ? 'Sign in first' : !st ? '…' : st.notes ? 'With your notes' : 'No notes yet'} />
       <SettingsRow
         href="#/settings/reminder"
@@ -104,6 +118,25 @@
       <SettingsRow href="#/settings/account" title="Account" sub={account.user ? account.user.email : 'Signed out'} />
     </ul>
   </SettingsPage>
+{:else if section === 'language'}
+  <SettingsPage title="Language" back="/settings">
+    {#if !account.user}
+      <section><p class="hint">Sign in first.</p></section>
+    {:else if st}
+      <section>
+        <p class="hint">Each language has its own conversation, and switching keeps the other one where you left it.</p>
+        {#each st.langs as l (l.code)}
+          <button class="setting choice-row" role="radio" aria-checked={l.code === st.lang} disabled={switching} onclick={() => setLang(l.code)}>
+            <span>{l.name}</span>
+            {#if l.code === st.lang}<span class="tick" aria-hidden="true">✓</span>{/if}
+          </button>
+        {/each}
+        {#if tutor.language?.translit}
+          <p class="hint gap">You can type {tutor.language.name} with Latin letters: they turn into Cyrillic as you type (gj for ѓ, kj for ќ, dz for ѕ, dzh for џ, zh for ж, ch for ч, sh for ш). Tap the абв button under the box to turn it off for writing English.</p>
+        {/if}
+      </section>
+    {/if}
+  </SettingsPage>
 {:else if section === 'tutor'}
   <SettingsPage title="Tutor" back="/settings">
     {#if !account.user}
@@ -112,7 +145,7 @@
       <section>
         <h3>Your notes for the tutor</h3>
         <p class="hint">Anything about how you want to be taught. They go into its instructions and win over them.</p>
-        <textarea class="field" rows="4" bind:value={notes} placeholder="Slower, please. Use more Portuguese. I already know the numbers."></textarea>
+        <textarea class="field" rows="4" bind:value={notes} placeholder="Slower, please. Less English. I already know the numbers."></textarea>
         <div class="actions">
           <button class="apply-btn" disabled={notes === st.notes} onclick={() => save('notes')}>Save</button>
           {#if saved === 'notes' && notes === st.notes}<span class="hint">Saved</span>{/if}
@@ -121,7 +154,7 @@
 
       <section>
         <h3>Start over</h3>
-        <p class="hint">The tutor forgets the whole conversation and starts again from the beginning.</p>
+        <p class="hint">The tutor forgets the whole {tutor.language?.name} conversation and starts again from the beginning.</p>
         <button class="danger-btn" onclick={startOver}>Start over</button>
       </section>
     {/if}
@@ -206,5 +239,7 @@
   .switch.on { background: var(--accent); }
   .switch.on span { transform: translateX(18px); }
   .switch:disabled { opacity: 0.6; }
+  .choice-row { width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--border); background: none; font: inherit; text-align: start; cursor: pointer; }
+  .tick { color: var(--accent-text); }
   .link { margin-top: 12px; padding: 0; border: none; background: none; font: inherit; color: var(--accent-text); cursor: pointer; }
 </style>

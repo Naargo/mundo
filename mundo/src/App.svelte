@@ -30,7 +30,7 @@
 
   const view = $derived(router.route.view)
   const section = $derived(router.route.view === 'settings' ? router.route.section : undefined)
-  const titles = { tutor: 'Tutor', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
+  const titles = { language: 'Language', tutor: 'Tutor', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
   const entries = $derived([
     { label: 'Lesson', hash: '/', current: view === 'chat' },
     { label: 'Settings', hash: '/settings', current: view === 'settings' },

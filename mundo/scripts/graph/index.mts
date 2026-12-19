@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 const overlay = JSON.parse(readFileSync(new URL('../../graph/overlay.json', import.meta.url), 'utf8'))
 const all = withOverlay(concepts as never, overlay)
 
-const { exact, folded } = formIndex(all)
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
+const { exact, folded } = formIndex(all, fold)
 const nodes = Object.fromEntries((all as typeof concepts).map((c) => [c.id, { kind: c.kind, name: c.name, requires: c.requires, lesson: (c as { lesson?: string }).lesson }]))
 console.log(JSON.stringify({ exact: Object.fromEntries(exact), folded: Object.fromEntries(folded), nodes }))

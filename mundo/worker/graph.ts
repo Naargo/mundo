@@ -1,49 +1,38 @@
-// Familiarity on the concept graph. The plan is the Portuguese course's
-// graph (courses/portuguese/src/content/concepts.ts) plus Mundo's overlay
-// (graph/overlay.json) plus words Haiku adds as learners meet them
-// (graph_nodes). After each reply the judge reads the learner's new
+// Familiarity on the concept graph. The plan is the language's course graph
+// (courses/<language>/src/content/concepts.ts, with Mundo's overlay for
+// Portuguese, graph/overlay.json; worker/languages.ts) plus words Haiku adds
+// as learners meet them (graph_nodes). After each reply the judge reads the learner's new
 // messages: the form index finds the cells in them for free, and Haiku says
 // for each whether they built it, echoed the tutor, or got it wrong, which
-// grammar the message shows on its own, and what Portuguese the graph
+// grammar the message shows on its own, and what words the graph
 // doesn't have yet. Levels are worked out from that evidence when read.
 //
 // Extending the graph past the beginning is Opus's job, done by hand into
 // the overlay and reviewed: the runtime only adds words. When a learner
 // reaches most of the map, the tutor is told and Eli gets an email.
-import { concepts as courseConcepts } from '../../courses/portuguese/src/content/concepts'
-import overlay from '../graph/overlay.json'
-import parallels from '../graph/parallels.json'
-import { type Cell, type Overlay, fold, formIndex, withOverlay } from './forms'
+import { type Cell, type Node, formIndex } from './forms'
+import { DEFAULT_LANG, LANGUAGES, type Language } from './languages'
 import { WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
 
-export interface Node {
-  id: string
-  kind: string
-  name: string
-  requires: string[]
-  words?: string[]
-  forms?: Record<string, string[]>
-  pos?: string
-  topic?: string
-}
-
-const BASE: Node[] = withOverlay(courseConcepts as unknown as Node[], overlay as unknown as Overlay) as Node[]
+export type { Node }
+const langOf = (code: string) => LANGUAGES[code] ?? LANGUAGES[DEFAULT_LANG]
 // The form keys a word may use: the ones the course's own words use (plural-s,
 // adj-gender, the verb tenses), not every grammar id.
-const FORM_KEYS = new Set(BASE.flatMap((n) => Object.keys(n.forms ?? {})))
+const formKeys = (lang: Language) => new Set(lang.nodes.flatMap((n) => Object.keys(n.forms ?? {})))
 const isGrammar = (n: Node) => n.kind === 'grammar' || n.kind === 'pattern'
-// Sounds, stress and cognate patterns can't be seen in typed messages, so
-// they don't count toward reaching the map.
-const tracked = (n: Node) => isGrammar(n) && !/^(sound-|stress-|cognate-)/.test(n.id)
+// Sounds, stress, letters and cognate patterns can't be seen in typed
+// messages, so they don't count toward reaching the map.
+const tracked = (lang: Language) => (n: Node) => isGrammar(n) && !lang.untracked.test(n.id)
 
-async function graph(db: D1Database, lang: string) {
-  const extra = (await db.prepare('SELECT node FROM graph_nodes WHERE lang = ?').bind(lang).all<{ node: string }>()).results.map((r) => clean(JSON.parse(r.node) as Node))
-  const nodes = [...BASE, ...extra]
+async function graph(db: D1Database, code: string) {
+  const lang = langOf(code)
+  const keys = formKeys(lang)
+  const extra = (await db.prepare('SELECT node FROM graph_nodes WHERE lang = ?').bind(lang.code).all<{ node: string }>()).results.map((r) => clean(JSON.parse(r.node) as Node, keys))
+  const nodes = [...lang.nodes, ...extra]
   const byId = new Map(nodes.map((n) => [n.id, n]))
-  const index = formIndex(nodes)
-  KNOWN = new Set(index.folded.keys())
-  return { nodes, byId, index }
+  const index = formIndex(nodes, lang.fold)
+  return { lang, keys, nodes, byId, index, known: new Set(index.folded.keys()), added: extra.length }
 }
 type Graph = Awaited<ReturnType<typeof graph>>
 
@@ -53,7 +42,8 @@ const bounded = (ph: string) => new RegExp(`(?<![\\p{L}])${ph.replace(/[.*+?^${}
 
 // The cells the index finds in a text: phrases first (se faz favor), then
 // single words, with accents or without.
-function find(index: Graph['index'], text: string): Array<{ form: string; cells: Cell[]; noAccent: boolean }> {
+function find(g: Graph, text: string): Array<{ form: string; cells: Cell[]; noAccent: boolean }> {
+  const { index, lang } = g
   let low = text.toLowerCase()
   const out: Array<{ form: string; cells: Cell[]; noAccent: boolean }> = []
   const phrases = [...index.exact.keys()].filter((k) => k.includes(' ')).sort((a, b) => b.length - a.length)
@@ -67,7 +57,7 @@ function find(index: Graph['index'], text: string): Array<{ form: string; cells:
   for (const t of low.match(TOKEN) ?? []) {
     const hit = index.exact.get(t)
     if (hit) out.push({ form: t, cells: hit, noAccent: false })
-    else if (index.folded.get(fold(t))) out.push({ form: t, cells: index.folded.get(fold(t))!, noAccent: true })
+    else if (index.folded.get(lang.fold(t))) out.push({ form: t, cells: index.folded.get(lang.fold(t))!, noAccent: true })
   }
   return out
 }
@@ -80,32 +70,38 @@ const localDay = (ms: number, tz: string | null) => {
   }
 }
 
-const JUDGE = (grammar: Node[]) => `You track what a learner of European Portuguese can do, from their messages in a chat with their tutor. For each numbered message you get the tutor's message just before it, the learner's message, and the cells our index found in it. A cell is a word crossed with the grammar that makes the form: comer × past-er-ir for "comi", queria-polite × word for the polite "queria".
+const JUDGE = (lang: Language, grammar: Node[]) => `You track what a learner of ${lang.name} can do, from their messages in a chat with their tutor. For each numbered message you get the tutor's message just before it, the learner's message, and the cells our index found in it. A cell is a word crossed with the grammar that makes the form: ${lang.judge.cells}. The standard is ${lang.standard}.
 
 For each found cell (by its number i), say:
 - "built": they produced it themselves, right for what they meant.
 - "echo": they repeated it from the tutor's message just before (copying, or saying it back to practise).
-- "wrong": this word itself is the wrong form or the wrong word for what they meant (quero for queres, um for uma, the infinitive for the conjugated verb); put the right form of this word in "fix". If this word is right and the mistake is elsewhere in the message, this cell is "built" and the mistake goes on its own cell. A typo or a missing accent that leaves the word recognizable (agua, iogurt, cafe) is not wrong: it's "built" (or "echo"), with the spelling in "fix".
-- "skip": it isn't this cell here. A form that fits two cells counts only for the one they meant: "queria" as a polite request is queria-polite, not querer × imperfect, unless they mean the past. Also skip words they only quote to ask about ("what does faz mean?") and English words that happen to look Portuguese.
+- "wrong": this word itself is the wrong form or the wrong word for what they meant (${lang.judge.wrong}); put the right form of this word in "fix". If this word is right and the mistake is elsewhere in the message, this cell is "built" and the mistake goes on its own cell. A typo or a missing accent that leaves the word recognizable (${lang.judge.typos}) is not wrong: it's "built" (or "echo"), with the spelling in "fix".
+- "skip": it isn't this cell here. A form that fits two cells counts only for the one they meant: ${lang.judge.skip}. Also skip words they only quote to ask about ("what does this word mean?") and English words that happen to look like ${lang.name}.
 
 Then list what else the message shows:
-- "grammar": concepts from the list below that the message shows on its own terms, beyond the cells: pronoun-drop when they write "quero" without eu, gostar-de when they write "gosto de", adj-gender when an adjective agrees. Same verdicts (built, echo, wrong with fix). Only what the message clearly shows.
-- "other": Portuguese words they wrote that no found cell covers: the form as written, its dictionary form ("lemma"), and "built", "echo" or "wrong" with "fix", by the same rules. "iogurt" is lemma "iogurte", built, fix "iogurte". Leave out names, and English words written as English (a shopping list in English isn't an attempt at Portuguese, so "apples" is not a wrong "maçãs"). A Spanish or Brazilian form they wrote as Portuguese ("una", "você" in direct address) is wrong, with Portugal's form as the fix.
+- "grammar": concepts from the list below that the message shows on its own terms, beyond the cells: ${lang.judge.grammar}. Same verdicts (built, echo, wrong with fix). Only what the message clearly shows.
+- "other": ${lang.name} words they wrote that no found cell covers: the form as written, its dictionary form ("lemma"), and "built", "echo" or "wrong" with "fix", by the same rules. ${lang.judge.other} Leave out names, and English words written as English (a shopping list in English isn't an attempt at ${lang.name}, so "apples" is not a wrong word for apples).
 
 - "claims": things they say they already know ("I learned the past tense at school", "I know the numbers"), as concept ids from the list below with their words in "note". Only what they say about themselves, not what they show.
-- "languages": other languages they say they know some of, as codes: "pt-BR" for Brazilian Portuguese, "es" for Spanish, and so on.
+- "languages": other languages they say they know some of, as codes: "pt-BR" for Brazilian Portuguese, "es" for Spanish, "ru" for Russian, "bg" for Bulgarian, and so on.
 
 Grammar concepts:
 ${grammar.map((g) => `${g.id} | ${g.name}`).join('\n')}
 
 Reply with JSON only, one entry per message: [{"n": 1, "cells": [{"i": 0, "v": "built"}], "grammar": [{"id": "pronoun-drop", "v": "built"}], "other": [{"form": "iogurt", "lemma": "iogurte", "v": "built", "fix": "iogurte"}], "claims": [{"id": "past-ar", "note": "learned the past tense at school"}], "languages": ["pt-BR"]}]. Leave out any list that would be empty.`
 
-const EXTEND = (grammar: Node[]) => `You extend a concept graph for a European Portuguese (Portugal, not Brazil) course with word nodes. Each node: {"id": the dictionary form, "kind": "word", "name": "word - English meaning", "pos": "noun" | "verb" | "adj" | "adv" | "other", "gender": "m" or "f" for nouns, "requires": [], "frequency": 1-5, "complexity": 1-5, "topic": a word or two, "forms": {...}}. forms are keyed by the grammar concept that makes each form available, and every value is a list of single words: "base" is the dictionary form; every other key must be one of: ${[...FORM_KEYS].join(', ')}. No articles in forms. A noun's plural goes under "plural-s"; an adjective's feminine under "adj-gender"; a verb's present under its conjugation's present (verb-ar-present, verb-er-present, verb-ir-present), its past under past-ar or past-er-ir, its imperfect under imperfect. Portugal's spelling (1990 agreement) and conjugations, tu forms included. A verb that takes a preposition (precisar de, gostar de) requires the concept for it when there is one. Give one node per dictionary form, even if you were given several of its forms. Leave out names and anything that isn't a Portuguese word.
+const EXTEND = (lang: Language, keys: Set<string>, grammar: Node[]) => `You extend a concept graph for a ${lang.name} course with word nodes. The standard is ${lang.standard}. Each node: {"id": the dictionary form, "kind": "word", "name": "word - English meaning", "pos": "noun" | "verb" | "adj" | "adv" | "other", "gender": for nouns, "requires": [], "frequency": 1-5, "complexity": 1-5, "topic": a word or two, "forms": {...}}. forms are keyed by the grammar concept that makes each form available, and every value is a list of single words: "base" is the dictionary form; every other key must be one of: ${[...keys].join(', ')}. ${lang.extend} When no key fits a form, leave the form out. A verb that takes a preposition requires the concept for it when there is one. Give one node per dictionary form, even if you were given several of its forms. Leave out names and anything that isn't a ${lang.name} word.${EXAMPLE(lang)}
 
 Grammar ids:
 ${grammar.map((g) => `${g.id} | ${g.name}`).join('\n')}
 
 Reply with a JSON array of nodes only.`
+
+// One of the course's own word nodes, so the shape and the keys are clear.
+const EXAMPLE = (lang: Language) => {
+  const n = lang.nodes.filter((n) => n.kind === 'word' && Object.keys(n.forms ?? {}).length >= 3)[0]
+  return n ? `\n\nA node from the course, for the shape:\n${JSON.stringify({ id: n.id, kind: n.kind, name: n.name, pos: n.pos, gender: (n as { gender?: string }).gender, forms: n.forms })}` : ''
+}
 
 const json = <T>(text: string): T | null => {
   try {
@@ -135,13 +131,12 @@ function distance(a: string, b: string): number {
   }
   return d[b.length]
 }
-let KNOWN: Set<string> = new Set()
-function noop(v: Verdict, form: string, fix?: string): Verdict {
+function noop(g: Graph, v: Verdict, form: string, fix?: string): Verdict {
   if (v !== 'wrong') return v
-  const a = fold(form.toLowerCase().trim())
-  const b = fold((fix ?? '').toLowerCase().trim())
+  const a = g.lang.fold(form.toLowerCase().trim())
+  const b = g.lang.fold((fix ?? '').toLowerCase().trim())
   if (!b || a === b) return 'built'
-  if (a.length >= 5 && !KNOWN.has(a) && distance(a, b) <= 2) return 'built'
+  if (a.length >= 5 && !g.known.has(a) && distance(a, b) <= 2) return 'built'
   return v
 }
 interface Judgement {
@@ -165,11 +160,11 @@ interface Row {
 
 // A node as Haiku wrote it, made safe for the index: lists of single words
 // under keys the course uses (a phrase only as the base form).
-function clean(n: Node): Node {
+function clean(n: Node, keys: Set<string>): Node {
   if (!n || typeof n !== 'object') return n
   const forms: Record<string, string[]> = {}
   for (const [k, v] of Object.entries(n.forms ?? {})) {
-    if (k !== 'base' && !FORM_KEYS.has(k)) continue
+    if (k !== 'base' && !keys.has(k)) continue
     const list = (Array.isArray(v) ? v : [v]).filter((f): f is string => typeof f === 'string' && !!f.trim() && (k === 'base' || !f.trim().includes(' ')))
     if (list.length) forms[k] = list.map((f) => f.trim().toLowerCase())
   }
@@ -177,12 +172,12 @@ function clean(n: Node): Node {
 }
 
 // Adds words Haiku hasn't seen in the graph. Returns the cost.
-async function extend(db: D1Database, lang: string, g: Graph, key: string, words: string[]): Promise<number> {
-  const want = [...new Set(words.filter((w): w is string => typeof w === 'string' && !!w.trim()).map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.index.folded.has(fold(w)) && !g.byId.has(w)).slice(0, 40)
+async function extend(db: D1Database, g: Graph, key: string, words: string[]): Promise<number> {
+  const want = [...new Set(words.filter((w): w is string => typeof w === 'string' && !!w.trim()).map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.index.folded.has(g.lang.fold(w)) && !g.byId.has(w)).slice(0, 40)
   if (!want.length) return 0
   const grammar = g.nodes.filter(isGrammar)
-  const r = await complete(key, WORKHORSE, EXTEND(grammar), `Write nodes for: ${want.join(', ')}`, 6000)
-  const out = (json<Node[]>(r.text) ?? []).map(clean)
+  const r = await complete(key, WORKHORSE, EXTEND(g.lang, g.keys, grammar), `Write nodes for: ${want.join(', ')}`, 6000)
+  const out = (json<Node[]>(r.text) ?? []).map((n) => clean(n, g.keys))
   const now = Date.now()
   const ok = out.filter(
     (n) =>
@@ -195,7 +190,7 @@ async function extend(db: D1Database, lang: string, g: Graph, key: string, words
       (n.requires ?? []).every((q) => g.byId.has(q))
   )
   if (ok.length)
-    await db.batch(ok.map((n) => db.prepare('INSERT OR IGNORE INTO graph_nodes (lang, id, node, added_at) VALUES (?, ?, ?, ?)').bind(lang, n.id, JSON.stringify({ ...n, requires: n.requires ?? [] }), now)))
+    await db.batch(ok.map((n) => db.prepare('INSERT OR IGNORE INTO graph_nodes (lang, id, node, added_at) VALUES (?, ?, ?, ?)').bind(g.lang.code, n.id, JSON.stringify({ ...n, requires: n.requires ?? [] }), now)))
   return r.cost
 }
 
@@ -203,7 +198,7 @@ async function extend(db: D1Database, lang: string, g: Graph, key: string, words
 // records the evidence. Returns the cost.
 export async function judge(db: D1Database, sub: string, lang: string, key: string | null, max = 12): Promise<number> {
   if (!key) return 0
-  const done = (await db.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, lang).first<number>('judged_seq')) ?? 0
+  const done = (await db.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, lang).first<number>('judged_seq')) ?? -1
   const msgs = (
     await db
       .prepare('SELECT seq, role, content, created_at, tz FROM messages WHERE user_sub = ? AND lang = ? AND seq >= ? ORDER BY seq LIMIT ?')
@@ -231,15 +226,15 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
   }
   const last = msgs.filter((m) => m.seq > done).at(-1)?.seq
   if (!last) return 0
-  cost += await extend(db, lang, g, key, said).catch((e) => (console.error('extend', String(e)), 0))
+  cost += await extend(db, g, key, said).catch((e) => (console.error('extend', String(e)), 0))
   g = await graph(db, lang)
   for (const m of msgs) {
     if (m.role !== 'assistant' || m.seq <= done) continue
     const day = localDay(m.created_at, m.tz)
     for (const [, s] of m.content.replace(PASSAGE, ' ').matchAll(/\[\[([^\[\]\n]{1,300})\]\]/g))
-      for (const f of find(g.index, s)) for (const c of f.cells) rows.push({ seq: m.seq, concept: c.concept, key: c.key, kind: 'shown', form: f.form, fix: null, day, created_at: m.created_at })
+      for (const f of find(g, s)) for (const c of f.cells) rows.push({ seq: m.seq, concept: c.concept, key: c.key, kind: 'shown', form: f.form, fix: null, day, created_at: m.created_at })
   }
-  for (const t of turns) t.found = find(g.index, t.text)
+  for (const t of turns) t.found = find(g, t.text)
   if (turns.length) {
     const grammar = g.nodes.filter(isGrammar)
     const user = turns
@@ -248,7 +243,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
         return `## ${n + 1}\nTutor before: ${t.tutor || '(nothing)'}\nLearner: ${t.text}\nFound cells:\n${list.map(({ f, c }, i) => `${i}. "${f.form}"${f.noAccent ? ' (no accent)' : ''} = ${c.concept} × ${c.key}`).join('\n') || '(none)'}`
       })
       .join('\n\n')
-    const r = await complete(key, WORKHORSE, JUDGE(grammar), user, 4000)
+    const r = await complete(key, WORKHORSE, JUDGE(g.lang, grammar), user, 4000)
     cost += r.cost
     const out = json<Judgement[]>(r.text)
     if (!out) throw new Error('judge: no JSON')
@@ -261,7 +256,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
         v !== 'skip' && ['built', 'echo', 'wrong'].includes(v) && rows.push({ seq: t.seq, concept, key, kind: v, form, fix: fix ?? null, day: t.day, created_at: t.at })
       for (const c of j.cells ?? []) {
         const hit = list[c.i]
-        if (hit) add(hit.c.concept, hit.c.key, noop(c.v, hit.f.form, c.fix), hit.f.form, hit.f.noAccent && !c.fix ? 'accent' : c.fix)
+        if (hit) add(hit.c.concept, hit.c.key, noop(g, c.v, hit.f.form, c.fix), hit.f.form, hit.f.noAccent && !c.fix ? 'accent' : c.fix)
       }
       for (const gr of j.grammar ?? []) if (g.byId.has(gr.id) && isGrammar(g.byId.get(gr.id)!)) add(gr.id, 'grammar', gr.v, null, gr.fix)
       for (const o of j.other ?? []) if (typeof o.lemma === 'string') lemmas.push(o.lemma)
@@ -269,7 +264,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
       for (const l of j.languages ?? []) if (/^[a-z]{2}(-[A-Z]{2})?$/.test(l)) rows.push({ seq: t.seq, concept: `lang:${l}`, key: 'claim', kind: 'claim', form: null, fix: null, day: t.day, created_at: t.at })
     }
     // Words the graph lacked: add them, then file the evidence on their cells.
-    cost += await extend(db, lang, g, key, lemmas).catch((e) => (console.error('extend', String(e)), 0))
+    cost += await extend(db, g, key, lemmas).catch((e) => (console.error('extend', String(e)), 0))
     g = await graph(db, lang)
     for (const j of out) {
       const t = turns[j.n - 1]
@@ -280,8 +275,8 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
         if (t.found.some((f) => f.form === o.form.toLowerCase())) continue
         const node = g.byId.get(o.lemma.toLowerCase()) ?? g.index.exact.get(o.lemma.toLowerCase())?.map((c) => g.byId.get(c.concept)).find(Boolean)
         if (!node) continue
-        const cell = o.v !== 'wrong' && find(g.index, o.form).flatMap((f) => f.cells).find((c) => c.concept === node.id)
-        rows.push({ seq: t.seq, concept: node.id, key: cell ? cell.key : node.words ? 'word' : 'base', kind: noop(o.v, o.form, o.fix), form: o.form, fix: o.fix ?? null, day: t.day, created_at: t.at })
+        const cell = o.v !== 'wrong' && find(g, o.form).flatMap((f) => f.cells).find((c) => c.concept === node.id)
+        rows.push({ seq: t.seq, concept: node.id, key: cell ? cell.key : node.words ? 'word' : 'base', kind: noop(g, o.v, o.form, o.fix), form: o.form, fix: o.fix ?? null, day: t.day, created_at: t.at })
       }
     }
   }
@@ -393,8 +388,9 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
       return { concept: id, key: '', name: n.name, kind: n.kind, words: new Set(rows.filter((r) => r.kind === 'built' && r.key === id).map((r) => r.concept)).size, ...level(rows, now) }
     })
   const reachedIds = new Set(concepts.filter((c) => REACHED.includes(c.level)).map((c) => c.concept))
-  const goal = g.nodes.filter(tracked)
-  const ready = (n: Node) => n.requires.every((r) => reachedIds.has(r) || !tracked(g.byId.get(r) ?? ({ kind: 'word' } as Node)))
+  const isTracked = tracked(g.lang)
+  const goal = g.nodes.filter(isTracked)
+  const ready = (n: Node) => n.requires.every((r) => reachedIds.has(r) || !isTracked(g.byId.get(r) ?? ({ kind: 'word', id: r } as Node)))
   return {
     cells,
     concepts,
@@ -403,7 +399,7 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
     frontier: goal.filter((n) => !reachedIds.has(n.id) && ready(n)).map((n) => ({ id: n.id, name: n.name })),
     languages: [...new Set(ev.filter((e) => e.concept.startsWith('lang:')).map((e) => e.concept.slice(5)))],
     recent: [...new Set(ev.filter((e) => now - e.created_at < 86400_000 && e.kind !== 'shown').flatMap((e) => [e.concept, e.key]))].filter((id) => g.byId.has(id)),
-    added: g.nodes.length - BASE.length,
+    added: g.added,
   }
 }
 
@@ -411,13 +407,10 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
 // per learner so he can extend the graph.
 export const NEAR = 0.8
 
-type Parallels = Record<string, { name: string; concepts: Record<string, { relation: string; note: string }> }>
-const PARALLELS = Object.fromEntries(Object.entries(parallels).filter(([k]) => k !== 'note')) as unknown as Parallels
-
 // What the tutor gets after the learner's message: a tracker's notes on
 // where they are, short enough to read every turn. Empty until there's
 // evidence.
-export function mapBlock(m: LearnerMap): string {
+export function mapBlock(m: LearnerMap, code: string): string {
   if (!m.concepts.length && !m.languages.length) return ''
   const name = (c: { name: string }) => c.name.replace(/\s*\(.*\)$/, '')
   const pick = (l: Level) => m.concepts.filter((c) => c.level === l).sort((a, b) => b.last - a.last).slice(0, 6)
@@ -431,14 +424,14 @@ export function mapBlock(m: LearnerMap): string {
   const claimed = pick('claimed')
   if (claimed.length) lines.push(`They say they know, not shown yet: ${claimed.map(name).join('; ')}.`)
   for (const l of m.languages) {
-    const p = PARALLELS[l]
+    const p = langOf(code).parallels[l]
     if (!p) continue
     const near = new Set([...next.map((c) => c.id), ...shaky.map((c) => c.concept), ...fading.map((c) => c.concept), ...m.recent])
     const notes = Object.entries(p.concepts)
-      .filter(([id, n]) => near.has(id) && n.relation !== 'shared')
-      .map(([, n]) => n.note)
+      .filter(([id]) => near.has(id))
+      .map(([, n]) => `(${n.relation}) ${n.note}`)
       .slice(0, 5)
-    lines.push(`They know some ${p.name}.${notes.length ? ` Where it differs on what's around now: ${notes.join(' ')}` : ''}`)
+    lines.push(`They know some ${p.name}; how well, the conversation will tell.${notes.length ? ` Notes on what's around now: ${notes.join(' ')}` : ''}`)
   }
   if (m.total && m.reached / m.total >= NEAR) {
     const left = m.frontier.length
@@ -459,7 +452,7 @@ export async function alertIfNear(db: D1Database, env: NotifyEnv, sub: string, l
   await notify(
     env,
     'Mundo',
-    `Mundo: a learner is near the end of the ${lang} map`,
-    `A learner has used ${m.reached} of ${m.total} grammar points on the map (${Math.round((100 * m.reached) / m.total)}%).\n\nStill to come:\n${m.frontier.map((f) => `- ${f.id}: ${f.name}`).join('\n') || '- nothing'}\n\nWords added at runtime so far: ${m.added}.\n\nTime to extend the graph (mundo/graph/overlay.json) past the beginning.`
+    `Mundo: a learner is near the end of the ${langOf(lang).name} map`,
+    `A learner has used ${m.reached} of ${m.total} grammar points on the map (${Math.round((100 * m.reached) / m.total)}%).\n\nStill to come:\n${m.frontier.map((f) => `- ${f.id}: ${f.name}`).join('\n') || '- nothing'}\n\nWords added at runtime so far: ${m.added}.\n\nTime to extend the graph past the beginning (mundo/graph/, worker/languages.ts).`
   )
 }
