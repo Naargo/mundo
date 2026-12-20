@@ -2,7 +2,6 @@
 // course's voice and settings (kit/src/worker/tts.ts), so the course apps
 // don't have to be running or redeployed. One key (AZURE_SPEECH_KEY) works
 // for every voice in its region. Each clip is made once and cached.
-import type { Language } from './languages'
 
 export interface SpeechEnv {
   AZURE_SPEECH_KEY?: string
@@ -20,7 +19,7 @@ async function hash(s: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function say(env: SpeechEnv, lang: Language, text: string): Promise<Uint8Array> {
+export async function say(env: SpeechEnv, lang: { speech: { voice: string; locale: string } }, text: string): Promise<Uint8Array> {
   if (!env.AZURE_SPEECH_KEY || !env.AZURE_SPEECH_REGION) throw new Error('AZURE_SPEECH_KEY is not set')
   const { voice, locale } = lang.speech
   const cache = caches.default

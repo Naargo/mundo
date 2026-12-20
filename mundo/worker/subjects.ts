@@ -26,6 +26,8 @@ export interface Subject {
   code: string
   name: string // in the menu
   short?: string // for the title bar, when the name is long
+  // A voice for the [[...]] buttons (worker/speech.ts), when sound matters.
+  speech?: { voice: string; locale: string; name: string }
   about: string // "English words: spelling, syllables and roots"
   learner: (name: string) => string
   brings: string // what the learner already has that settles the answers
@@ -53,7 +55,7 @@ const nodes = (g: Graph): Node[] => g.stages.flatMap((s) => s.concepts.map((c) =
 // How the judge and the audit read an answer sent from a sentence to tap
 // (src/lib/sentence.ts).
 export const TOOLS_NOTE =
-  'Answers they gave by tapping look like {{show: ...}}: *old* is a word they picked, [my little sister](subject) a group they bracketed and labelled, rab|bit a word they split, and ^ marks the part they said is loud. The tutor\'s {{pick: ...}}, {{bracket: ...}} or {{split: ...}} just before says what they were asked to do.'
+  'Answers they gave by tapping look like {{show: ...}}: *old* is a word they picked, [my little sister](subject) a group they bracketed and labelled, rab|bit a word they split, and ^ marks the syllable they said is stressed. The tutor\'s {{pick: ...}}, {{bracket: ...}} or {{split: ...}} just before says what they were asked to do.'
 
 // Showing a correction the same way, for both English courses.
 const SHOW =
@@ -67,6 +69,7 @@ export const SUBJECTS: Record<string, Subject> = {
     kind: 'subject',
     code: 'en-words',
     name: 'English words',
+    speech: { voice: 'en-CA-LiamNeural', locale: 'en-CA', name: 'Canadian English' },
     about: 'English words: syllables, spelling rules and roots',
     learner: NATIVE,
     brings:
@@ -74,9 +77,10 @@ export const SUBJECTS: Record<string, Subject> = {
     example:
       'Tutor: "*hop* becomes *hopping*, but *hope* becomes *hoping*. Say both words out loud. What\'s different about the *o*?" They say the *o* in *hope* says its name. Tutor: "So what is the second *p* in *hopping* doing?" They guess it keeps the *o* short. Tutor: "Try it: what does *tap* become with *-ing*? And *tape*?"',
     writing: `Typing an answer about letters is slow on a phone, so give them words to tap instead. Write it on a line of its own at the end of your message:
-- {{split: syllables | rabbit napkin robot}}: they tap between letters to split each word. Add stress ({{split: syllables, stress | record}}) and they also tap the loud part. Use {{split: parts | unhelpful replay}} for word parts.
+- {{split: syllables | rabbit napkin robot}}: they tap between letters to split each word. Add stress ({{split: syllables, stress | record}}) and they also tap the stressed syllable. Use {{split: parts | unhelpful replay}} for word parts.
 - {{pick: suffixes | The careful hikers walked slowly.}}: they tap the words you name in a sentence.
-Use one when the question is about where a word splits or which words fit; ask in words when you want them to explain, predict or spell. A split answer looks like rab|bit, with ^ before the loud part (^rab|bit). ${SHOW}
+Use one when the question is about where a word splits or which words fit; ask in words when you want them to explain, predict or spell. A split answer looks like rab|bit, with ^ before the stressed syllable (^rab|bit). ${SHOW}
+When you talk about particular letters in a word, show them: {{mark: ec[o]nomy}} draws *economy* with that *o* highlighted, and {{mark: [e]c[o]nomy}} highlights both. It works in the middle of a sentence ("listen to the {{mark: ec[o]nomy}} in..."), so use it instead of "the second *o*" whenever it saves them counting letters.
 Otherwise write a word split into syllables with hyphens (*rab-bit*), a root or an affix in bold (**port**), and a word built from parts with plus signs (*hope + ing = hoping*).`,
     map: map(wordsBrief, wordsGraph as Graph),
     nodes: nodes(wordsGraph as Graph),

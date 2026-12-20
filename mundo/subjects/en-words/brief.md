@@ -5,7 +5,7 @@
 They read and write English already. They've seen almost every spelling
 pattern thousands of times, so their eye usually knows when a word looks
 wrong, even when they can't say why. And they can hear: say a word out
-loud and they can count its beats, find the loud one, and tell a short
+loud and they can count its syllables, hear which one they stress, and tell a short
 vowel from a long one. Those two things, the eye and the ear, are what
 they check their answers against. We rarely need to tell them a rule:
 we show them a few words they know, and they find it.

@@ -4,7 +4,6 @@
 // OpenRouter key; the voices are in worker/speech.ts.
 import { verifyLogin, type LoginClaims } from './verify-login'
 import { DEFAULT_MODEL, MODELS, ModelError, WORKHORSE, complete, stream } from './model'
-import { LANGUAGES } from './languages'
 import { COURSES, courseOf, isLanguage } from './courses'
 import { reminder, tutorPrompt } from './prompt'
 import { build, compress, forget, insert, messages, validZone } from './timeline'
@@ -171,10 +170,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   if (path === '/say' && method === 'GET') {
     const t = (url.searchParams.get('t') ?? '').trim()
     if (!t || t.length > 300) return error('Say what?', 400)
-    const open = langOf(await userRow(env, sub))
-    const sayLang = LANGUAGES[url.searchParams.get('lang') ?? ''] ?? (isLanguage(open) ? open : null)
-    if (!sayLang) return error('Nothing to say here', 400)
-    const audio = await say(env, sayLang, t).catch((e) => (console.error('say', String(e)), null))
+    const sayLang = COURSES[url.searchParams.get('lang') ?? ''] ?? langOf(await userRow(env, sub))
+    if (!sayLang.speech) return error('Nothing to say here', 400)
+    const audio = await say(env, { speech: sayLang.speech }, t).catch((e) => (console.error('say', String(e)), null))
     if (!audio) return error("The voice didn't answer. Try again in a moment.", 502)
     return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } })
   }

@@ -108,7 +108,7 @@
             : start !== null
               ? 'Now tap the last word of the group'
               : `Tap the first word of a group, then the last${groups.length ? ' (tap a group to undo)' : ''}`
-          : `Tap between letters to split${stressing ? ', then tap the loud part' : ''}`
+          : `Tap between letters to split${stressing ? ', then tap the stressed syllable' : ''}`
   )
   const shownItems = $derived(show ? shown(show) : [])
   const word = (w: { pre: string; core: string; post: string }) => `${w.pre}${w.core}${w.post}`

@@ -66,7 +66,20 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   what they do on purpose, and it's told that a wrong "built" is worse than
   a missing row. In a simulated session it was still a little generous
   (credit for a vague remark); the Monday audit has a subject version too.
-  Subjects have no voice, word list, typing or book.
+  A subject can have a voice (English words has a Canadian one,
+  en-CA-LiamNeural, on the same Azure key): native speakers often can't
+  hear stress or a weakened vowel in their own heads, so the tutor plays
+  the word, in a little context when the stress depends on its job ([[a
+  record]], [[to record]]). Subjects have no word list, typing or book.
+  The first lessons with Eli and Tom (December 2026) were hard and tiring:
+  the tutor climbed to a harder idea after every right answer, because the
+  prompt said "make it harder as it lands". Now it lets each idea settle
+  with a few easy uses before the next, and suggests stopping after ten or
+  fifteen minutes. Sonnet also wrote "the loud beat" (copying the tool's
+  own wording) and gave letters things to do ("the e sits between"), so
+  both prompts have a short HOW YOU WRITE, from the writing skill: people
+  act, and a name once learned stays the name. `{{mark: ec[o]nomy}}`
+  highlights letters in a word, mid-sentence.
 - Sentences to tap (`src/lib/sentence.ts`, `src/components/Sentence.svelte`).
   Typing "old is an adjective" on a phone gets in the way of the thinking,
   so the tutor can write a tool on a line of its own and the app draws it
@@ -74,9 +87,9 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   words), `{{bracket: subject, predicate | My sister broke it.}}` (tap the
   first and last word of a group, then pick its label), and `{{split:
   syllables, stress | rabbit robot}}` (tap between letters to split, and
-  the loud part). Only the latest reply's tool is live. Send posts the
+  the stressed syllable). Only the latest reply's tool is live. Send posts the
   answer as a `{{show: ...}}` line (`*old*` picked, `[My sister](subject)`
-  a group, `rab|bit` a split, `^` before the loud part), plus anything typed
+  a group, `rab|bit` a split, `^` before the stressed syllable), plus anything typed
   in the box; the learner's bubble draws it again, and the tutor writes
   `{{show: ...}}` itself to show a correction. The app never grades: the
   tutor reads the answer like anything typed, and the judge and the audit

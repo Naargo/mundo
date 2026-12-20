@@ -4,13 +4,13 @@
       "name": "Sounds and syllables",
       "about": "What the ear already knows about a word, put into names. Everything after this rests on hearing syllables and telling short vowels from long ones.",
       "concepts": [
-        { "id": "syllable", "name": "Syllables (beats)", "requires": [], "note": "Have them say a few words and count the beats: cat, rabbit, elephant, their own name. Then ask what every beat has in it (a vowel sound)." },
-        { "id": "vowels-consonants", "name": "Vowels and consonants", "requires": ["syllable"], "note": "From the beats: the letters that make the middle of each beat are vowels. Ask about y in gym, my and yes, where it does both jobs." },
+        { "id": "syllable", "name": "Syllables", "requires": [], "note": "Have them say a few words and count the beats: cat, rabbit, elephant, their own name. Then ask what every beat has in it (a vowel sound), and give the beats their name, syllables, and use it from then on." },
+        { "id": "vowels-consonants", "name": "Vowels and consonants", "requires": ["syllable"], "note": "From the syllables: the letters at the middle of each syllable are vowels. Ask about y in gym, my and yes, where it does both jobs." },
         { "id": "short-long-vowels", "name": "Short and long vowels", "requires": ["vowels-consonants"], "note": "cap and cape, kit and kite, hop and hope said out loud. Ask what the long vowel sounds like (it says its own name)." },
         { "id": "closed-syllable", "name": "Closed syllables", "requires": ["short-long-vowels"], "note": "cat, sit, hop: a consonant closes the syllable and the vowel stays short. Ask them to predict how a made-up word like 'blim' sounds." },
-        { "id": "open-syllable", "name": "Open syllables", "requires": ["closed-syllable"], "note": "go, me, hi, and the first beat of ro-bot and mu-sic: nothing closes the syllable, and the vowel says its name. Have them compare ro-bot with rab-bit." },
+        { "id": "open-syllable", "name": "Open syllables", "requires": ["closed-syllable"], "note": "go, me, hi, and the first syllable of ro-bot and mu-sic: nothing closes the syllable, and the vowel says its name. Have them compare ro-bot with rab-bit." },
         { "id": "dividing-syllables", "name": "Where words split into syllables", "requires": ["open-syllable"], "note": "Two consonants between vowels usually split (rab-bit, nap-kin); one consonant can go either way (ro-bot, cab-in), and the ear decides. Have them split words they know and say which way sounds right." },
-        { "id": "stress", "name": "Stress", "requires": ["dividing-syllables"], "note": "One beat is louder: say REcord (a noun) and reCORD (a verb). Find more pairs (PREsent, preSENT; OBject, obJECT) and the pattern in them." },
+        { "id": "stress", "name": "Stress", "requires": ["dividing-syllables"], "note": "Play a record and to record, and ask which syllable gets the emphasis in each. Many native speakers have never noticed it, so let them hear it rather than imagine it. Give it its name, stress, and the stressed syllable, and use those from then on. Then more pairs (an attribute, to attribute; a present, to present; an object, to object) and the pattern in them." },
         { "id": "schwa", "name": "The schwa (the uh sound)", "requires": ["stress"], "note": "Unstressed vowels fade to a quiet uh: the a in about, the o in lemon, the e in taken. Ask why that makes some words hard to spell (you can't hear which vowel it is)." }
       ]
     },
@@ -43,7 +43,7 @@
         { "id": "doubling", "name": "Doubling the last letter", "requires": ["closed-syllable", "suffix-vowel-consonant"], "note": "hop + ing = hopping, hope + ing = hoping. Ask what the second p is there for (it keeps the syllable closed, so the vowel stays short). Then predict: jump, sit, rain, box (x never doubles)." },
         { "id": "doubling-stress", "name": "Doubling in longer words", "requires": ["doubling", "stress"], "note": "beginning but opening, forgotten but visited, preferred but preference. Have them say each and find what decides it (the stress on the last syllable before the suffix)." },
         { "id": "y-to-i", "name": "Changing y to i", "requires": ["suffix-vowel-consonant"], "note": "carry, carried, carrying; happy, happiness; play, played. Have them find the two cases where the y stays (before -ing, which would make ii, and after a vowel)." },
-        { "id": "plurals", "name": "Plurals", "requires": ["syllable"], "note": "cats, but boxes, wishes, churches: have them count the beats and hear the extra syllable that asks for -es. Then leaf and leaves, baby and babies, potato and potatoes against piano and pianos." },
+        { "id": "plurals", "name": "Plurals", "requires": ["syllable"], "note": "cats, but boxes, wishes, churches: have them count the syllables and hear the extra one that asks for -es. Then leaf and leaves, baby and babies, potato and potatoes against piano and pianos." },
         { "id": "ed-sounds", "name": "The three sounds of -ed", "requires": ["suffix-vowel-consonant"], "note": "jumped, played, wanted: three different sounds at the end, one spelling. Ask why English doesn't write 'jumpt'. The answer (it's the same part every time) is the next stage's big idea." }
       ]
     },

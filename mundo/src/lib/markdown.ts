@@ -1,5 +1,5 @@
 // The little markdown the tutor writes: paragraphs, lists, headings,
-// **bold**, *italic*, `code`, ``` blocks, [links](https://...), > quotes, and [[words]]
+// **bold**, *italic*, `code`, ``` blocks, {{mark: ec[o]nomy}} letters, [links](https://...), > quotes, and [[words]]
 // to hear, which become buttons that play them. Everything is escaped first;
 // only these come back as markup, and only http(s) links. Adapted from Slow
 // Reader's lib/markdown.ts.
@@ -16,6 +16,12 @@ function inline(s: string): string {
     says.push(t.trim())
     return `\u0000${says.length - 1}\u0000`
   })
+  // A word with letters to look at, {{mark: ec[o]nomy}}, comes out first too.
+  const marks: string[] = []
+  s = s.replace(/\{\{\s*mark:\s*([^}\n]{1,80})\}\}/g, (_, w: string) => {
+    marks.push(w.trim())
+    return `\u0002${marks.length - 1}\u0002`
+  })
   // A blank to fill in (the ___ dog) isn't emphasis: keep it out of the way.
   s = s.replace(/_{3,}/g, '\u0001')
   let h = esc(s)
@@ -26,6 +32,7 @@ function inline(s: string): string {
     .replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<i>$2</i>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
   h = h.replace(/\u0001/g, '___')
+  h = h.replace(/\u0002(\d+)\u0002/g, (_, i: string) => `<span class="marked">${esc(marks[Number(i)]).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>')}</span>`)
   h = h.replace(/\u0000(\d+)\u0000/g, (_, i: string) => {
     const t = esc(says[Number(i)].replace(/\*/g, ''))
     return `<button type="button" class="say" data-say="${t}">${t}${SPEAKER}</button>`
