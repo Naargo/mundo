@@ -59,9 +59,10 @@
     return out
   })
 
-  // ---- split: cuts are the letter positions a word is split before. A
-  // tap on a letter splits after it, so every letter is a big target.
-  // With stress in its labels, a second step picks the stressed part.
+  // ---- split: cuts are the letter positions a word is split before. The
+  // learner taps the bar between two letters. Letters do nothing, so a tap
+  // that misses a bar changes nothing. With stress in its labels, a second
+  // step picks the stressed part.
   const splitWords = $derived(task?.tool === 'split' ? task.text.split(/[\s,]+/).filter(Boolean) : [])
   const wizard = $derived(task?.tool === 'split' && task.labels.some((l) => /stress/i.test(l)))
   let cuts = $state<number[][]>([])
@@ -69,9 +70,7 @@
   $effect(() => {
     if (cuts.length !== splitWords.length) cuts = splitWords.map(() => [])
   })
-  function cutAfter(w: number, letter: number) {
-    const at = letter + 1
-    if (at >= splitWords[w].length) return
+  function cut(w: number, at: number) {
     const c = cuts[w] ?? []
     cuts[w] = c.includes(at) ? c.filter((x) => x !== at) : [...c, at].sort((a, b) => a - b)
   }
@@ -113,7 +112,7 @@
               : `Tap the first word of a group, then the last${groups.length ? ' (tap a group to undo)' : ''}`
           : stressing
             ? 'Tap the stressed syllable'
-            : 'Tap the last letter of each syllable (tap again to undo)'
+            : 'Tap between letters to split (tap again to undo)'
   )
   const shownItems = $derived(show ? shown(show) : [])
   const word = (w: { pre: string; core: string; post: string }) => `${w.pre}${w.core}${w.post}`
@@ -175,10 +174,10 @@
     <p class="hint">{hint}</p>
     <div class="split">
       {#each splitWords as w, wi (wi)}
-        <span class="sw">
+        <span class="sw" class:tight={w.length >= 10}>
           {#each [...w] as ch, li (li)}
-            <button class="letter" aria-label="Split after {ch}" onclick={() => cutAfter(wi, li)}>{ch}</button>
-            {#if cuts[wi]?.includes(li + 1)}<span class="cut"></span>{/if}
+            {#if li}<button class="gap" class:cut={cuts[wi]?.includes(li)} aria-label="Split before {ch}" aria-pressed={cuts[wi]?.includes(li)} onclick={() => cut(wi, li)}></button>{/if}
+            <span class="letter">{ch}</span>
           {/each}
         </span>
       {/each}
@@ -216,9 +215,15 @@
   .chip.quiet { border-color: var(--border); color: var(--text-secondary); }
   .split { display: flex; flex-wrap: wrap; gap: 10px 18px; }
   .sw { display: inline-flex; align-items: stretch; }
-  .letter { min-width: 24px; padding: 8px 3px; border: none; border-radius: 4px; background: none; color: var(--text-primary); font: inherit; font-size: 1.35rem; font-family: ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
-  .letter:active { background: var(--bg-hover); }
-  .cut { width: 3px; margin: 4px 2px; border-radius: 2px; background: var(--accent); }
+  .letter { padding: 8px 0; color: var(--text-primary); font-size: 1.35rem; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: none; }
+  .gap { width: 20px; min-height: 44px; padding: 0; border: none; background: none; cursor: pointer; position: relative; }
+  .gap::after { content: ''; position: absolute; left: 9px; top: 25%; bottom: 25%; width: 2px; border-radius: 1px; background: var(--border); }
+  .gap.cut::after { width: 3px; left: 8px; top: 4px; bottom: 4px; background: var(--accent); }
+  /* A long word stays on one phone-width line. */
+  .tight .letter { font-size: 1.1rem; }
+  .tight .gap { width: 13px; }
+  .tight .gap::after { left: 6px; }
+  .tight .gap.cut::after { left: 5px; }
   .loud { color: var(--accent-text); font-weight: 700; }
   .syls { display: inline-flex; gap: 6px; }
   .syl { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-hover); color: var(--text-primary); font: inherit; font-size: 1.15rem; font-family: ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }

@@ -86,9 +86,9 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   as words to tap: `{{pick: adjectives | The old dog barked.}}` (tap the
   words), `{{bracket: subject, predicate | My sister broke it.}}` (tap the
   first and last word of a group, then pick its label), `{{split:
-  syllables | rabbit robot}}` (tap the last letter of each syllable: every
-  letter is a big target, where thin gaps between letters made taps land in
-  the wrong place), and `{{stress: rab|bit e|con|o|my}}` (words already
+  syllables | rabbit robot}}` (tap the bar between two letters; the
+  letters do nothing, so a tap that misses changes nothing; tapping the
+  last letter of a syllable was tried and felt wrong to Eli), and `{{stress: rab|bit e|con|o|my}}` (words already
   split, tap the stressed syllable). Splitting and stress are two ideas,
   so the tutor asks about them separately at first; once both come easily,
   `{{split: syllables, stress | economic}}` asks for both in two steps. Only the latest reply's tool is live. Send posts the
