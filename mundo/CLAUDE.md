@@ -360,13 +360,32 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   few tokens, so Sonnet may be worth it, or a model built for
   classification and decisions from OpenRouter's list. Try them on the
   learners' real messages against the Monday audit's corrections.
-- Memory past compression. Nothing is compressed yet (Eli's conversation is
-  about 27,000 of the 100,000 characters kept whole), but once it is, a
-  learner's goals and the details of old tangents should still be there
-  when they matter, without anyone putting them into the prompt by hand.
-  Infinite context needs both: summaries in tiers, and recall of any
-  detail on demand. Two paths: the tutor searches its own past messages
-  (a tool call), or Mundo connects to Pyramid.
+- One tutor, one memory, through Pyramid. Today each course is its own
+  conversation and its tutor knows nothing of the others: in December
+  2026 the Portuguese tutor didn't know Eli was learning Macedonian when he
+  linked *sou* to Macedonian *турист сум*, Hebrew נסעתי and English "Am
+  not!", the best moment of that week, and it answered in a line. The
+  direction (Eli, December 2026): the tutors become one tutor across
+  courses, with one memory of the learner, kept in Pyramid. That also
+  settles memory past compression: summaries in tiers keep the
+  conversation's story, and Pyramid recalls any detail on demand (goals,
+  old tangents, what they found in another course), so Mundo doesn't need
+  a recall system of its own, and nobody puts things into the prompt by
+  hand. Nothing is compressed yet (Eli's conversation is about 27,000 of
+  the 100,000 characters kept whole).
+- A layer of ideas above the languages (the polyglot graph). Each course
+  names its grammar in its own ids, so Portuguese and Macedonian share
+  only two (pronoun-drop, pronoun-subject) though they share dozens of
+  ideas: the verb says who, gender, clitics, "the" as a word or an ending.
+  Opus writes a language-neutral layer of ideas from the briefs, each
+  course's concepts point up to it, and familiarity on an idea in one
+  language becomes a hint in another ("they built pronoun drop in
+  Macedonian: does it ring a bell?"). It's the likely reason each new
+  language comes easier, which Eli keeps noticing: the ideas are paid for
+  once, and a new language is mostly new forms on slots he already has.
+  The cost is on the forms: close languages leak into each other (Eli
+  wrote Bulgarian *съм* as *сьм*), so the hints should contrast as often
+  as they connect.
 - Bulgarian, once it has a brief (sections 1 and 2 are the tutor's map).
   The Bulgarian course would be the source, as Macedonian's is.
 - More comparison languages for Portuguese: Russian for Eli (the unstressed vowels
