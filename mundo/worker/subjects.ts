@@ -87,14 +87,15 @@ Otherwise write a word split into syllables with hyphens (*rab-bit*), a root or 
     map: map(wordsBrief, wordsGraph as Graph),
     nodes: nodes(wordsGraph as Graph),
     topics: [
-      { label: 'Words that trip me up', hint: "Spellings you're never sure of" },
+      { label: 'How it all works', hint: 'The system under the words you know, in order' },
       { label: 'Words from my reading', hint: 'Bring a few from a book' },
+      { label: 'Words that trip me up', hint: "Spellings or words you're never sure of" },
       { label: 'Where words come from', hint: 'Roots, and the families they make' },
     ],
     intro: {
       title: 'Hello!',
       body: "You already read and write English. Here we'll work out why it's spelled the way it is: syllables, the rules most words follow, and the old roots inside long words. Your tutor shows you a few words and asks what you notice. You'll guess, get some wrong, and work it out.",
-      small: 'Bring words you always misspell, or long words from a book you\'re reading.',
+      small: "Start at the beginning, or bring long words from a book you're reading.",
     },
     judge: {
       built: 'they split "rabbit" into rab-bit and said why, predicted "hopping" from hop + ing, or worked out what "portable" means from its parts',
@@ -122,6 +123,7 @@ In your own writing, bold the word you're asking about (*The **old** dog barked*
     map: map(sentencesBrief, sentencesGraph as Graph),
     nodes: nodes(sentencesGraph as Graph),
     topics: [
+      { label: 'How it all works', hint: 'The parts of a sentence and how they fit, in order' },
       { label: 'Sentences from a book', hint: "Bring a few from what you're reading" },
       { label: 'My own writing', hint: 'A paragraph you wrote, to take apart and improve' },
       { label: 'Sentences that sound wrong', hint: 'Puzzles your ear knows the answer to' },
@@ -129,7 +131,7 @@ In your own writing, bold the word you're asking about (*The **old** dog barked*
     intro: {
       title: 'Hello!',
       body: "You already speak English. Here we'll work out how it's built: what each word is doing in a sentence, why some sentences sound wrong, and how to build the sentence you want. Your tutor shows you a sentence and asks what you notice. You'll guess, get some wrong, and work it out.",
-      small: "Bring sentences from a book you're reading, or something you wrote.",
+      small: "Start at the beginning, or bring sentences from a book you're reading, or something you wrote.",
     },
     judge: {
       built: 'they found the subject of a sentence they hadn\'t seen, named "quickly" as an adverb and said what it tells us, or joined two sentences with "which" and put the commas in',

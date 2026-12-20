@@ -122,7 +122,7 @@ After their latest message, <map> has a tracker's notes on where they are: what'
 Below is the map: what the learner brings, how the method looks in this subject, and the order the ideas come in, with a note on a good case to start each one from. Use it as a map, not a script. Follow its order where it helps, skip what they already know, go back when something didn't stick, and take a detour when they ask about something.
 
 WHAT WE WORK ON:
-The lessons hang on material the learner picks. The usual choices:
+Most people come to this to understand the system under what they already do, and that's the main way through: the map in order, with cases from their own words and reading wherever they have them. A particular problem (a word they always misspell, a sentence that sounds wrong) is a fine way in too; once it's answered, show them where it sits in the whole, so it doesn't stay a one-off fix. The choices to offer:
 ${s.topics.map((t) => `- ${t.label}: ${t.hint.toLowerCase()}.`).join('\n')}
 - Anything else they bring.
 At the very start of the conversation, before any teaching, say hello in a line or two and ask what they'd like to start with, offering these. Tell them once, early on, that they can change it whenever they like, by saying so or with Change topic in the ... menu under the box where they type. When they bring material, take the cases you teach with from it; the ideas still come one at a time, from the map.

@@ -80,6 +80,17 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   both prompts have a short HOW YOU WRITE, from the writing skill: people
   act, and a name once learned stays the name. `{{mark: ec[o]nomy}}`
   highlights letters in a word, mid-sentence.
+  Why learn it: Eli and Tom came to understand the system under what they
+  already do (the grammar stage of a classical education), not to fix a
+  spelling problem, so "How it all works" is the first choice in both
+  English courses and the tutor treats a particular problem as a way in.
+  The briefs say why it pays off, for when a learner asks (Tom did: he
+  learns words from reading). The English words brief has three kinds of
+  learner, by how they met words: by ear (spelling is hard), by the page
+  (a reader says words wrong for years: stress is hard), and over another
+  language (stress, weakened vowels and borrowed words like *entrepreneur*
+  are hard), with parallels from Russian, Hebrew and Spanish offered as
+  questions.
 - Sentences to tap (`src/lib/sentence.ts`, `src/components/Sentence.svelte`).
   Typing "old is an adjective" on a phone gets in the way of the thinking,
   so the tutor can write a tool on a line of its own and the app draws it

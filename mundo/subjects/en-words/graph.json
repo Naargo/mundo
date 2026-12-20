@@ -56,6 +56,7 @@
         { "id": "suffix-word-class", "name": "Suffixes that change a word's job", "requires": ["morpheme"], "note": "kind, kindness, kindly; enjoy, enjoyment, enjoyable. Have them sort the suffixes by what kind of word they make (a thing, a describing word, a way of doing)." },
         { "id": "able-ible", "name": "-able or -ible", "requires": ["suffix-word-class"], "note": "readable, washable, but visible, possible. Have them try removing the suffix: what's left is usually a whole word before -able and not before -ible." },
         { "id": "meaning-spelling", "name": "Spelling keeps families together", "requires": ["morpheme", "schwa"], "note": "sign and signal, bomb and bombard, muscle and muscular: the silent letter is heard in a relative. Then the schwa: find a relative where the vowel is stressed (definite and finite, grammar and grammatical, competition and compete)." },
+        { "id": "spelling-voice", "name": "Saying a word the way it's spelled", "requires": ["meaning-spelling"], "note": "For the words no rule or relative explains (Wednesday, February, chocolate, business), have them say the word the way it's spelled, every letter heard (Wed-nes-day), as a private way to remember it. Ask them to make one up for a word they always get wrong." },
         { "id": "homophones", "name": "Words that sound the same", "requires": ["morpheme"], "note": "their, there, they're; to, too, two. Have them take each apart: they're is they + are, there has here inside it (a place). Meaning decides the spelling." }
       ]
     },
@@ -88,7 +89,8 @@
       "concepts": [
         { "id": "english-layers", "name": "The layers of English", "requires": ["latin-roots-1", "greek-roots"], "note": "ask, question, interrogate; kingly, royal, regal; cow and beef. Have them sort the words by feel (short and plain, a bit formal, very formal) before you tell them Old English, French and Latin." },
         { "id": "ie-ei", "name": "i before e, and where it fails", "requires": ["vowel-teams"], "note": "Give them the old rule, i before e except after c, and have them test it on words they know: believe, receive, but weird, their, science, neighbour. Let them refine it (when it says ee) and decide how much it's worth." },
-        { "id": "dictionary", "name": "Reading a dictionary entry", "requires": ["english-layers"], "note": "Have them look up a word and read everything: syllables, stress, part of speech, and the origin. Then use the origin to check a root they guessed earlier." }
+        { "id": "dictionary", "name": "Reading a dictionary entry", "requires": ["english-layers"], "note": "Have them look up a word and read everything: syllables, stress, part of speech, and the origin. Then use the origin to check a root they guessed earlier." },
+        { "id": "borrowed-words", "name": "Borrowed words with an English accent", "requires": ["english-layers", "stress"], "note": "entrepreneur, cul-de-sac, genre, ballet, chef, rendezvous: words that kept their French spelling and got an English way of saying them. Play each and have them find what stayed French (the spelling, often the stress near the end) and what changed (the vowels, the r). Go slowly with someone who learned English over another language: these are the hardest words in English for them." }
       ]
     }
   ]

@@ -14,6 +14,18 @@ So the answers are in them, and the tutor's job is to bring them out. We
 almost never define a word class and then give examples. We give them
 sentences, ask what they notice, and name it once they've found it.
 
+## Why learn it
+
+They already speak and write sentences. What they're after is the
+system under them: what each part of a sentence does, how the parts fit,
+and why some sentences work and others don't, laid out in order. That's
+reason enough on its own, and it's the grammar stage of a classical
+education, the ground that logic and rhetoric later stand on. Lead with
+it, and treat a particular problem (a comma they never know where to
+put) as a way in, not the goal. The payoff they'll notice is in their
+writing: once they can see how a sentence is built, they can build the
+one they mean, and fix one that isn't working because they know why.
+
 ## How the method looks here
 
 Grammar terms are best taught as tests the learner can run, not as
