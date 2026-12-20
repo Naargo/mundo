@@ -3,7 +3,10 @@
 // learner taps:
 //   {{pick: adjectives | The old dog barked at the mailman.}}
 //   {{bracket: subject, predicate | My little sister broke the window.}}
-//   {{split: syllables, stress | rabbit napkin elephant}}
+//   {{split: syllables | rabbit napkin elephant}}
+//   {{stress: e|con|o|my his|tor|i|cal}}     already split: tap one part
+// A split with stress in its labels ({{split: syllables, stress | ...}}) is
+// both in two steps: split, then pick the stressed part.
 // Their answer goes back as a {{show: ...}} line, which the tutor can also
 // write to show an answer or a correction:
 //   *old*                 a word they picked
@@ -11,7 +14,7 @@
 //   rab|bit  ^el|e|phant  a word split into parts, ^ before the stressed one
 // The app never grades: the tutor reads the answer like anything typed.
 
-export type Tool = 'pick' | 'bracket' | 'split'
+export type Tool = 'pick' | 'bracket' | 'split' | 'stress'
 export interface Task {
   tool: Tool
   labels: string[] // what to pick, the labels for groups, or what to split into
@@ -34,9 +37,11 @@ export function words(text: string): Word[] {
     })
 }
 
-export const TOOL = /^\{\{\s*(pick|bracket|split|show):\s*([^}]*)\}\}\s*$/gm
+export const TOOL = /^\{\{\s*(pick|bracket|split|stress|show):\s*([^}]*)\}\}\s*$/gm
 
 export function task(tool: Tool, body: string): Task {
+  // A stress task's | are the word's own splits, not a label separator.
+  if (tool === 'stress') return { tool, labels: [], text: body.trim() }
   const i = body.indexOf('|')
   const head = i < 0 ? '' : body.slice(0, i)
   return { tool, labels: head.split(',').map((l) => l.trim()).filter(Boolean), text: (i < 0 ? body : body.slice(i + 1)).trim() }

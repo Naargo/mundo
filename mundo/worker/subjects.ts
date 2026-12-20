@@ -77,9 +77,11 @@ export const SUBJECTS: Record<string, Subject> = {
     example:
       'Tutor: "*hop* becomes *hopping*, but *hope* becomes *hoping*. Say both words out loud. What\'s different about the *o*?" They say the *o* in *hope* says its name. Tutor: "So what is the second *p* in *hopping* doing?" They guess it keeps the *o* short. Tutor: "Try it: what does *tap* become with *-ing*? And *tape*?"',
     writing: `Typing an answer about letters is slow on a phone, so give them words to tap instead. Write it on a line of its own at the end of your message:
-- {{split: syllables | rabbit napkin robot}}: they tap between letters to split each word. Add stress ({{split: syllables, stress | record}}) and they also tap the stressed syllable. Use {{split: parts | unhelpful replay}} for word parts.
+- {{split: syllables | rabbit napkin robot}}: they split each word by tapping the last letter of each syllable. Use {{split: parts | unhelpful replay}} for word parts.
+- {{stress: rab|bit e|con|o|my}}: the words come already split, and they tap the stressed syllable.
 - {{pick: suffixes | The careful hikers walked slowly.}}: they tap the words you name in a sentence.
-Use one when the question is about where a word splits or which words fit; ask in words when you want them to explain, predict or spell. A split answer looks like rab|bit, with ^ before the stressed syllable (^rab|bit). ${SHOW}
+Splitting a word and finding its stress are two different ideas, so ask about them separately at first. Once both come easily, {{split: syllables, stress | economic}} asks for both in two steps: they split, then tap the stressed syllable.
+Use a tool when the question is about where a word splits, where its stress is, or which words fit; ask in words when you want them to explain, predict or spell. An answer looks like rab|bit, with ^ before the stressed syllable (^rab|bit). ${SHOW}
 When you talk about particular letters in a word, show them: {{mark: ec[o]nomy}} draws *economy* with that *o* highlighted, and {{mark: [e]c[o]nomy}} highlights both. It works in the middle of a sentence ("listen to the {{mark: ec[o]nomy}} in..."), so use it instead of "the second *o*" whenever it saves them counting letters.
 Otherwise write a word split into syllables with hyphens (*rab-bit*), a root or an affix in bold (**port**), and a word built from parts with plus signs (*hope + ing = hoping*).`,
     map: map(wordsBrief, wordsGraph as Graph),

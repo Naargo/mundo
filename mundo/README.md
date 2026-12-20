@@ -85,9 +85,13 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   so the tutor can write a tool on a line of its own and the app draws it
   as words to tap: `{{pick: adjectives | The old dog barked.}}` (tap the
   words), `{{bracket: subject, predicate | My sister broke it.}}` (tap the
-  first and last word of a group, then pick its label), and `{{split:
-  syllables, stress | rabbit robot}}` (tap between letters to split, and
-  the stressed syllable). Only the latest reply's tool is live. Send posts the
+  first and last word of a group, then pick its label), `{{split:
+  syllables | rabbit robot}}` (tap the last letter of each syllable: every
+  letter is a big target, where thin gaps between letters made taps land in
+  the wrong place), and `{{stress: rab|bit e|con|o|my}}` (words already
+  split, tap the stressed syllable). Splitting and stress are two ideas,
+  so the tutor asks about them separately at first; once both come easily,
+  `{{split: syllables, stress | economic}}` asks for both in two steps. Only the latest reply's tool is live. Send posts the
   answer as a `{{show: ...}}` line (`*old*` picked, `[My sister](subject)`
   a group, `rab|bit` a split, `^` before the stressed syllable), plus anything typed
   in the box; the learner's bubble draws it again, and the tutor writes

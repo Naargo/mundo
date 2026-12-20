@@ -117,7 +117,7 @@ export type Part =
   | { kind: 'choices'; options: string[] }
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
-const MARKER = /^\{\{\s*(choose|pick|bracket|split|show):\s*([^}]*)\}\}\s*$/gm
+const MARKER = /^\{\{\s*(choose|pick|bracket|split|stress|show):\s*([^}]*)\}\}\s*$/gm
 
 const attrs = (s: string) => Object.fromEntries([...s.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
 
