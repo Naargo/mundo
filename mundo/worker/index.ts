@@ -78,6 +78,7 @@ async function state(env: Env, sub: string) {
     courses: Object.values(COURSES).map((c) => ({
       code: c.code,
       name: c.name,
+      short: c.short ?? c.name,
       kind: c.kind,
       translit: isLanguage(c) ? (c.translit ?? null) : null,
       topics: c.topics,
@@ -179,7 +180,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   }
 
   const u = await userRow(env, sub)
-  const lang = langOf(u)
+  // The app names the course on every chat request (?c=), so it can show a
+  // switch at once without waiting for Settings to save it.
+  const lang = COURSES[url.searchParams.get('c') ?? ''] ?? langOf(u)
 
   if (path === '/chat' && method === 'GET') return json({ messages: await messages(env.DB, sub, lang.code, Number(url.searchParams.get('after') ?? -1)) })
   if (path === '/chat' && method === 'DELETE') {

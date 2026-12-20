@@ -45,8 +45,12 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   keyed by its code in the `lang` column everywhere. A learner can keep
   several in the menu at once (`users.active`, migration 0007); each is a
   drawer entry that opens `#/c/<code>`, and Settings > Courses switches them
-  on and off. `users.lang` is the one open last, which the daily reminder
-  uses.
+  on and off. `users.lang` is the one open last. A switch shows at once:
+  the app keeps each conversation it has loaded and shows it while it
+  refreshes, or the loading dots, and every chat request names its course
+  (`?c=`), so it never waits for the switch to be saved. Every switch lands
+  on the latest message. A course can have a short name for the title bar
+  (Portuguese).
 - Subjects: a learner who already half knows the answers (a native speaker
   learning grammar) needs a different tutor and a different judge. The
   prompt is `subjectPrompt` in `worker/prompt.ts`: the same intent, but the
@@ -204,7 +208,10 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   tried and dropped: the tutor's nudge is enough.
 - The daily reminder: a push notification at the learner's time
   (Settings > Daily reminder, default 18:30 in their time zone, taken from the
-  app's requests), only on days they haven't written to the tutor yet. A
+  app's requests), only on days they haven't written to the tutor yet, in
+  any course. One a day however many courses they keep: it's about the
+  course they wrote in last, and a tap opens that course, also when the app
+  is already open (the service worker tells the page where to go). A
   cron every 15 minutes (`worker/reminders.ts` sendDue) has Haiku pick a
   word or phrase from the recent conversation, a notch easier than the
   newest or hardest thing, so it's recognized at a glance. The line is

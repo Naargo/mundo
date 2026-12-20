@@ -28,6 +28,7 @@ export interface Language {
   kind: 'language'
   code: string
   name: string
+  short?: string // for the title bar, when the name is long
   voice: string // how the prompt names the voice
   // The Azure voice the course app uses (worker/speech.ts).
   speech: { voice: string; locale: string }
@@ -86,6 +87,7 @@ export const LANGUAGES: Record<string, Language> = {
     kind: 'language',
     code: 'pt',
     name: 'European Portuguese',
+    short: 'Portuguese',
     voice: 'Portuguese (Portugal)',
     speech: { voice: 'pt-PT-RaquelNeural', locale: 'pt-PT' },
     learner: (name) =>

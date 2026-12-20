@@ -12,6 +12,13 @@ applyTheme()
 // A silent update waits while the tutor is answering.
 updates.init({ canReload: () => !tutor.busy })
 router.start()
+// A tapped notification while the app is open: the service worker focuses
+// it and says where to go (public/push-sw.js), the reminder's course.
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  const url = (e.data as { type?: string; url?: string } | null)?.type === 'open' ? (e.data.url as string) : ''
+  const hash = url.includes('#') ? url.slice(url.indexOf('#')) : ''
+  if (hash && hash !== location.hash) location.hash = hash
+})
 // Finishes a sign-in that fell back to a full redirect, and slides the token.
 // Then back from OpenRouter's sign-in, if that's where we've been.
 login

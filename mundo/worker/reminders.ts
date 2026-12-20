@@ -116,11 +116,15 @@ async function reminderText(db: D1Database, who: string, key: string | null, lan
   return { ...fallback(lang), cost: r.cost }
 }
 
+// One reminder a day, however many courses they keep: it's about the course
+// they practised last, and a tap opens that course.
 async function remind(db: D1Database, vapid: Vapid, who: string) {
   const u = await db.prepare('SELECT openrouter_key, lang, tz FROM users WHERE sub = ?').bind(who).first<{ openrouter_key: string | null; lang: string; tz: string | null }>()
-  const t = await reminderText(db, who, u?.openrouter_key ?? null, courseOf(u?.lang).code, u?.tz ?? 'Europe/Lisbon')
+  const last = await db.prepare("SELECT lang FROM messages WHERE user_sub = ? AND role = 'user' ORDER BY created_at DESC LIMIT 1").bind(who).first<string>('lang')
+  const code = courseOf(last ?? u?.lang).code
+  const t = await reminderText(db, who, u?.openrouter_key ?? null, code, u?.tz ?? 'Europe/Lisbon')
   if (t.cost) await db.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(t.cost, who).run()
-  return fanOut(db, who, { title: t.title, body: t.body, tag: 'reminder', url: '/' }, vapid)
+  return fanOut(db, who, { title: t.title, body: t.body, tag: 'reminder', url: `/#/c/${code}` }, vapid)
 }
 
 // Local date and minutes past midnight in a time zone.

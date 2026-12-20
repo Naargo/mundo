@@ -81,16 +81,9 @@
   }
 
   let switching = $state(false)
-  async function open(code: string) {
-    switching = true
-    try {
-      await tutor.setLang(code)
-      location.hash = `#/c/${code}`
-    } catch (e) {
-      alert(e instanceof Error ? e.message : String(e))
-    } finally {
-      switching = false
-    }
+  // The chat switches as soon as it opens (App.svelte reads #/c/<code>).
+  function open(code: string) {
+    location.hash = `#/c/${code}`
   }
   // In the menu or not. The last one stays.
   async function toggle(code: string) {

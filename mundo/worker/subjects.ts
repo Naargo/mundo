@@ -25,6 +25,7 @@ export interface Subject {
   kind: 'subject'
   code: string
   name: string // in the menu
+  short?: string // for the title bar, when the name is long
   about: string // "English words: spelling, syllables and roots"
   learner: (name: string) => string
   brings: string // what the learner already has that settles the answers

@@ -20,6 +20,7 @@ export interface Message {
 export interface Course {
   code: string
   name: string
+  short: string // for the title bar
   kind: 'language' | 'subject'
   translit: Translit | null
   topics: Array<{ label: string; hint: string }>
@@ -50,13 +51,21 @@ async function failure(res: Response): Promise<TutorError> {
 
 class Tutor {
   state = $state<State | null>(null)
-  messages = $state<Message[] | null>(null)
+  messages = $state<Message[] | null>(null) // null while loading
+  messagesFor = $state<string | null>(null) // the course they belong to
+  // Each course's conversation as last loaded, so switching back is instant.
+  #cache = new Map<string, Message[]>()
   busy = $state(false) // a reply is streaming
   notice = $state<string | null>(null)
   playing = $state<string | null>(null)
   words = $state<Word[] | null>(null)
   // Latin-to-Cyrillic typing, per language, on this device. On unless turned off.
   typing = $state<Record<string, boolean>>(JSON.parse(localStorage.getItem('mundo.typing') ?? '{}'))
+
+  // Every chat request names its course, so a switch never waits on saving it.
+  get #c() {
+    return encodeURIComponent(this.state?.lang ?? '')
+  }
 
   get course() {
     return this.state?.courses.find((c) => c.code === this.state?.lang) ?? null
@@ -67,21 +76,31 @@ class Tutor {
     localStorage.setItem('mundo.typing', JSON.stringify(this.typing))
   }
 
-  // Each course has its own conversation; switching shows that one.
+  // Each course has its own conversation; switching shows that one at once:
+  // the copy from last time if there is one, while the server catches up.
   async setLang(code: string) {
-    if (code === this.state?.lang) return
-    await this.save({ lang: code })
-    this.messages = null
+    if (!this.state || code === this.state.lang) return
+    this.state.lang = code
+    if (!this.state.active.includes(code)) this.state.active = [...this.state.active, code]
+    this.show(code, this.#cache.get(code) ?? null)
     this.words = null
-    await this.loadMessages()
+    const saving = apiJson<State>('/api/settings', { method: 'PUT', body: { lang: code } }).then((st) => {
+      if (this.state?.lang === code) this.state = st
+    })
+    await Promise.all([saving, this.loadMessages(code)])
+  }
+
+  private show(code: string, messages: Message[] | null) {
+    this.messages = messages
+    this.messagesFor = messages ? code : null
   }
 
   // The courses in the menu. Taking out the open one opens another.
   async setActive(active: string[]) {
     const open = this.state?.lang
     await this.save({ active })
-    if (this.state?.lang !== open) {
-      this.messages = null
+    if (this.state && this.state.lang !== open) {
+      this.show(this.state.lang, this.#cache.get(this.state.lang) ?? null)
       this.words = null
       await this.loadMessages()
     }
@@ -94,16 +113,19 @@ class Tutor {
     return this.state
   }
 
-  async loadMessages() {
+  async loadMessages(code = this.state?.lang) {
+    if (!code) return
     try {
-      this.messages = (await apiJson<{ messages: Message[] }>('/api/chat')).messages
+      const m = (await apiJson<{ messages: Message[] }>(`/api/chat?c=${encodeURIComponent(code)}`)).messages
+      this.#cache.set(code, m)
+      if (this.state?.lang === code) this.show(code, m)
     } catch {}
   }
 
   // The word list. New words get their English on the server as it's asked for.
   async loadWords() {
     try {
-      this.words = (await apiJson<{ words: Word[] }>('/api/words')).words
+      this.words = (await apiJson<{ words: Word[] }>(`/api/words?c=${this.#c}`)).words
     } catch (e) {
       this.notice = `Couldn't load the words: ${e instanceof Error ? e.message : e}`
     }
@@ -118,7 +140,8 @@ class Tutor {
   }
 
   async startOver() {
-    await apiJson('/api/chat', { method: 'DELETE' })
+    await apiJson(`/api/chat?c=${this.#c}`, { method: 'DELETE' })
+    if (this.state) this.#cache.set(this.state.lang, [])
     this.messages = []
     this.words = null
   }
@@ -156,23 +179,35 @@ class Tutor {
   // connection drops, so a broken stream looks for the saved pair first.
   async send(text: string, onPiece: (t: string) => void): Promise<Message[]> {
     this.busy = true
+    const code = this.state?.lang ?? ''
     const before = this.messages?.at(-1)?.seq ?? -1
     try {
-      return await this.read(text, onPiece)
+      return this.append(code, await this.read(text, onPiece, code))
     } catch (e) {
       if (e instanceof TutorError && e.code !== 'cut') throw e
-      const saved = await this.recover(text, before)
-      if (saved) return saved
+      const saved = await this.recover(text, before, code)
+      if (saved) return this.append(code, saved)
       throw e instanceof TutorError ? e : new TutorError('The connection dropped. Try again.')
     } finally {
       this.busy = false
     }
   }
 
-  private async recover(text: string, before: number): Promise<Message[] | null> {
+  // The saved pair joins its course's conversation, whichever is open now.
+  private append(code: string, saved: Message[]): Message[] {
+    const have = this.#cache.get(code) ?? (this.messagesFor === code ? (this.messages ?? []) : null)
+    if (have) {
+      const next = [...have, ...saved.filter((m) => !have.some((x) => x.seq === m.seq))]
+      this.#cache.set(code, next)
+      if (this.messagesFor === code) this.messages = next
+    }
+    return saved
+  }
+
+  private async recover(text: string, before: number, code: string): Promise<Message[] | null> {
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 3000))
-      const all = await apiJson<{ messages: Message[] }>(`/api/chat?after=${before}`).catch(() => null)
+      const all = await apiJson<{ messages: Message[] }>(`/api/chat?c=${encodeURIComponent(code)}&after=${before}`).catch(() => null)
       if (!all) continue
       const k = all.messages.findIndex((m) => m.role === 'user' && m.content === text)
       if (k >= 0 && all.messages[k + 1]?.role === 'assistant') return all.messages.slice(k, k + 2)
@@ -180,8 +215,8 @@ class Tutor {
     return null
   }
 
-  private async read(text: string, onPiece: (t: string) => void): Promise<Message[]> {
-    const res = await api('/api/chat', { method: 'POST', body: { text } })
+  private async read(text: string, onPiece: (t: string) => void, code: string): Promise<Message[]> {
+    const res = await api(`/api/chat?c=${encodeURIComponent(code)}`, { method: 'POST', body: { text } })
     if (!res.ok || !res.body) throw await failure(res)
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
     let buf = ''

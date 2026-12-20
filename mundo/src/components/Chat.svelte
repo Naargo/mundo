@@ -21,8 +21,7 @@
 
   $effect(() => {
     if (account.user) {
-      tutor.load()
-      tutor.loadMessages().then(() => scrollDown(true))
+      tutor.load().then(() => tutor.loadMessages())
     }
   })
   $effect(() => {
@@ -31,14 +30,16 @@
 
   const st = $derived(tutor.state)
   const msgs = $derived(tutor.messages ?? [])
-  // A course opened from the menu starts at its latest message.
+  // A conversation opens at its latest message, on first load and on every
+  // switch.
   let shownFor = ''
   $effect(() => {
-    const code = tutor.state?.lang
-    if (tutor.messages && code && code !== shownFor) {
+    const code = tutor.messagesFor
+    if (code && code !== shownFor) {
       shownFor = code
       scrollDown(true)
     }
+    if (!code) shownFor = ''
   })
 
   // Latin letters become Cyrillic as they're typed (Settings > Courses).
@@ -77,11 +78,10 @@
     pending = { mine: text, reply: '' }
     scrollDown(true)
     try {
-      const saved = await tutor.send(text, (t) => {
+      await tutor.send(text, (t) => {
         if (pending) pending.reply += t
         scrollDown()
       })
-      tutor.messages = [...(tutor.messages ?? []), ...saved.filter((m) => !tutor.messages?.some((x) => x.seq === m.seq))]
       pending = null
       scrollDown()
     } catch (e) {
@@ -183,6 +183,10 @@
         {/if}
         <button class="primary" onclick={() => send("Hi! Let's start.")}>Let's start</button>
       </div>
+    {/if}
+
+    {#if st?.connected && tutor.messages === null}
+      <div class="loading" role="status" aria-label="Loading"><span class="dots"><i></i><i></i><i></i></span></div>
     {/if}
 
     {#each msgs as m, i (m.seq)}
@@ -373,6 +377,7 @@
   .msg :global(.passage) { max-width: 100%; }
   .error { color: var(--danger); font-size: 0.9rem; text-align: center; margin: 4px 0; }
   .link { color: var(--accent-text); text-decoration: underline; font: inherit; }
+  .loading { display: flex; justify-content: center; padding: 40px 0; }
   .dots { display: inline-flex; gap: 4px; padding: 6px 0; }
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-secondary); opacity: 0.4; animation: blink 1.2s infinite; }
   .dots i:nth-child(2) { animation-delay: 0.2s; }

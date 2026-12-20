@@ -55,7 +55,7 @@
   {:else if view === 'words'}
     <TopBar leading="back" title="Words" onleading={() => router.back('/')} />
   {:else}
-    <TopBar leading="menu" title={tutor.course?.name ?? 'Mundo'} onleading={() => (menuOpen = true)} trailing={account.user && tutor.course?.kind !== 'subject' ? wordsIcon : undefined} trailingLabel="Words" ontrailing={() => router.go('/words')} />
+    <TopBar leading="menu" title={tutor.course?.short ?? 'Mundo'} onleading={() => (menuOpen = true)} trailing={account.user && tutor.course?.kind !== 'subject' ? wordsIcon : undefined} trailingLabel="Words" ontrailing={() => router.go('/words')} />
   {/if}
   <div class="body">
     {#if view === 'settings'}
