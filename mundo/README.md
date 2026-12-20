@@ -97,6 +97,32 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   language (stress, weakened vowels and borrowed words like *entrepreneur*
   are hard), with parallels from Russian, Hebrew and Spanish offered as
   questions.
+- Widgets: everything the tutor can put in a message that the app draws as
+  more than text has one entry in `src/lib/widgets.ts`, read by both sides:
+  its marker, its instructions for the tutor, and how the judge reads the
+  learner's answer. The worker builds the prompt's WIDGETS section (and
+  the languages' BUTTONS FOR CHOICES) and the judge's and audit's notes
+  from it, and the app builds its parser from it. Each course lists the
+  widgets it uses (`widgets` in `worker/languages.ts`,
+  `worker/subjects.ts`); a subject's `writing` keeps only its own
+  conventions. The pattern for every widget: the tutor writes a marker,
+  the app draws it, whatever the learner does comes back as an ordinary
+  message, only the latest reply's widget is live, and the app never
+  grades. A new widget is an entry there, a component, and its name in the
+  courses that use it: this is how Mundo fits new kinds of content (a
+  number line for math, a keyboard for music). The app's own messages
+  (Done for today, a {{choose}} tap) match however they're punctuated
+  (`same`): the tutor's own Done for today button once sent it without
+  the full stop, and the session didn't end.
+- The app guide (`docs/app-guide.md`): what the learner sees and can do,
+  written for the tutor, which reads it with the `app_guide` tool when
+  they ask about the app (`worker/guide.ts`, kept free of Mundo so it can
+  move into the pwa kit; `worker/model.ts` runs tool calls mid-stream).
+  Before it, the tutor told Eli to use the "... menu" months after it
+  became +. A reply that used it is saved with a `<used tool="app_guide"/>`
+  line the app hides, so next turn the tutor knows it read the guide and
+  doesn't recheck. Keep the guide current: whenever you change what the
+  learner sees, change the guide in the same commit.
 - Sentences to tap (`src/lib/sentence.ts`, `src/components/Sentence.svelte`).
   Typing "old is an adjective" on a phone gets in the way of the thinking,
   so the tutor can write a tool on a line of its own and the app draws it
@@ -114,8 +140,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   in the box; the learner's bubble draws it again, and the tutor writes
   `{{show: ...}}` itself to show a correction. The app never grades: the
   tutor reads the answer like anything typed, and the judge and the audit
-  are told the notation (`TOOLS_NOTE` in `worker/subjects.ts`). Each
-  subject's `writing` says which tools it has. In tests the tutor used them
+  are told the notation (from the widget registry above). In tests the tutor used them
   unprompted (*rabbit* against *robot* to split) and handled a wrong pick
   well (one word off, one missing, a test to run, the sentence again).
   Brackets don't nest yet, and there's no mode for labelling every word.
@@ -303,6 +328,11 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   off them), music theory (the major scale from its step pattern, then
   keys and chords), botany by plant families, and logic and rhetoric. Facts
   that have to be remembered (capitals, anatomy) don't fit the method.
+- The tutor acting in the app, not only describing it: starting the next
+  session, changing a setting, adding a course, as tools like
+  `app_guide`, each confirmed by the learner.
+- The app guide and its tool in the pwa kit, for every app with an
+  embedded agent.
 - More sentence tools: a tag mode (a label for every word, from a palette
   the tutor offers), brackets inside brackets for clauses, and sentence
   diagrams drawn from the brackets.

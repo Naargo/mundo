@@ -76,7 +76,7 @@ export async function complete(key: string, model: string, system: string, user:
 }
 
 type Chunk = {
-  choices?: Array<{ delta?: { content?: string } }>
+  choices?: Array<{ delta?: { content?: string; tool_calls?: ToolDelta[] }; finish_reason?: string | null }>
   usage?: { cost?: number; prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } }
   error?: { message?: string }
 }
@@ -88,11 +88,64 @@ export interface Usage {
   cached: number
 }
 
+// A tool the model can call mid-reply: its definition, in OpenAI's shape,
+// and what runs when it's called. The result goes back as text and the
+// reply carries on in the same stream (worker/guide.ts has the app guide).
+export interface Tool {
+  definition: { type: 'function'; function: { name: string; description: string; parameters: Record<string, unknown> } }
+  run: (args: Record<string, unknown>) => Promise<string> | string
+}
+type ToolDelta = { index?: number; id?: string; function?: { name?: string; arguments?: string } }
+
 // A streamed reply: each piece goes to onPiece; resolves with the whole text
-// and what it cost.
-export async function stream(key: string, request: Record<string, unknown>, onPiece: (t: string) => void): Promise<{ text: string; usage: Usage }> {
+// and what it cost. With tools, a call is run and the reply continues, a
+// few rounds at most.
+export async function stream(key: string, request: Record<string, unknown>, onPiece: (t: string) => void, tools: Tool[] = []): Promise<{ text: string; usage: Usage; used: string[] }> {
+  const usage: Usage = { cost: 0, in: 0, out: 0, cached: 0 }
+  const used: string[] = []
+  let text = ''
+  let messages = request.messages as unknown[]
+  for (let round = 0; round < 3; round++) {
+    const body = { ...request, messages, ...(tools.length && round < 2 ? { tools: tools.map((t) => t.definition) } : {}) }
+    const r = await streamOnce(key, body, (t) => {
+      text += t
+      onPiece(t)
+    })
+    usage.cost += r.usage.cost
+    usage.in += r.usage.in
+    usage.out += r.usage.out
+    usage.cached += r.usage.cached
+    if (!r.calls.length) break
+    used.push(...r.calls.map((c) => c.name))
+    const results = await Promise.all(
+      r.calls.map(async (c) => {
+        const tool = tools.find((t) => t.definition.function.name === c.name)
+        let args: Record<string, unknown> = {}
+        try {
+          args = c.arguments ? JSON.parse(c.arguments) : {}
+        } catch {}
+        const content = tool ? await Promise.resolve(tool.run(args)).catch((e) => `The tool failed: ${String(e)}`) : `No tool called ${c.name}.`
+        return { role: 'tool', tool_call_id: c.id, content }
+      })
+    )
+    messages = [
+      ...messages,
+      { role: 'assistant', content: r.text || null, tool_calls: r.calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments || '{}' } })) },
+      ...results,
+    ]
+    // The text before the call and after it read as one message.
+    if (r.text && !/\s$/.test(r.text)) {
+      text += '\n\n'
+      onPiece('\n\n')
+    }
+  }
+  return { text: text.trim(), usage, used: [...new Set(used)] }
+}
+
+async function streamOnce(key: string, request: Record<string, unknown>, onPiece: (t: string) => void): Promise<{ text: string; usage: Usage; calls: Array<{ id: string; name: string; arguments: string }> }> {
   const res = await call(key, { ...request, stream: true })
   const usage: Usage = { cost: 0, in: 0, out: 0, cached: 0 }
+  const calls: Array<{ id: string; name: string; arguments: string }> = []
   let text = ''
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buf = ''
@@ -119,6 +172,13 @@ export async function stream(key: string, request: Record<string, unknown>, onPi
         text += piece
         onPiece(piece)
       }
+      for (const d of j.choices?.[0]?.delta?.tool_calls ?? []) {
+        const k = d.index ?? 0
+        calls[k] ??= { id: '', name: '', arguments: '' }
+        if (d.id) calls[k].id = d.id
+        if (d.function?.name) calls[k].name += d.function.name
+        if (d.function?.arguments) calls[k].arguments += d.function.arguments
+      }
       if (j.usage?.cost) usage.cost += j.usage.cost
       if (j.usage?.prompt_tokens) {
         usage.in += j.usage.prompt_tokens
@@ -127,5 +187,5 @@ export async function stream(key: string, request: Record<string, unknown>, onPi
       }
     }
   }
-  return { text: text.trim(), usage }
+  return { text, usage, calls: calls.filter((c) => c && c.name) }
 }

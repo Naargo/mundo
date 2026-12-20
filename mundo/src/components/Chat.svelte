@@ -8,6 +8,7 @@
   import { mine, parts } from '../lib/markdown'
   import Passage from './Passage.svelte'
   import Sentence from './Sentence.svelte'
+  import { same } from '../lib/widgets'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
   import { translit } from '../lib/translit'
 
@@ -108,7 +109,8 @@
 
   // Sessions: Done for today asks the tutor for a short recap and draws the
   // session's end; coming back, a button starts the next one. The tutor knows
-  // both messages (DONE and NEXT in worker/prompt.ts).
+  // both messages (DONE and NEXT in worker/prompt.ts), and may offer Done for
+  // today as a {{choose}} button too, so they match however punctuated.
   const DONE = 'Done for today.'
   const NEXT = "Let's start the next session."
   let now = $state(Date.now())
@@ -116,7 +118,7 @@
     const t = setInterval(() => (now = Date.now()), 60_000)
     return () => clearInterval(t)
   })
-  const ended = (i: number) => msgs[i]?.role === 'assistant' && msgs[i - 1]?.role === 'user' && msgs[i - 1].content === DONE
+  const ended = (i: number) => msgs[i]?.role === 'assistant' && msgs[i - 1]?.role === 'user' && same(msgs[i - 1].content, DONE)
   const resting = $derived.by(() => {
     const last = msgs.at(-1)
     if (!last || last.role !== 'assistant' || pending || tutor.busy) return false
@@ -153,7 +155,7 @@
   const live = (i: number) => i === msgs.length - 1 && !pending && !tutor.busy
   // A pause of half an hour starts a new session (GAP_MS in worker/timeline.ts).
   const SESSION_GAP = 30 * 60 * 1000
-  const newSession = (i: number) => i === 0 || msgs[i].created_at - msgs[i - 1].created_at > SESSION_GAP || (msgs[i].role === 'user' && msgs[i].content === NEXT && ended(i - 1))
+  const newSession = (i: number) => i === 0 || msgs[i].created_at - msgs[i - 1].created_at > SESSION_GAP || (msgs[i].role === 'user' && same(msgs[i].content, NEXT) && ended(i - 1))
   const sessionLabel = (ms: number) => {
     const d = new Date(ms)
     return `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`

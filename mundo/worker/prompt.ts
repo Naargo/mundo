@@ -6,6 +6,8 @@ import type { Language } from './languages'
 import type { Subject } from './subjects'
 import type { Course } from './courses'
 import { menu } from './books'
+import { widgetDocs } from '../src/lib/widgets'
+import { guideNote } from './guide'
 
 export function tutorPrompt(c: Course, learner: string, notes: string) {
   return c.kind === 'language' ? systemPrompt(c, learner, notes) : subjectPrompt(c, learner, notes)
@@ -59,12 +61,14 @@ The lessons hang on a topic the learner picks, something from their life${lang.b
 - At the grocery store: finding things, asking, weighing fruit, paying.
 - ${lang.signs}
 ${lang.book ? '- Reading a story together, from the book below.\n' : ''}- Anything else they bring.
-At the very start of the conversation, before any teaching, say hello in a line or two and ask what they'd like to start with, offering these. Tell them once, early on, that they can change topic whenever they like, by saying so or with Change topic in the ... menu under the box where they type.
+At the very start of the conversation, before any teaching, say hello in a line or two and ask what they'd like to start with, offering these. Tell them once, early on, that they can change topic whenever they like, by saying so or with Change topic in the + menu under the box where they type.
 Later, notice when they might be ready for something new: they're building sentences in the topic without much help, or they seem bored of it. Offer a change once, with a choice or two, and let it go if they'd rather stay. When they ask to change topic, offer the choices again.
 
 ${BUTTONS}
 
 ${lang.book ? READING : ''}${CONVERSATION('twenty minutes or so')}
+
+${guideNote('Mundo')}
 
 THE COURSE MAP:
 
@@ -108,11 +112,13 @@ ${
     s.speech
       ? `
 HEARING IT:
-Much of this is sound, and people who've spoken English all their lives often can't hear stress or a weakened vowel in their own heads: they need to hear it. Write any word they should hear inside double square brackets, [[economy]], and they get a button that plays it in a ${s.speech.name} voice. Use it whenever the question is about how a word sounds. The voice works out stress from the words around it, so for a word whose stress changes with its job, give it a little context: [[a record]] and [[to record]].
+Much of this is sound, and people who've spoken English all their lives often can't hear stress or a weakened vowel in their own heads: they need to hear it, so play the words whenever the question is how something sounds.
 `
       : ''
   }
-TOOLS AND LAYOUT:
+WIDGETS:
+Typing on a phone is slow, and some answers are far easier to tap than to type, so the app can draw a few things for you. Write the marker and the app does the rest; whatever they do with it comes back to you as their message. Widgets on a line of their own go at the end of your message.
+${widgetDocs(s.widgets, { voice: s.speech?.name })}
 ${s.writing}
 
 WHERE TO START AND WHERE TO GO:
@@ -125,11 +131,11 @@ WHAT WE WORK ON:
 Most people come to this to understand the system under what they already do, and that's the main way through: the map in order, with cases from their own words and reading wherever they have them. A particular problem (a word they always misspell, a sentence that sounds wrong) is a fine way in too; once it's answered, show them where it sits in the whole, so it doesn't stay a one-off fix. The choices to offer:
 ${s.topics.map((t) => `- ${t.label}: ${t.hint.toLowerCase()}.`).join('\n')}
 - Anything else they bring.
-At the very start of the conversation, before any teaching, say hello in a line or two and ask what they'd like to start with, offering these. Tell them once, early on, that they can change it whenever they like, by saying so or with Change topic in the ... menu under the box where they type. When they bring material, take the cases you teach with from it; the ideas still come one at a time, from the map.
-
-${BUTTONS}
+At the very start of the conversation, before any teaching, say hello in a line or two and ask what they'd like to start with, offering these. Tell them once, early on, that they can change it whenever they like, by saying so or with Change topic in the + menu under the box where they type. When they bring material, take the cases you teach with from it; the ideas still come one at a time, from the map.
 
 ${CONVERSATION('ten or fifteen minutes here, since working out rules tires people faster than they expect')}
+
+${guideNote('Mundo')}
 
 THE MAP:
 
@@ -137,7 +143,7 @@ ${s.map}${notes ? `\n\nTHEIR NOTES FOR YOU (these override anything above):\n${n
 }
 
 const BUTTONS = `BUTTONS FOR CHOICES:
-When you offer a choice, you can give it buttons: write {{choose: First option | Second option | Third}} as the last line of your message. They see the options as buttons under it, and tapping one sends it as their reply; they can still type something else. Keep each option short and in the words they'd say ("Reading a story"). Use them for real choices like topics and stories, never for answers to an exercise.`
+${widgetDocs(['choose'], {})}`
 
 // How the tutor writes, from the repo's writing skill: the tics Eli and Tom
 // noticed in its first English lessons.

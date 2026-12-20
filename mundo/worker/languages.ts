@@ -54,6 +54,7 @@ export interface Language {
   translit?: Translit
   typing?: string // what the tutor tells them about typing it, early on
   topics: Topic[] // for Change topic (worker/prompt.ts lists the same ones)
+  widgets: string[] // what the tutor can draw besides [[...]] (src/lib/widgets.ts)
   intro: Intro
 }
 
@@ -118,6 +119,7 @@ export const LANGUAGES: Record<string, Language> = {
       other: '"iogurt" is lemma "iogurte", built, fix "iogurte". A Spanish or Brazilian form they wrote as Portuguese ("una", "você" in direct address) is wrong, with Portugal\'s form as the fix.',
     },
     fallback: 'A little Portuguese today?',
+    widgets: ['choose'],
     topics: [
       { label: 'At the café', hint: 'Ordering, paying, a word with the staff' },
       { label: 'At the grocery store', hint: 'Finding things, asking, paying' },
@@ -165,6 +167,7 @@ export const LANGUAGES: Record<string, Language> = {
       other: '"kafeto" is lemma "кафе", built, fix "кафето" (Latin letters are fine; the lemma is always in Cyrillic). A Bulgarian, Serbian or Russian form they wrote as Macedonian ("съм", "я") is wrong, with the Macedonian form as the fix.',
     },
     fallback: 'A little Macedonian today?',
+    widgets: ['choose'],
     topics: [
       { label: 'At the café', hint: 'Ordering, paying, a word with the staff' },
       { label: 'At the grocery store', hint: 'Finding things, asking, paying' },

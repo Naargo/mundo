@@ -4,6 +4,7 @@
 // only these come back as markup, and only http(s) links. Adapted from Slow
 // Reader's lib/markdown.ts.
 import { type Task, type Tool, task } from './sentence'
+import { BLOCKS } from './widgets'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -117,7 +118,8 @@ export type Part =
   | { kind: 'choices'; options: string[] }
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
-const MARKER = /^\{\{\s*(choose|pick|bracket|split|stress|show):\s*([^}]*)\}\}\s*$/gm
+// The block widgets, from the registry (lib/widgets.ts).
+const MARKER = new RegExp(`^\\{\\{\\s*(${BLOCKS.join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
 
 const attrs = (s: string) => Object.fromEntries([...s.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
 
@@ -143,6 +145,8 @@ function sentences(line: string): string[] {
 export function parts(src: string, streaming = false): Part[] {
   // While a reply streams, a marker can be half-written: hide it until it's whole.
   if (streaming) src = src.replace(/\{\{[^}]*\}?$/, '')
+  // A note that the tutor read a tool (worker/index.ts), for its own history.
+  src = src.replace(/^<used [^>]*\/>\n?/gm, '')
   const out: Part[] = []
   const text = (t: string) => {
     let last = 0

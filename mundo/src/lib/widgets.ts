@@ -1,0 +1,110 @@
+// The widgets: everything the tutor can put in a message that the app draws
+// as more than text. One entry each, read by both sides: the worker builds
+// the tutor's instructions and the judge's notes from it (worker/prompt.ts,
+// worker/graph.ts, worker/audit.ts), and the app builds its parser from it
+// (lib/markdown.ts). Each course lists the widgets it uses
+// (worker/languages.ts, worker/subjects.ts).
+//
+// The pattern, for every widget: the tutor writes a marker in its message;
+// the app draws it; whatever the learner does with it comes back as an
+// ordinary message the tutor and the judge can read; only the latest
+// reply's widget is live; the app never grades.
+//
+// A new widget: an entry here, a component that draws it (see Chat.svelte's
+// reply snippet), and its name in the courses that use it.
+
+export interface Widget {
+  name: string
+  // inline: inside a sentence. block: a line of its own.
+  place: 'inline' | 'block'
+  // For the tutor: what it's for and how to write it. `voice` is the
+  // course's voice, for the widgets that play sound.
+  tutor: (c: { voice?: string }) => string
+  // For the judge and the audit: how the learner's answer reads, when the
+  // widget sends one.
+  reads?: string
+}
+
+export const WIDGETS: Record<string, Widget> = {
+  say: {
+    name: 'say',
+    place: 'inline',
+    tutor: ({ voice }) =>
+      `[[economy]]: a button that plays the word or phrase in a ${voice ?? 'native'} voice. Use it whenever the question is how something sounds. Put a whole phrase in one pair of brackets, since a short word alone comes out clipped, and give a word a little context when its stress changes with its job ([[a record]], [[to record]]).`,
+  },
+  mark: {
+    name: 'mark',
+    place: 'inline',
+    tutor: () =>
+      `{{mark: ec[o]nomy}}: the word with the letters in square brackets highlighted, in the middle of a sentence ("listen to the {{mark: ec[o]nomy}} in..."). Use it whenever you talk about particular letters, so they never have to count to find "the second o". {{mark: [e]c[o]nomy}} highlights both.`,
+  },
+  choose: {
+    name: 'choose',
+    place: 'block',
+    tutor: () =>
+      `{{choose: First option | Second option}}, as the last line of a message: buttons under it, and a tap sends the option as their reply; they can still type something else. Keep each option short and in the words they'd say ("Reading a story"). Use them for real choices, like what to work on next, never for the answers to a question you're asking.`,
+  },
+  pick: {
+    name: 'pick',
+    place: 'block',
+    tutor: () =>
+      `{{pick: adjectives | The old dog barked at the mailman.}}: they tap the words you name in the sentence. One kind of word at a time.`,
+    reads: '*old* is a word they picked',
+  },
+  bracket: {
+    name: 'bracket',
+    place: 'block',
+    tutor: () =>
+      `{{bracket: subject, predicate | My little sister broke the window.}}: they tap the first and last word of each group, then pick its label from the ones you list. With one label, every group gets it. Groups don't nest, so for a group inside a group, ask one level at a time.`,
+    reads: '[my little sister](subject) is a group they bracketed and labelled',
+  },
+  split: {
+    name: 'split',
+    place: 'block',
+    tutor: () =>
+      `{{split: syllables | rabbit robot}}: they tap between letters to split each word. {{split: parts | unhelpful}} for word parts. With stress in the list ({{split: syllables, stress | economic}}) it takes two steps: they split, then tap the stressed syllable.`,
+    reads: 'rab|bit is a word they split, and ^ marks the syllable they said is stressed (^rab|bit)',
+  },
+  stress: {
+    name: 'stress',
+    place: 'block',
+    tutor: () => `{{stress: rab|bit e|con|o|my}}: the words come already split, and they tap the stressed syllable.`,
+    reads: '^ marks the syllable they said is stressed (e|^con|o|my)',
+  },
+  show: {
+    name: 'show',
+    place: 'block',
+    tutor: () =>
+      `{{show: ...}}: draws an answer the way the tapping widgets do (*old*, [my little sister](subject), rab|bit, ^rab|bit). Their answers from those widgets come back as a show line; write one yourself to show an answer or a correction, after they've tried, never before.`,
+  },
+}
+
+// The block widgets the app draws, for its parser. Book passages ({{read}},
+// {{next}}) are a separate feature: the worker swaps them for the text as
+// the reply streams (worker/books.ts).
+export const BLOCKS = Object.values(WIDGETS)
+  .filter((w) => w.place === 'block')
+  .map((w) => w.name)
+
+// The tutor's instructions for a course's widgets, one line each.
+export function widgetDocs(names: string[], c: { voice?: string }): string {
+  return names
+    .map((n) => WIDGETS[n])
+    .filter(Boolean)
+    .map((w) => `- ${w.tutor(c)}`)
+    .join('\n')
+}
+
+// For the judge and the audit: how answers from a course's widgets read.
+export function widgetReads(names: string[]): string {
+  const reads = names.map((n) => WIDGETS[n]?.reads).filter(Boolean)
+  return reads.length ? `Answers they gave by tapping come back as a {{show: ...}} line: ${reads.join('; ')}. The tutor's widget just before says what they were asked to do.` : ''
+}
+
+// The app's own messages (session buttons, a {{choose}} tap) match however
+// they're punctuated: the tutor's "Done for today" button is the same as
+// the + menu's "Done for today."
+export const same = (a: string, b: string) => {
+  const norm = (s: string) => s.trim().toLowerCase().replace(/[.!?]+$/, '')
+  return norm(a) === norm(b)
+}

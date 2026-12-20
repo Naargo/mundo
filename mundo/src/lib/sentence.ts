@@ -37,8 +37,6 @@ export function words(text: string): Word[] {
     })
 }
 
-export const TOOL = /^\{\{\s*(pick|bracket|split|stress|show):\s*([^}]*)\}\}\s*$/gm
-
 export function task(tool: Tool, body: string): Task {
   // A stress task's | are the word's own splits, not a label separator.
   if (tool === 'stress') return { tool, labels: [], text: body.trim() }

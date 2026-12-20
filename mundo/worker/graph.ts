@@ -17,7 +17,8 @@
 // or explained, on purpose.
 import { type Cell, type Node, formIndex } from './forms'
 import type { Language } from './languages'
-import { type Subject, TOOLS_NOTE } from './subjects'
+import type { Subject } from './subjects'
+import { widgetReads } from '../src/lib/widgets'
 import { type Course, courseOf, isLanguage } from './courses'
 import { WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
@@ -327,7 +328,7 @@ For each reply, list the concepts from the list below that it shows them using, 
 - "echo": they got there only because the tutor gave it away: said back what the tutor had just told them, answered a question that contained the answer, or got it right after hints that left one choice. For example: ${s.judge.echo}.
 - "wrong": they tried and got it wrong: misnamed it, misapplied it, or predicted wrong. For example: ${s.judge.wrong}. Put the right answer in "fix", in a few words. A wrong guess the tutor asked for (predict before you're told) is still "wrong" here: that's how they learn, and the tracker needs to know.
 For each, "form" is a short quote of what they wrote that shows it, under 60 characters.
-${TOOLS_NOTE} Picking or bracketing every right word counts as built; a missed word or an extra one is wrong.
+${widgetReads(s.widgets)} Picking or bracketing every right word counts as built; a missed word or an extra one is wrong.
 ${s.judge.incidental} A reply like "ok", "yes" or "I don't know" shows nothing, and so does a vague feeling ("it sounds kind of the same"). The concept has to be the one the reply is about. Noticing something before the tutor has named it counts, if they noticed it themselves; a concept the tutor only mentioned or is leading toward doesn't count until they do something with it. List only the concept the reply shows most directly: finding the subject of a sentence is finding the subject, not every concept the sentence happens to contain.
 
 Also list "claims": things they say they already know ("we did nouns at school", "I know what a syllable is"), as concept ids with their words in "note". Only what they say about themselves, not what they show.

@@ -13,6 +13,8 @@ import { pushRoutes, sendDue } from './reminders'
 import { alertIfNear, judge, map, mapBlock } from './graph'
 import { AUDIT_CRON, auditAll } from './audit'
 import { type SpeechEnv, say } from './speech'
+import { guideTool } from './guide'
+import appGuide from '../docs/app-guide.md'
 
 export interface Env extends SpeechEnv {
   ASSETS: Fetcher
@@ -26,6 +28,9 @@ export interface Env extends SpeechEnv {
   ALERT_TO?: string
   ALERT_FROM?: string
 }
+
+// The app guide the tutor reads when asked about the app (worker/guide.ts).
+const GUIDE = guideTool(appGuide, 'Mundo')
 
 const AUDIENCE = ['https://mundo.finereli.com', 'http://localhost:5173', 'http://localhost:8787']
 
@@ -215,7 +220,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     await env.DB.batch([insert(env.DB, sub, lang.code, 'user', text, now, tz), env.DB.prepare('UPDATE users SET tz = ? WHERE sub = ?').bind(tz, sub)])
     const mine = await env.DB.prepare("SELECT MAX(seq) AS s FROM messages WHERE user_sub = ? AND lang = ? AND role = 'user'").bind(sub, lang.code).first<number>('s')
     const turns = await build(env.DB, sub, lang.code, system, model.id, reminder(lang, reader.state(), mapNotes))
-    const request = { model: model.id, max_tokens: 8000, messages: turns }
+    const request = { model: model.id, max_tokens: 8000, messages: turns, tools: [GUIDE.definition] }
     if (path === '/prompt') {
       await env.DB.prepare('DELETE FROM messages WHERE user_sub = ? AND lang = ? AND seq = ?').bind(sub, lang.code, mine).run()
       return json(request)
@@ -293,9 +298,13 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
           send({ t })
         }
       )
-      const r = await stream(u.openrouter_key!, request, out.push)
+      const { tools: _, ...ask } = request
+      const r = await stream(u.openrouter_key!, ask, out.push, [GUIDE])
       out.end()
       text = text.replace(/\n{3,}/g, '\n\n').trim()
+      // The history keeps only what the tutor said, so a note records that it
+      // read the guide; otherwise it rechecks next turn. The app hides it.
+      if (text && r.used.length) text = `<used tool="${r.used.join(' ')}"/>\n${text}`
       if (!text) throw new ModelError('The tutor sent back nothing. Try again.', 'model')
       const now = Date.now()
       await env.DB.batch([
