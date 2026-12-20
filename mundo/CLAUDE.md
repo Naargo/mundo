@@ -208,6 +208,11 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   each word and sound against the sentence they meant; and an unscripted
   one, a conversation with a model that hears audio itself, not a
   transcript, and can say which sound was off.
+- A smarter judge. Haiku's verdicts on single words vary from run to run
+  (one run passed *dá* for *da*, another caught it). The judge's calls are
+  few tokens, so Sonnet may be worth it, or a model built for
+  classification and decisions from OpenRouter's list. Try them on the
+  learners' real messages against the Monday audit's corrections.
 - Memory past compression. Nothing is compressed yet (Eli's conversation is
   about 27,000 of the 100,000 characters kept whole), but once it is, a
   learner's goals and the details of old tangents should still be there
