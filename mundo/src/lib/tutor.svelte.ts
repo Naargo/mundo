@@ -17,10 +17,19 @@ export interface Message {
   content: string
   created_at: number
 }
+export interface Course {
+  code: string
+  name: string
+  kind: 'language' | 'subject'
+  translit: Translit | null
+  topics: Array<{ label: string; hint: string }>
+  intro: { title: string; body: string; small: string }
+}
 interface State {
   connected: boolean
-  lang: string
-  langs: Array<{ code: string; name: string; translit: Translit | null }>
+  lang: string // the open course
+  active: string[] // the courses in the menu
+  courses: Course[]
   notes: string
   remindAt: string | null
   totalCost: number
@@ -49,8 +58,8 @@ class Tutor {
   // Latin-to-Cyrillic typing, per language, on this device. On unless turned off.
   typing = $state<Record<string, boolean>>(JSON.parse(localStorage.getItem('mundo.typing') ?? '{}'))
 
-  get language() {
-    return this.state?.langs.find((l) => l.code === this.state?.lang) ?? null
+  get course() {
+    return this.state?.courses.find((c) => c.code === this.state?.lang) ?? null
   }
 
   setTyping(code: string, on: boolean) {
@@ -58,13 +67,24 @@ class Tutor {
     localStorage.setItem('mundo.typing', JSON.stringify(this.typing))
   }
 
-  // Each language has its own conversation; switching shows that one.
+  // Each course has its own conversation; switching shows that one.
   async setLang(code: string) {
     if (code === this.state?.lang) return
     await this.save({ lang: code })
     this.messages = null
     this.words = null
     await this.loadMessages()
+  }
+
+  // The courses in the menu. Taking out the open one opens another.
+  async setActive(active: string[]) {
+    const open = this.state?.lang
+    await this.save({ active })
+    if (this.state?.lang !== open) {
+      this.messages = null
+      this.words = null
+      await this.loadMessages()
+    }
   }
 
   async load() {
@@ -89,7 +109,7 @@ class Tutor {
     }
   }
 
-  async save(s: { notes?: string; key?: string; lang?: string; remindAt?: string | null }) {
+  async save(s: { notes?: string; key?: string; lang?: string; active?: string[]; remindAt?: string | null }) {
     this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
   }
 

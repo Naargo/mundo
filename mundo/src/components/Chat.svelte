@@ -30,9 +30,18 @@
 
   const st = $derived(tutor.state)
   const msgs = $derived(tutor.messages ?? [])
+  // A course opened from the menu starts at its latest message.
+  let shownFor = ''
+  $effect(() => {
+    const code = tutor.state?.lang
+    if (tutor.messages && code && code !== shownFor) {
+      shownFor = code
+      scrollDown(true)
+    }
+  })
 
-  // Latin letters become Cyrillic as they're typed (Settings > Language).
-  const lang = $derived(tutor.language)
+  // Latin letters become Cyrillic as they're typed (Settings > Courses).
+  const lang = $derived(tutor.course)
   const typing = $derived(lang?.translit && tutor.typing[lang.code] !== false ? translit(lang.translit) : null)
   let box = $state<HTMLElement>()
   $effect(() => {
@@ -102,13 +111,9 @@
   }
   let menu = $state(false)
   let asking = $state<keyof typeof ASKS | null>(null)
-  // The topics to pick from; the tutor gets the label (worker/prompt.ts lists the same ones).
-  const TOPICS = [
-    { label: 'At the café', hint: 'Ordering, paying, a word with the staff' },
-    { label: 'At the grocery store', hint: 'Finding things, asking, paying' },
-    { label: 'Reading signs', hint: 'On the road and around town' },
-    { label: 'Reading a story', hint: 'Contos para a Infância, together' },
-  ]
+  // The topics to pick from, the course's own; the tutor gets the label
+  // (worker/prompt.ts lists the same ones).
+  const TOPICS = $derived(lang?.topics ?? [])
   let topic = $state<string | null>(null)
   let other = $state('')
   const chosen = $derived(topic === 'other' ? other.trim() : topic)
@@ -149,8 +154,8 @@
   <div class="list" bind:this={list} onclick={onClick} role="presentation">
     {#if !account.user}
       <div class="intro">
-        <h2>Learn a language by talking it through.</h2>
-        <p>Your tutor gives you one small piece at a time and asks you to build things you've never said. You'll guess, get some wrong, and work it out. Tap any green word to hear it.</p>
+        <h2>Learn by working it out.</h2>
+        <p>Your tutor gives you one small piece at a time and asks you to work out what you haven't been told: a sentence in a new language, or the rule behind the English you already speak. You'll guess, get some wrong, and get there.</p>
         <button class="primary" onclick={() => login.signIn()}>Sign in with Google</button>
       </div>
     {:else if st && !st.connected}
@@ -162,14 +167,10 @@
       </div>
     {:else if tutor.messages && !msgs.length && !pending}
       <div class="intro">
-        {#if st?.lang === 'mk'}
-          <h2>Здраво!</h2>
-          <p>We'll start from the very beginning, with the letters and how Macedonian sounds, and build from there. If you already know some, just say so.</p>
-          <p class="small">Your tutor will ask what you'd like to talk about: the café, the grocery store, or the signs and shop fronts, which are the best practice there is for the letters.</p>
-        {:else}
-          <h2>Olá!</h2>
-          <p>We'll start from the very beginning, with how Portuguese sounds, and build from there. If you already know some, just say so.</p>
-          <p class="small">Your tutor will ask what you'd like to talk about: the café, the grocery store, the signs you pass, or a story to read together.</p>
+        {#if lang}
+          <h2>{lang.intro.title}</h2>
+          <p>{lang.intro.body}</p>
+          <p class="small">{lang.intro.small}</p>
         {/if}
         <button class="primary" onclick={() => send("Hi! Let's start.")}>Let's start</button>
       </div>
@@ -320,6 +321,7 @@
   .msg :global(p:last-child) { margin-bottom: 0; }
   .msg :global(ul), .msg :global(ol) { margin: 0 0 0.6em; padding-inline-start: 1.3em; }
   .msg :global(blockquote) { margin: 0 0 0.6em; padding-inline-start: 10px; border-inline-start: 3px solid var(--border); color: var(--text-secondary); }
+  .msg :global(pre) { margin: 0 0 0.6em; padding: 8px 10px; border-radius: 8px; background: var(--bg-hover); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.4; overflow-x: auto; white-space: pre; }
   .msg :global(.h) { font-weight: 600; }
   .assistant { align-self: flex-start; color: var(--text-primary); }
   .user {

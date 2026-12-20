@@ -4,8 +4,9 @@
 // OpenRouter key; the voices are in worker/speech.ts.
 import { verifyLogin, type LoginClaims } from './verify-login'
 import { DEFAULT_MODEL, MODELS, ModelError, WORKHORSE, complete, stream } from './model'
-import { DEFAULT_LANG, LANGUAGES } from './languages'
-import { reminder, systemPrompt } from './prompt'
+import { LANGUAGES } from './languages'
+import { COURSES, courseOf, isLanguage } from './courses'
+import { reminder, tutorPrompt } from './prompt'
 import { build, compress, forget, insert, messages, validZone } from './timeline'
 import { BOOK, Reader, markerStream, story, type Mark } from './books'
 import { collect, words } from './words'
@@ -48,12 +49,23 @@ interface UserRow {
   notes: string | null
   total_cost: number
   remind_at: string | null
+  active: string | null
 }
 async function userRow(env: Env, sub: string): Promise<UserRow> {
   await env.DB.prepare('INSERT OR IGNORE INTO users (sub, created_at) VALUES (?, ?)').bind(sub, Date.now()).run()
   return (await env.DB.prepare('SELECT * FROM users WHERE sub = ?').bind(sub).first<UserRow>())!
 }
-const langOf = (u: UserRow) => LANGUAGES[u.lang] ?? LANGUAGES[DEFAULT_LANG]
+const langOf = (u: UserRow) => courseOf(u.lang)
+// The courses in their menu: the ones they chose, and always the open one.
+function activeOf(u: UserRow): string[] {
+  let list: unknown
+  try {
+    list = JSON.parse(u.active ?? '[]')
+  } catch {}
+  const codes = (Array.isArray(list) ? list : []).filter((c): c is string => typeof c === 'string' && !!COURSES[c])
+  const open = langOf(u).code
+  return codes.includes(open) ? codes : [...codes, open]
+}
 const firstName = (user: LoginClaims) => (user.name || '').split(' ')[0] || 'the learner'
 
 // The settings as the client sees them. The key never leaves.
@@ -62,7 +74,15 @@ async function state(env: Env, sub: string) {
   return {
     connected: !!u.openrouter_key,
     lang: langOf(u).code,
-    langs: Object.values(LANGUAGES).map((l) => ({ code: l.code, name: l.name, translit: l.translit ?? null })),
+    active: activeOf(u),
+    courses: Object.values(COURSES).map((c) => ({
+      code: c.code,
+      name: c.name,
+      kind: c.kind,
+      translit: isLanguage(c) ? (c.translit ?? null) : null,
+      topics: c.topics,
+      intro: c.intro,
+    })),
     notes: u.notes ?? '',
     remindAt: u.remind_at,
     totalCost: u.total_cost,
@@ -102,11 +122,18 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
 
   if (path === '/state' && method === 'GET') return json(await state(env, sub))
   if (path === '/settings' && method === 'PUT') {
-    const b = await body<{ notes?: string; lang?: string; key?: string; remindAt?: string | null }>()
-    await userRow(env, sub)
+    const b = await body<{ notes?: string; lang?: string; active?: string[]; key?: string; remindAt?: string | null }>()
+    const u = await userRow(env, sub)
     if (b.remindAt === null || (typeof b.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.remindAt)))
       await env.DB.prepare('UPDATE users SET remind_at = ?, tz = ? WHERE sub = ?').bind(b.remindAt, tz, sub).run()
-    if (b.lang && LANGUAGES[b.lang]) await env.DB.prepare('UPDATE users SET lang = ? WHERE sub = ?').bind(b.lang, sub).run()
+    // Opening a course puts it in the menu; taking the open one out of the
+    // menu opens the first one left.
+    let active = Array.isArray(b.active) ? [...new Set(b.active.filter((c) => typeof c === 'string' && COURSES[c]))] : activeOf(u)
+    let open = b.lang && COURSES[b.lang] ? b.lang : u.lang
+    if (b.lang && COURSES[b.lang] && !active.includes(b.lang)) active.push(b.lang)
+    if (!active.includes(open)) open = active[0] ?? open
+    if (!active.length) active = [open]
+    if (b.lang || b.active) await env.DB.prepare('UPDATE users SET lang = ?, active = ? WHERE sub = ?').bind(open, JSON.stringify(active), sub).run()
     if (typeof b.notes === 'string') await env.DB.prepare('UPDATE users SET notes = ? WHERE sub = ?').bind(b.notes.trim().slice(0, 4000) || null, sub).run()
     if (typeof b.key === 'string') {
       const key = b.key.trim()
@@ -143,7 +170,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   if (path === '/say' && method === 'GET') {
     const t = (url.searchParams.get('t') ?? '').trim()
     if (!t || t.length > 300) return error('Say what?', 400)
-    const sayLang = LANGUAGES[url.searchParams.get('lang') ?? ''] ?? langOf(await userRow(env, sub))
+    const open = langOf(await userRow(env, sub))
+    const sayLang = LANGUAGES[url.searchParams.get('lang') ?? ''] ?? (isLanguage(open) ? open : null)
+    if (!sayLang) return error('Nothing to say here', 400)
     const audio = await say(env, sayLang, t).catch((e) => (console.error('say', String(e)), null))
     if (!audio) return error("The voice didn't answer. Try again in a moment.", 502)
     return new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } })
@@ -165,9 +194,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     // The tutor is Sonnet: the prompt is written and tuned for it.
     const model = MODELS[DEFAULT_MODEL]
     const mapNotes = await map(env.DB, sub, lang.code).then((m) => mapBlock(m, lang.code)).catch((e) => (console.error('map', String(e)), ''))
-    const system = systemPrompt(lang, firstName(user), u.notes ?? '')
+    const system = tutorPrompt(lang, firstName(user), u.notes ?? '')
     const marks = (await env.DB.prepare('SELECT story, next, updated_at FROM reading WHERE user_sub = ? AND lang = ? AND book = ?').bind(sub, lang.code, BOOK.id).all<Mark>()).results
-    const reader = new Reader(lang.book ? marks : [])
+    const reader = new Reader(isLanguage(lang) && lang.book ? marks : [])
     const now = Date.now()
     // The learner's message goes in first, so the request is built from the
     // table; it comes out again if the reply fails, and the app gives the
@@ -184,6 +213,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
   }
   // The word list: everything the tutor gave them to hear, with English.
   if (path === '/words' && method === 'GET') {
+    if (!isLanguage(lang)) return json({ words: [] })
     const cost = await collect(env.DB, sub, lang.code, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0))
     if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()
     return json({ words: await words(env.DB, sub, lang.code) })
@@ -270,8 +300,8 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
       open && (await writer.close().catch(() => {}))
       open = false
       const cost =
-        (await compress(env.DB, sub, LANGUAGES[lang], u.openrouter_key!, learner).catch((e) => (console.error('compress', String(e)), 0))) +
-        (await collect(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0))) +
+        (await compress(env.DB, sub, courseOf(lang), u.openrouter_key!, learner).catch((e) => (console.error('compress', String(e)), 0))) +
+        (isLanguage(courseOf(lang)) ? await collect(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('words', String(e)), 0)) : 0) +
         (await judge(env.DB, sub, lang, u.openrouter_key).catch((e) => (console.error('judge', String(e)), 0)))
       await alertIfNear(env.DB, env, sub, lang, await map(env.DB, sub, lang)).catch((e) => console.error('alert', String(e)))
       if (cost) await env.DB.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, sub).run()

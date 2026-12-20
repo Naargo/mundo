@@ -5,7 +5,7 @@
 // a tier higher. The prompt only grows at its end, so the cache holds until a
 // new summary forms.
 import { WORKHORSE, complete } from './model'
-import type { Language } from './languages'
+import type { Course } from './courses'
 
 export interface Message {
   seq: number
@@ -159,15 +159,17 @@ export async function build(db: D1Database, sub: string, lang: string, system: s
 // and the tutor builds on them ("remember when you asked why..."). What they
 // know for sure belongs in a record edited in place (memory, later), since
 // every roll-up would wear it down.
-const SUMMARY_SYSTEM = (lang: Language, learner: string) =>
-  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Summarize the stretch of conversation you're given, in the tutor's own voice ("I showed them...", "they asked why..."), in order, keeping strictly to what's in it. Tell it as the conversation it was: what we worked on, the questions they asked and where those tangents led, what they noticed or connected on their own, the guesses they made and how we worked out the right answer, and what they said about their life. Keep every ${lang.name} word and phrase exactly as written, and their own words where they carry the point. Never invent what anyone said, asked or felt. Plain prose, no headers, as long as it needs to be.`
-const ROLLUP_SYSTEM = (lang: Language, learner: string) =>
-  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Combine these consecutive summaries into one coarser summary in the tutor's voice, oldest first, keeping strictly to what they say. Keep the story: what we worked on, their questions and tangents and where they led, the turning points, their own words where they carry the point, and the ${lang.name} exactly as written. Plain prose, no headers.`
+// What to keep word for word: the language, or the cases they worked on.
+const VERBATIM = (c: Course) => (c.kind === 'language' ? `every ${c.name} word and phrase` : 'the words and sentences they worked on')
+const SUMMARY_SYSTEM = (lang: Course, learner: string) =>
+  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Summarize the stretch of conversation you're given, in the tutor's own voice ("I showed them...", "they asked why..."), in order, keeping strictly to what's in it. Tell it as the conversation it was: what we worked on, the questions they asked and where those tangents led, what they noticed or connected on their own, the guesses they made and how we worked out the right answer, and what they said about their life. Keep ${VERBATIM(lang)} exactly as written, and their own words where they carry the point. Never invent what anyone said, asked or felt. Plain prose, no headers, as long as it needs to be.`
+const ROLLUP_SYSTEM = (lang: Course, learner: string) =>
+  `You keep the memory of a ${lang.name} tutor's sessions with ${learner}. Combine these consecutive summaries into one coarser summary in the tutor's voice, oldest first, keeping strictly to what they say. Keep the story: what we worked on, their questions and tangents and where they led, the turning points, their own words where they carry the point, and ${VERBATIM(lang)} exactly as written. Plain prose, no headers.`
 
 // Summarize the oldest stretch while there's too much whole conversation,
 // then roll five summaries into one a tier up while a tier has five spare.
 // Returns what it cost.
-export async function compress(db: D1Database, sub: string, lang: Language, key: string, learner: string): Promise<number> {
+export async function compress(db: D1Database, sub: string, lang: Course, key: string, learner: string): Promise<number> {
   const [msgs, sums] = await Promise.all([messages(db, sub, lang.code), summaries(db, sub, lang.code)])
   let cost = 0
   let boundary = sums.filter((s) => s.tier === 0).reduce((m, s) => Math.max(m, s.last_seq), -1)

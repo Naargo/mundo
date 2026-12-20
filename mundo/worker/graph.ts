@@ -10,20 +10,27 @@
 // Extending the graph past the beginning is Opus's job, done by hand into
 // the overlay and reviewed: the runtime only adds words. When a learner
 // reaches most of the map, the tutor is told and Eli gets an email.
+//
+// A subject that isn't a language (worker/subjects.ts) has no words or
+// forms: its graph is concepts only, and its judge (SUBJECT_JUDGE) reads
+// what the learner worked out: what they noticed, named, predicted, applied
+// or explained, on purpose.
 import { type Cell, type Node, formIndex } from './forms'
-import { DEFAULT_LANG, LANGUAGES, type Language } from './languages'
+import type { Language } from './languages'
+import type { Subject } from './subjects'
+import { type Course, courseOf, isLanguage } from './courses'
 import { WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
 
 export type { Node }
-const langOf = (code: string) => LANGUAGES[code] ?? LANGUAGES[DEFAULT_LANG]
+const langOf = courseOf
 // The form keys a word may use: the ones the course's own words use (plural-s,
 // adj-gender, the verb tenses), not every grammar id.
-const formKeys = (lang: Language) => new Set(lang.nodes.flatMap((n) => Object.keys(n.forms ?? {})))
-const isGrammar = (n: Node) => n.kind === 'grammar' || n.kind === 'pattern'
+const formKeys = (lang: Course) => new Set(lang.nodes.flatMap((n) => Object.keys(n.forms ?? {})))
+const isGrammar = (n: Node) => n.kind === 'grammar' || n.kind === 'pattern' || n.kind === 'concept'
 // Sounds, stress, letters and cognate patterns can't be seen in typed
 // messages, so they don't count toward reaching the map.
-const tracked = (lang: Language) => (n: Node) => isGrammar(n) && !lang.untracked.test(n.id)
+const tracked = (lang: Course) => (n: Node) => isGrammar(n) && !(isLanguage(lang) && lang.untracked.test(n.id))
 
 async function graph(db: D1Database, code: string) {
   const lang = langOf(code)
@@ -31,8 +38,9 @@ async function graph(db: D1Database, code: string) {
   const extra = (await db.prepare('SELECT node FROM graph_nodes WHERE lang = ?').bind(lang.code).all<{ node: string }>()).results.map((r) => clean(JSON.parse(r.node) as Node, keys))
   const nodes = [...lang.nodes, ...extra]
   const byId = new Map(nodes.map((n) => [n.id, n]))
-  const index = formIndex(nodes, lang.fold)
-  return { lang, keys, nodes, byId, index, known: new Set(index.folded.keys()), added: extra.length }
+  const fold = isLanguage(lang) ? lang.fold : (s: string) => s
+  const index = formIndex(nodes, fold)
+  return { lang, fold, keys, nodes, byId, index, known: new Set(index.folded.keys()), added: extra.length }
 }
 type Graph = Awaited<ReturnType<typeof graph>>
 
@@ -46,7 +54,7 @@ const bounded = (ph: string) => new RegExp(`(?<![\\p{L}])${ph.replace(/[.*+?^${}
 // (gives) with the accent left off. The judge decides which it is.
 type Found = { form: string; cells: Cell[]; noAccent: boolean; spelled?: string }
 function find(g: Graph, text: string): Found[] {
-  const { index, lang } = g
+  const { index, fold } = g
   let low = text.toLowerCase()
   const out: Found[] = []
   const phrases = [...index.exact.keys()].filter((k) => k.includes(' ')).sort((a, b) => b.length - a.length)
@@ -60,7 +68,7 @@ function find(g: Graph, text: string): Found[] {
   for (const t of low.match(TOKEN) ?? []) {
     const hit = index.exact.get(t)
     if (hit) out.push({ form: t, cells: hit, noAccent: false })
-    else if (index.folded.get(lang.fold(t))) out.push({ form: t, cells: index.folded.get(lang.fold(t))!, noAccent: true, spelled: index.spelled.get(lang.fold(t)) })
+    else if (index.folded.get(fold(t))) out.push({ form: t, cells: index.folded.get(fold(t))!, noAccent: true, spelled: index.spelled.get(fold(t)) })
   }
   return out
 }
@@ -139,8 +147,8 @@ function distance(a: string, b: string): number {
 function noop(g: Graph, v: Verdict, form: string, fix?: string): Verdict {
   if (v !== 'wrong') return v
   const raw = form.toLowerCase().trim()
-  const a = g.lang.fold(raw)
-  const b = g.lang.fold((fix ?? '').toLowerCase().trim())
+  const a = g.fold(raw)
+  const b = g.fold((fix ?? '').toLowerCase().trim())
   if (!b || raw === (fix ?? '').toLowerCase().trim()) return 'built'
   if (a === b) return g.index.exact.has(raw) ? v : 'built'
   if (a.length >= 5 && !g.known.has(a) && distance(a, b) <= 2) return 'built'
@@ -180,10 +188,11 @@ function clean(n: Node, keys: Set<string>): Node {
 
 // Adds words Haiku hasn't seen in the graph. Returns the cost.
 async function extend(db: D1Database, g: Graph, key: string, words: string[]): Promise<number> {
+  if (!isLanguage(g.lang)) return 0
   const want = [...new Set(words.filter((w): w is string => typeof w === 'string' && !!w.trim()).map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.byId.has(w)).slice(0, 40)
   if (!want.length) return 0
   const grammar = g.nodes.filter(isGrammar)
-  const r = await complete(key, WORKHORSE, EXTEND(g.lang, g.keys, grammar), `Write nodes for: ${want.join(', ')}`, 6000)
+  const r = await complete(key, WORKHORSE, EXTEND(g.lang as Language, g.keys, grammar), `Write nodes for: ${want.join(', ')}`, 6000)
   const out = (json<Node[]>(r.text) ?? []).map((n) => clean(n, g.keys))
   const now = Date.now()
   const ok = out.filter(
@@ -205,6 +214,8 @@ async function extend(db: D1Database, g: Graph, key: string, words: string[]): P
 // records the evidence. Returns the cost.
 export async function judge(db: D1Database, sub: string, lang: string, key: string | null, max = 12): Promise<number> {
   if (!key) return 0
+  const course = langOf(lang)
+  if (!isLanguage(course)) return judgeSubject(db, sub, course, key, max)
   const done = (await db.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, lang).first<number>('judged_seq')) ?? -1
   const msgs = (
     await db
@@ -250,7 +261,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
         return `## ${n + 1}\nTutor before: ${t.tutor || '(nothing)'}\nLearner: ${t.text}\nFound cells:\n${list.map(({ f, c }, i) => `${i}. "${f.form}"${f.noAccent ? ` (found without its accent: the graph has "${f.spelled ?? '?'}", which may be another word)` : ''} = ${c.concept} × ${c.key}`).join('\n') || '(none)'}`
       })
       .join('\n\n')
-    const r = await complete(key, WORKHORSE, JUDGE(g.lang, grammar), user, 4000)
+    const r = await complete(key, WORKHORSE, JUDGE(g.lang as Language, grammar), user, 4000)
     cost += r.cost
     const out = json<Judgement[]>(r.text)
     if (!out) throw new Error('judge: no JSON')
@@ -298,6 +309,77 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
     db
       .prepare('INSERT INTO graph_progress (user_sub, lang, judged_seq) VALUES (?, ?, ?) ON CONFLICT (user_sub, lang) DO UPDATE SET judged_seq = excluded.judged_seq')
       .bind(sub, lang, last)
+  )
+  for (let i = 0; i < stmts.length; i += 90) await db.batch(stmts.slice(i, i + 90))
+  return cost
+}
+
+// The judge for a subject. There are no forms to find: Haiku reads each of
+// the learner's messages against the concept list and says which ideas it
+// shows them using on purpose, and how. Every sentence they write uses
+// grammar, so only what they do when the question is about it counts.
+const SUBJECT_JUDGE = (s: Subject, concepts: Node[]) => `You track what a learner understands of ${s.about}, from their messages in a chat with their tutor. The tutor teaches by asking them to work things out: to notice a pattern, name it, predict a case, apply a rule to something new, or explain why. For each numbered message you get the tutor's message just before it and the learner's reply.
+
+The tutor uses these verdicts to decide what to teach next, so a wrong "built" is worse than a missing row: it tells the tutor they have something they don't. When in doubt, leave it out.
+
+For each reply, list the concepts from the list below that it shows them using, each with a verdict:
+- "built": they did it themselves and got it right, without the answer being handed to them: named it, applied it to a case they hadn't been shown, predicted right, or explained it. For example: ${s.judge.built}.
+- "echo": they got there only because the tutor gave it away: said back what the tutor had just told them, answered a question that contained the answer, or got it right after hints that left one choice. For example: ${s.judge.echo}.
+- "wrong": they tried and got it wrong: misnamed it, misapplied it, or predicted wrong. For example: ${s.judge.wrong}. Put the right answer in "fix", in a few words. A wrong guess the tutor asked for (predict before you're told) is still "wrong" here: that's how they learn, and the tracker needs to know.
+For each, "form" is a short quote of what they wrote that shows it, under 60 characters.
+${s.judge.incidental} A reply like "ok", "yes" or "I don't know" shows nothing, and so does a vague feeling ("it sounds kind of the same"). The concept has to be the one the reply is about. Noticing something before the tutor has named it counts, if they noticed it themselves; a concept the tutor only mentioned or is leading toward doesn't count until they do something with it. List only the concept the reply shows most directly: finding the subject of a sentence is finding the subject, not every concept the sentence happens to contain.
+
+Also list "claims": things they say they already know ("we did nouns at school", "I know what a syllable is"), as concept ids with their words in "note". Only what they say about themselves, not what they show.
+
+Concepts:
+${concepts.map((c) => `${c.id} | ${c.name}`).join('\n')}
+
+Reply with JSON only, one entry per message: [{"n": 1, "concepts": [{"id": "${concepts[0]?.id ?? 'x'}", "v": "built", "form": "...", "fix": "only for wrong"}], "claims": [{"id": "...", "note": "..."}]}]. Leave out any list that would be empty.`
+
+async function judgeSubject(db: D1Database, sub: string, s: Subject, key: string, max: number): Promise<number> {
+  const done = (await db.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, s.code).first<number>('judged_seq')) ?? -1
+  const msgs = (
+    await db
+      .prepare('SELECT seq, role, content, created_at, tz FROM messages WHERE user_sub = ? AND lang = ? AND seq >= ? ORDER BY seq LIMIT ?')
+      .bind(sub, s.code, Math.max(0, done), max * 2 + 1)
+      .all<{ seq: number; role: string; content: string; created_at: number; tz: string | null }>()
+  ).results
+  const last = msgs.filter((m) => m.seq > done).at(-1)?.seq
+  if (last == null) return 0
+  const turns: Array<{ seq: number; tutor: string; text: string; day: string; at: number }> = []
+  let tutor = ''
+  for (const m of msgs) {
+    if (m.role === 'assistant') tutor = m.content
+    else if (m.seq > done) turns.push({ seq: m.seq, tutor: tutor.slice(-1500), text: m.content, day: localDay(m.created_at, m.tz), at: m.created_at })
+  }
+  const rows: Row[] = []
+  let cost = 0
+  if (turns.length) {
+    const concepts = s.nodes.filter(isGrammar)
+    const ids = new Set(concepts.map((c) => c.id))
+    const user = turns.map((t, n) => `## ${n + 1}\nTutor before: ${t.tutor || '(nothing)'}\nLearner: ${t.text}`).join('\n\n')
+    const r = await complete(key, WORKHORSE, SUBJECT_JUDGE(s, concepts), user, 4000)
+    cost += r.cost
+    const out = json<Array<{ n: number; concepts?: Array<{ id: string; v: Verdict; form?: string; fix?: string }>; claims?: Array<{ id: string; note?: string }> }>>(r.text)
+    if (!out) throw new Error('judge: no JSON')
+    for (const j of out) {
+      const t = turns[j.n - 1]
+      if (!t) continue
+      for (const c of j.concepts ?? [])
+        if (ids.has(c.id) && ['built', 'echo', 'wrong'].includes(c.v))
+          rows.push({ seq: t.seq, concept: c.id, key: 'concept', kind: c.v, form: c.form?.slice(0, 120) ?? null, fix: c.v === 'wrong' ? (c.fix?.slice(0, 200) ?? null) : null, day: t.day, created_at: t.at })
+      for (const c of j.claims ?? []) if (ids.has(c.id)) rows.push({ seq: t.seq, concept: c.id, key: 'claim', kind: 'claim', form: null, fix: c.note ?? null, day: t.day, created_at: t.at })
+    }
+  }
+  const stmts = rows.map((r) =>
+    db
+      .prepare('INSERT INTO evidence (user_sub, lang, seq, concept, key, kind, form, fix, day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(sub, s.code, r.seq, r.concept, r.key, r.kind, r.form, r.fix, r.day, r.created_at)
+  )
+  stmts.push(
+    db
+      .prepare('INSERT INTO graph_progress (user_sub, lang, judged_seq) VALUES (?, ?, ?) ON CONFLICT (user_sub, lang) DO UPDATE SET judged_seq = excluded.judged_seq')
+      .bind(sub, s.code, last)
   )
   for (let i = 0; i < stmts.length; i += 90) await db.batch(stmts.slice(i, i + 90))
   return cost
@@ -389,7 +471,7 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
   // A word's: all its cells.
   const per = new Map<string, Row[]>()
   for (const e of ev) {
-    for (const id of e.key === 'grammar' || e.key === 'base' || e.key === 'word' ? [e.concept] : [e.concept, e.key]) per.set(id, [...(per.get(id) ?? []), e])
+    for (const id of e.key === 'grammar' || e.key === 'concept' || e.key === 'base' || e.key === 'word' ? [e.concept] : [e.concept, e.key]) per.set(id, [...(per.get(id) ?? []), e])
   }
   const concepts = [...per]
     .filter(([id]) => g.byId.has(id))
@@ -411,7 +493,7 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
     accents: [
       ...new Set(
         ev
-          .filter((e) => now - e.created_at < 14 * 86400_000 && e.form && e.fix && e.kind !== 'wrong' && e.form !== e.fix.toLowerCase() && g.lang.fold(e.form) === g.lang.fold(e.fix.toLowerCase()))
+          .filter((e) => isLanguage(g.lang) && now - e.created_at < 14 * 86400_000 && e.form && e.fix && e.kind !== 'wrong' && e.form !== e.fix.toLowerCase() && g.fold(e.form) === g.fold(e.fix.toLowerCase()))
           .sort((a, b) => b.created_at - a.created_at)
           .map((e) => `${e.form} → ${e.fix}`)
       ),
@@ -442,8 +524,9 @@ export function mapBlock(m: LearnerMap, code: string): string {
   if (m.accents.length) lines.push(`Accents they got wrong lately: ${m.accents.join(', ')}.`)
   const claimed = pick('claimed')
   if (claimed.length) lines.push(`They say they know, not shown yet: ${claimed.map(name).join('; ')}.`)
-  for (const l of m.languages) {
-    const p = langOf(code).parallels[l]
+  const course = langOf(code)
+  for (const l of isLanguage(course) ? m.languages : []) {
+    const p = (course as Language).parallels[l]
     if (!p) continue
     const near = new Set([...next.map((c) => c.id), ...shaky.map((c) => c.concept), ...fading.map((c) => c.concept), ...m.recent])
     const notes = Object.entries(p.concepts)
@@ -455,7 +538,9 @@ export function mapBlock(m: LearnerMap, code: string): string {
   if (m.total && m.reached / m.total >= NEAR) {
     const left = m.frontier.length
     lines.push(
-      `They've reached ${m.reached} of the ${m.total} grammar points on the map. ${left ? 'Teach what\'s left first. ' : ''}The map ends there for now and Eli is extending it: past it, use what they know in new combinations, in conversation and reading, and bring in new grammar when they reach for it.`
+      isLanguage(course)
+        ? `They've reached ${m.reached} of the ${m.total} grammar points on the map. ${left ? 'Teach what\'s left first. ' : ''}The map ends there for now and Eli is extending it: past it, use what they know in new combinations, in conversation and reading, and bring in new grammar when they reach for it.`
+        : `They've reached ${m.reached} of the ${m.total} ideas on the map. ${left ? 'Teach what\'s left first. ' : ''}The map ends there for now and Eli is extending it: past it, have them use what they know on harder material of their own, and bring in new ideas when they reach for them.`
     )
   }
   return `<map>\n${lines.join('\n')}\n</map>`
@@ -472,6 +557,6 @@ export async function alertIfNear(db: D1Database, env: NotifyEnv, sub: string, l
     env,
     'Mundo',
     `Mundo: a learner is near the end of the ${langOf(lang).name} map`,
-    `A learner has used ${m.reached} of ${m.total} grammar points on the map (${Math.round((100 * m.reached) / m.total)}%).\n\nStill to come:\n${m.frontier.map((f) => `- ${f.id}: ${f.name}`).join('\n') || '- nothing'}\n\nWords added at runtime so far: ${m.added}.\n\nTime to extend the graph past the beginning (mundo/graph/, worker/languages.ts).`
+    `A learner has used ${m.reached} of ${m.total} ${isLanguage(langOf(lang)) ? 'grammar points' : 'ideas'} on the map (${Math.round((100 * m.reached) / m.total)}%).\n\nStill to come:\n${m.frontier.map((f) => `- ${f.id}: ${f.name}`).join('\n') || '- nothing'}${isLanguage(langOf(lang)) ? `\n\nWords added at runtime so far: ${m.added}.\n\nTime to extend the graph past the beginning (mundo/graph/, worker/languages.ts).` : `\n\nTime to extend the map (mundo/subjects/${lang}/graph.json).`}`
   )
 }

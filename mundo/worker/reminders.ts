@@ -4,7 +4,8 @@
 // learners; the encryption is the kit's web-push.ts, unchanged.
 import { sendPush, type PushSub, type Vapid } from './web-push'
 import { WORKHORSE, complete } from './model'
-import { LANGUAGES, DEFAULT_LANG } from './languages'
+import { courseOf } from './courses'
+import type { Subject } from './subjects'
 import { validZone } from './timeline'
 
 export type VapidEnv = Vapid
@@ -78,7 +79,10 @@ async function fanOut(db: D1Database, who: string, payload: unknown, vapid: Vapi
 const REMINDER_SYSTEM = (lang: string) =>
   `You write the daily reminder notification for a ${lang} learner who studies by chatting with a tutor. From the recent conversation, pick one word or short phrase they met recently and handled well. Not the newest or hardest thing they're working on: something a notch easier, that they'll recognize and understand at a glance. Build a short, friendly line around it that invites them back for a few minutes today. The conversation is from before, with times; the line at the end says what time it is now. Write for now: don't echo how the last session ended (no goodbyes, no "see you tomorrow", no "good stopping point"), and if it's been more than a day, it's fine to say so warmly. Write it in English with the ${lang} word or phrase dropped in, plus any other ${lang} words the conversation shows they already know well. The line should read at a glance on a lock screen, so match what they can actually read: if they're still building their first sentences, a whole ${lang} sentence looks like a wall even when they know each word. Write whole sentences in ${lang} only once the conversation shows them reading sentences like it easily. No guilt, no streaks, no exclamation pile-ups. Title at most 40 characters, body at most 110. Reply with JSON only: {"title": "...", "body": "..."}`
 
-const fallback = (lang: string) => ({ title: (LANGUAGES[lang] ?? LANGUAGES[DEFAULT_LANG]).fallback, body: 'A few minutes with your tutor today.' })
+// For a subject: an idea they worked out, not a word to recognize.
+const SUBJECT_REMINDER = (s: Subject) =>
+  `You write the daily reminder notification for someone learning ${s.about} by chatting with a tutor who has them work things out. From the recent conversation, pick one idea they worked out recently and handled well. Not the newest or hardest thing they're working on: something a notch easier, that they'll recognize at a glance. Build a short, friendly line around it that invites them back for a few minutes today; a tiny example they can answer in their head is good, if it reads at a glance. The conversation is from before, with times; the line at the end says what time it is now. Write for now: don't echo how the last session ended (no goodbyes, no "see you tomorrow", no "good stopping point"), and if it's been more than a day, it's fine to say so warmly. No guilt, no streaks, no exclamation pile-ups. Title at most 40 characters, body at most 110. Reply with JSON only: {"title": "...", "body": "..."}`
+const fallback = (lang: string) => ({ title: courseOf(lang).fallback, body: 'A few minutes with your tutor today.' })
 
 // A message's time as the learner saw it: "Wed 16 Dec, 21:10".
 const when = (ms: number, tz: string) =>
@@ -100,7 +104,8 @@ async function reminderText(db: D1Database, who: string, key: string | null, lan
   const hours = Math.round((now - last) / 3600_000)
   const ago = hours < 36 ? `${hours} hours ago` : `${Math.round(hours / 24)} days ago`
   convo += `\n\n---\nNow: ${when(now, tz)}. They last practised ${ago}, and haven't yet today. The notification goes out now.`
-  const r = await complete(key, WORKHORSE, REMINDER_SYSTEM(LANGUAGES[lang]?.name ?? 'European Portuguese'), convo, 400).catch(() => null)
+  const c = courseOf(lang)
+  const r = await complete(key, WORKHORSE, c.kind === 'language' ? REMINDER_SYSTEM(c.name) : SUBJECT_REMINDER(c), convo, 400).catch(() => null)
   if (!r) return { ...fallback(lang), cost: 0 }
   try {
     const j = JSON.parse(r.text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as { title?: string; body?: string }
@@ -113,7 +118,7 @@ async function reminderText(db: D1Database, who: string, key: string | null, lan
 
 async function remind(db: D1Database, vapid: Vapid, who: string) {
   const u = await db.prepare('SELECT openrouter_key, lang, tz FROM users WHERE sub = ?').bind(who).first<{ openrouter_key: string | null; lang: string; tz: string | null }>()
-  const t = await reminderText(db, who, u?.openrouter_key ?? null, u?.lang ?? DEFAULT_LANG, u?.tz ?? 'Europe/Lisbon')
+  const t = await reminderText(db, who, u?.openrouter_key ?? null, courseOf(u?.lang).code, u?.tz ?? 'Europe/Lisbon')
   if (t.cost) await db.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(t.cost, who).run()
   return fanOut(db, who, { title: t.title, body: t.body, tag: 'reminder', url: '/' }, vapid)
 }

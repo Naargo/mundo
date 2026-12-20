@@ -30,10 +30,20 @@
 
   const view = $derived(router.route.view)
   const section = $derived(router.route.view === 'settings' ? router.route.section : undefined)
-  const titles = { language: 'Language', tutor: 'Tutor', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
-  const entries = $derived([
-    { label: 'Lesson', hash: '/', current: view === 'chat' },
-    { label: 'Settings', hash: '/settings', current: view === 'settings' },
+  const titles = { courses: 'Courses', tutor: 'Tutor', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
+  // A course in the menu opens its own conversation (/c/<code>).
+  const wanted = $derived(router.route.view === 'chat' ? router.route.course : undefined)
+  $effect(() => {
+    const st = tutor.state
+    if (wanted && st && wanted !== st.lang && st.courses.some((c) => c.code === wanted)) tutor.setLang(wanted).catch((e) => (tutor.notice = e instanceof Error ? e.message : String(e)))
+  })
+  const groups = $derived([
+    {
+      entries: (tutor.state?.courses ?? [])
+        .filter((c) => tutor.state?.active.includes(c.code))
+        .map((c) => ({ label: c.name, hash: `/c/${c.code}`, current: view === 'chat' && c.code === tutor.state?.lang })),
+    },
+    { entries: [{ label: 'Settings', hash: '/settings', current: view === 'settings' }] },
   ])
 </script>
 
@@ -45,7 +55,7 @@
   {:else if view === 'words'}
     <TopBar leading="back" title="Words" onleading={() => router.back('/')} />
   {:else}
-    <TopBar leading="menu" title="Mundo" onleading={() => (menuOpen = true)} trailing={account.user ? wordsIcon : undefined} trailingLabel="Words" ontrailing={() => router.go('/words')} />
+    <TopBar leading="menu" title={tutor.course?.name ?? 'Mundo'} onleading={() => (menuOpen = true)} trailing={account.user && tutor.course?.kind !== 'subject' ? wordsIcon : undefined} trailingLabel="Words" ontrailing={() => router.go('/words')} />
   {/if}
   <div class="body">
     {#if view === 'settings'}
@@ -65,7 +75,7 @@
 <InstallBanner when={engaged} text="Install Mundo on this phone" bind:visible={installShowing} />
 <PushBanner {push} storageKey="mundo.pushask.v1" when={engaged && !installShowing && !!tutor.state?.remindAt} text="Get a short reminder to practice each day?" ondone={(st) => (reminder.push = st)} />
 
-<Drawer open={menuOpen} onclose={() => (menuOpen = false)} {entries}>
+<Drawer open={menuOpen} onclose={() => (menuOpen = false)} {groups}>
   {#snippet brand()}
     <span class="brand">Mundo</span>
   {/snippet}

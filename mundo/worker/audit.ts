@@ -5,7 +5,9 @@
 // It runs on the learner's own key, like everything else.
 import { MODELS, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
-import { DEFAULT_LANG, LANGUAGES, type Language } from './languages'
+import type { Language } from './languages'
+import type { Subject } from './subjects'
+import { courseOf } from './courses'
 
 export const AUDIT_CRON = '41 3 * * 1'
 const SAMPLE = 20
@@ -18,6 +20,18 @@ const SYSTEM = (lang: Language) => `You check the work of a cheaper model that t
 - claim: they said they know it.
 The standard is ${lang.standard}.
 Rows can also be plain mistakes: a word that isn't there, English counted as ${lang.name}, a form filed under the wrong cell.
+
+Correct only what's clearly wrong; when a verdict is arguable, leave it. Reply with JSON only:
+{"changes": [{"row": 12, "v": "built" | "echo" | "wrong" | "claim" | "delete", "fix": "only for wrong"}], "agreement": the share of rows you'd leave as they are (0 to 1), "note": "a sentence or two on what the tracker gets wrong, if there's a pattern, or an empty string"}`
+
+// For a subject: rows are concepts the learner showed, with a quote.
+const SUBJECT_SYSTEM = (s: Subject) => `You check the work of a cheaper model that tracks what a learner understands of ${s.about}, from their messages in a chat with their tutor. For each message you get the tutor's message before it, the learner's message, and the rows the tracker recorded. A row is a concept the message shows them using, with a quote of what they wrote, or something they said they know (kind "claim"), with a verdict:
+- built: they did it themselves and got it right: named it, applied it to a new case, predicted right, or explained it.
+- echo: they said back what the tutor had just told them, or answered a question that gave the answer away.
+- wrong: they tried and got it wrong; "fix" has the right answer.
+- claim: they said they know it.
+${s.judge.incidental}
+Rows can also be plain mistakes: a concept the message doesn't show, or the wrong concept for what it shows.
 
 Correct only what's clearly wrong; when a verdict is arguable, leave it. Reply with JSON only:
 {"changes": [{"row": 12, "v": "built" | "echo" | "wrong" | "claim" | "delete", "fix": "only for wrong"}], "agreement": the share of rows you'd leave as they are (0 to 1), "note": "a sentence or two on what the tracker gets wrong, if there's a pattern, or an empty string"}`
@@ -58,7 +72,8 @@ export async function audit(db: D1Database, env: NotifyEnv, sub: string, lang: s
           .join('\n')}`
     )
     .join('\n\n')
-  const r = await complete(key, MODELS.opus.id, SYSTEM(LANGUAGES[lang] ?? LANGUAGES[DEFAULT_LANG]), user, 4000, true)
+  const c = courseOf(lang)
+  const r = await complete(key, MODELS.opus.id, c.kind === 'language' ? SYSTEM(c) : SUBJECT_SYSTEM(c), user, 4000, true)
   let out: { changes?: Array<{ row: number; v: string; fix?: string }>; agreement?: number; note?: string }
   try {
     out = JSON.parse(r.text.replace(/^```(?:json)?\s*|\s*```$/g, '').trim())
@@ -86,7 +101,7 @@ export async function audit(db: D1Database, env: NotifyEnv, sub: string, lang: s
       env,
       'Mundo',
       `Mundo: the familiarity judge was off this week`,
-      `Opus rechecked ${rows.length} of a learner's verdicts from the last week and changed ${changes.length} (agreement ${Math.round(agreement * 100)}%). The corrections are applied.\n\n${out.note || ''}\n\nThe judge's prompt is JUDGE in mundo/worker/graph.ts.`
+      `Opus rechecked ${rows.length} of a learner's verdicts from the last week and changed ${changes.length} (agreement ${Math.round(agreement * 100)}%). The corrections are applied.\n\n${out.note || ''}\n\nThe judge's prompt is ${c.kind === 'language' ? 'JUDGE' : 'SUBJECT_JUDGE'} in mundo/worker/graph.ts.`
     )
 }
 

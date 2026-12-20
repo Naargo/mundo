@@ -1,5 +1,5 @@
 // The little markdown the tutor writes: paragraphs, lists, headings,
-// **bold**, *italic*, `code`, [links](https://...), > quotes, and [[words]]
+// **bold**, *italic*, `code`, ``` blocks, [links](https://...), > quotes, and [[words]]
 // to hear, which become buttons that play them. Everything is escaped first;
 // only these come back as markup, and only http(s) links. Adapted from Slow
 // Reader's lib/markdown.ts.
@@ -40,8 +40,26 @@ export function markdown(src: string): string {
     if (list) out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`)
     list = null
   }
+  // A fenced block (```) is set in a fixed-width font as is: the tutor draws
+  // sentences with brackets and labels that must line up.
+  let pre: string[] | null = null
   for (const raw of src.replace(/\r/g, '').split('\n')) {
     const line = raw.trimEnd()
+    if (/^\s*```/.test(line)) {
+      if (pre) {
+        out.push(`<pre>${esc(pre.join('\n'))}</pre>`)
+        pre = null
+      } else {
+        flushPara()
+        flushList()
+        pre = []
+      }
+      continue
+    }
+    if (pre) {
+      pre.push(raw)
+      continue
+    }
     const ul = line.match(/^\s*[-*•]\s+(.*)$/)
     const ol = line.match(/^\s*\d+[.)]\s+(.*)$/)
     const h = line.match(/^#{1,6}\s+(.*)$/)
@@ -68,6 +86,7 @@ export function markdown(src: string): string {
       para.push(line)
     }
   }
+  if (pre) out.push(`<pre>${esc(pre.join('\n'))}</pre>`)
   flushPara()
   flushList()
   return out.join('')

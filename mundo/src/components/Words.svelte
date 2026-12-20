@@ -24,7 +24,7 @@
   {:else if !tutor.words.length}
     <p class="hint">The words your tutor gives you to hear will collect here, in the order you meet them.</p>
   {:else}
-    <input class="search" type="search" bind:value={query} placeholder="Find a word, in {tutor.language?.name ?? 'the language'} or English" autocomplete="off" spellcheck="false" />
+    <input class="search" type="search" bind:value={query} placeholder="Find a word, in {tutor.course?.name ?? 'the language'} or English" autocomplete="off" spellcheck="false" />
     {#each shown as w, i (w.text)}
       {#if newDay(shown, i)}<h3>{day(w.created_at)}</h3>{/if}
       <button class="word" class:playing={tutor.playing === w.text} onclick={() => tutor.say(w.text)}>

@@ -1,0 +1,118 @@
+{
+  "stages": [
+    {
+      "name": "The core of a sentence",
+      "about": "What makes a sentence, and its two halves. Every later idea hangs on finding the subject and the verb.",
+      "concepts": [
+        { "id": "sentence", "name": "What makes a sentence", "requires": [], "note": "Mix whole sentences with pieces (The dog barked. / Under the table. / Because it was late.) and ask which could stand on their own as something someone says. Let them say what the pieces are missing." },
+        { "id": "subject-predicate", "name": "Subject and predicate", "requires": ["sentence"], "note": "The dog bit the man; the man bit the dog. Who's in trouble, and how do they know? Then split sentences into who or what it's about, and what's said about it." },
+        { "id": "verb", "name": "Verbs", "requires": ["subject-predicate"], "note": "Find the word that changes when you put Yesterday at the start (I walk, Yesterday I walked). That test finds the verb in any sentence, even with is and has." },
+        { "id": "finding-subject", "name": "Finding the subject", "requires": ["verb"], "note": "Turn The old dog is barking into a question: Is the old dog barking? The verb jumps over the subject. Or add a tag: The girls left early, didn't they? Have them use both tests on long sentences where the subject isn't the first word." },
+        { "id": "noun", "name": "Nouns", "requires": ["finding-subject"], "note": "Which words can take the in front and an s for more than one? dog, idea, happiness, Tuesday. Have them test words, including some that fail (quickly, went) and some that surprise (running in Running is fun)." },
+        { "id": "pronoun", "name": "Pronouns", "requires": ["noun"], "note": "My little sister broke it; she broke it. What did she replace? Not just sister but the whole group my little sister. Have them replace subjects in sentences of their own." },
+        { "id": "understood-you", "name": "Commands and the hidden you", "requires": ["finding-subject"], "note": "Sit down. Close the door, please. Where's the subject? Have them add a tag (Close the door, will you?) and see who the sentence is talking to." }
+      ]
+    },
+    {
+      "name": "Words that add detail",
+      "about": "The words that hang off nouns and verbs. A word's class is the job it does in the sentence, so the tests matter more than the definitions.",
+      "concepts": [
+        { "id": "adjective", "name": "Adjectives", "requires": ["noun"], "note": "Which words fit in the ___ dog and very ___? Have them find the adjectives in a sentence from their reading, then try the test on words like wooden or main that fit one slot but not the other." },
+        { "id": "determiners", "name": "Articles and determiners", "requires": ["adjective"], "note": "a, an, the, this, my, some, every: words that come first in front of a noun and say which one or how many. Why a university but an hour? Let them work it out by saying them (the sound decides, not the letter)." },
+        { "id": "adverb", "name": "Adverbs", "requires": ["verb"], "note": "She ran quickly; quickly she ran; she quickly ran. What else can move like that? Then the questions adverbs answer (how, when, where, how often) and the trap: fast and hard have no -ly, and friendly is an adjective." },
+        { "id": "adverb-of-degree", "name": "Adverbs that change other describing words", "requires": ["adverb", "adjective"], "note": "very tall, really quickly, too hot. What is very describing in each? Have them find that it's describing a describing word." },
+        { "id": "preposition", "name": "Prepositions", "requires": ["noun"], "note": "in, on, under, behind, with, before, after: words that show how a noun relates to something else. Have them collect them by putting a cat somewhere around a box, then by time (before lunch)." },
+        { "id": "prepositional-phrase", "name": "Prepositional phrases", "requires": ["preposition", "adjective", "adverb"], "note": "The dog with the bone barked at night. Which phrase tells which dog, and which tells when? Let them find that a phrase can do an adjective's job or an adverb's." },
+        { "id": "coordinating-conjunction", "name": "Joining words: and, but, or", "requires": ["subject-predicate"], "note": "bread and butter, poor but happy, stay or go: and, but, or, so, for, nor, yet join things of the same kind. Have them join two words, two phrases, and two whole sentences." },
+        { "id": "interjection", "name": "Interjections", "requires": ["sentence"], "note": "Oh, wow, ouch, well: words that stand outside the sentence. Quick, and mostly a contrast with everything else: have them say why oh isn't part of the subject or the predicate." },
+        { "id": "word-jobs", "name": "One word, several jobs", "requires": ["noun", "verb", "adjective"], "note": "Turn on the light; light the fire; a light blue. Have them run the tests on light in each sentence. The lesson: a word's class is the job it does in this sentence." }
+      ]
+    },
+    {
+      "name": "Verbs in depth",
+      "about": "How English verbs show time, and how they agree with their subjects.",
+      "concepts": [
+        { "id": "linking-verbs", "name": "Linking verbs", "requires": ["verb", "adjective"], "note": "She is tired; she seems tired; she became tired; the soup smells good. What do these verbs do that ran doesn't? Have them try swapping in is: it works with linking verbs." },
+        { "id": "helping-verbs", "name": "Helping verbs", "requires": ["verb"], "note": "She has been running. Which part is the main verb, and what are has and been doing? Have them find the whole verb in long examples like will have been waiting." },
+        { "id": "questions-do", "name": "Questions and do", "requires": ["helping-verbs", "finding-subject"], "note": "She is going: Is she going? She goes: ... Goes she? Have them notice that English adds do when there's no helping verb to move: Does she go? and She doesn't go." },
+        { "id": "tense", "name": "Past, present and future", "requires": ["helping-verbs"], "note": "walk, walked, will walk. Have them notice that only the past changes the verb itself; the future borrows will. Then: is I'm leaving tomorrow present or future?" },
+        { "id": "irregular-verbs", "name": "Irregular verbs", "requires": ["tense"], "note": "walk, walked; but sing, sang, sung and ring, rang, rung. Have them find families of irregular verbs that change the same way, and ask what a small child says (goed, bringed) and why that's a smart mistake." },
+        { "id": "progressive", "name": "The -ing forms of verbs (progressive)", "requires": ["tense"], "note": "I read books; I'm reading a book. What's the difference? Have them work out that the -ing form is something in the middle of happening, and try it in the past (I was reading when...)." },
+        { "id": "perfect", "name": "Have with a past form (perfect)", "requires": ["tense", "irregular-verbs"], "note": "I ate lunch; I have eaten lunch. When would you say each? Let them find that the have form ties the past to now (so I'm not hungry). Then had eaten: before another past moment." },
+        { "id": "tense-grid", "name": "Putting tense and aspect together", "requires": ["progressive", "perfect"], "note": "Have them build had been waiting and will have finished, and say exactly when each happens. Twelve combinations from three pieces: they can predict the ones they don't use." },
+        { "id": "modals", "name": "Can, could, may, must, should", "requires": ["helping-verbs"], "note": "You can go, you may go, you must go, you should go. Have them rank them from permission to obligation, and notice that they never take an s (she can, not she cans)." },
+        { "id": "agreement", "name": "Subject and verb agreement", "requires": ["finding-subject", "tense"], "note": "He runs, they run. Then the trap: The box of chocolates is or are on the table? Have them find the real subject (box) by setting aside the prepositional phrase." }
+      ]
+    },
+    {
+      "name": "What the verb needs",
+      "about": "Verbs come with slots to fill. Knowing the slots gives the learner the five basic shapes of an English sentence.",
+      "concepts": [
+        { "id": "direct-object", "name": "Direct objects", "requires": ["finding-subject"], "note": "My sister broke the window. Broke what? Have them find the object by asking verb + what, and contrast it with sentences that have none (My sister laughed)." },
+        { "id": "transitive", "name": "Verbs that need an object, and verbs that can't take one", "requires": ["direct-object"], "note": "She put. She arrived the station. Why do both sound wrong? Have them sort verbs into need an object (put), can't take one (arrive), and either (eat)." },
+        { "id": "indirect-object", "name": "Indirect objects", "requires": ["direct-object"], "note": "She gave her brother the book. What did she give, and to whom? Have them move it (She gave the book to her brother) and find which verbs allow both shapes." },
+        { "id": "subject-complement", "name": "Complements after linking verbs", "requires": ["linking-verbs", "direct-object"], "note": "She is a doctor. Is a doctor an object? Have them notice it's the same person as she, not something she does something to. Then She is tired, with an adjective in the same slot." },
+        { "id": "pronoun-case", "name": "I or me, he or him, who or whom", "requires": ["pronoun", "direct-object"], "note": "Me and him went to the shop. Have them drop the other person and listen: me went? Then between you and I against between you and me. Who and whom work the same way: whom is the him form." },
+        { "id": "sentence-patterns", "name": "The five sentence patterns", "requires": ["transitive", "indirect-object", "subject-complement"], "note": "The baby slept. She kicked the ball. She gave him the ball. She is captain. They made her captain. Have them sort sentences from their reading into these shapes, ignoring the detail words." },
+        { "id": "diagram-core", "name": "Drawing the core of a sentence", "requires": ["sentence-patterns", "prepositional-phrase"], "note": "Strip a long sentence from their reading to its core (subject, verb, object or complement), then hang the detail words back on. Have them bracket it in the chat." },
+        { "id": "passive", "name": "The passive", "requires": ["direct-object", "perfect"], "note": "My sister broke the window; the window was broken by my sister; the window was broken. Have them turn active sentences around, then ask when you'd want the last one (when you don't know or don't want to say who)." }
+      ]
+    },
+    {
+      "name": "Clauses",
+      "about": "Sentences inside sentences, and the punctuation that joins them. This is where most writing mistakes live.",
+      "concepts": [
+        { "id": "clause", "name": "Clauses and phrases", "requires": ["finding-subject", "prepositional-phrase"], "note": "because it was late; after the game; when she arrived; under the old bridge. Have them sort these into groups with their own subject and verb (clauses) and groups without (phrases)." },
+        { "id": "compound-sentence", "name": "Joining two sentences", "requires": ["clause", "coordinating-conjunction"], "note": "It was late, so we went home. Have them join pairs of short sentences with and, but or so, and notice where the comma goes." },
+        { "id": "comma-splice", "name": "Run-ons and comma splices", "requires": ["compound-sentence"], "note": "It was late, we went home. What's wrong, if anything? Have them find four ways to fix it: a full stop, a joining word, a semicolon, or making one part depend on the other." },
+        { "id": "semicolon", "name": "The semicolon", "requires": ["comma-splice"], "note": "It was late; we went home. Have them try it between pairs and decide when it works (two whole sentences, closely tied) and when it doesn't (It was late; because we were tired)." },
+        { "id": "dependent-clause", "name": "Clauses that can't stand alone", "requires": ["clause"], "note": "We went home. Because it was late. What's wrong with the second? Have them collect the words that make a clause lean on another one: because, when, if, although, while, since, until." },
+        { "id": "complex-sentence", "name": "Main and dependent clauses together", "requires": ["dependent-clause"], "note": "We went home because it was late; because it was late, we went home. Have them find where the comma appears and when, and decide which order puts the weight where they want it." },
+        { "id": "fragments", "name": "Fragments", "requires": ["dependent-clause"], "note": "Have them find the fragments in a paragraph and fix them. Then show one a good writer used on purpose (Not a chance.) and ask why it works there." },
+        { "id": "relative-clause", "name": "Clauses that describe nouns: who, which, that", "requires": ["dependent-clause", "adjective"], "note": "The girl who lives next door; the book that I lent you. Which word does each clause describe? Have them join pairs: I have a dog. The dog snores." },
+        { "id": "restrictive", "name": "Commas that change the meaning", "requires": ["relative-clause"], "note": "My brother who lives in Paris is visiting; my brother, who lives in Paris, is visiting. How many brothers does each speaker have? Have them work out what the commas mean, and why that and which tend to split this way." },
+        { "id": "noun-clause", "name": "Clauses that act as nouns", "requires": ["dependent-clause", "noun"], "note": "What she said surprised me. I know that he left. Have them find the subject of the first (the whole clause) and replace it with it to check." },
+        { "id": "compound-complex", "name": "Long sentences with several clauses", "requires": ["complex-sentence", "compound-sentence", "relative-clause"], "note": "Take a long sentence from their reading and have them find every clause and say which ones lean on which. A good place to bracket in the chat." }
+      ]
+    },
+    {
+      "name": "Verb forms doing other jobs",
+      "about": "Verbs with -ing, -ed and to can act as nouns, adjectives and adverbs. They're where the word-jobs idea pays off.",
+      "concepts": [
+        { "id": "participle", "name": "Verb forms as adjectives (participles)", "requires": ["adjective", "perfect"], "note": "the broken window, the running water, a bored student and a boring teacher. What job do broken and running do here? Have them work out the difference between bored and boring." },
+        { "id": "participial-phrase", "name": "Participle phrases", "requires": ["participle", "clause"], "note": "Running down the hill, she tripped. Who was running? Have them build their own by joining two sentences: She ran down the hill. She tripped." },
+        { "id": "dangling-modifier", "name": "Dangling modifiers", "requires": ["participial-phrase"], "note": "Running down the hill, the house came into view. Who was running? Have them find the funny picture in sentences like this and fix them." },
+        { "id": "gerund", "name": "-ing words as nouns (gerunds)", "requires": ["participle", "noun"], "note": "Running is fun. I love swimming. Have them run the noun test on running, and contrast it with She is running." },
+        { "id": "infinitive", "name": "to + verb (infinitives)", "requires": ["gerund", "adverb"], "note": "To win is everything; I have work to do; she came to help. Have them find the job of each to-phrase (a noun's, an adjective's, an adverb's) with the tests they already have." },
+        { "id": "appositive", "name": "Appositives", "requires": ["noun", "restrictive"], "note": "My friend, a pilot, flies on Tuesdays. Have them join pairs (My friend is a pilot. My friend flies on Tuesdays.) and notice the commas around the inserted noun." }
+      ]
+    },
+    {
+      "name": "Punctuation that carries meaning",
+      "about": "The marks the learner uses every day, each with the reason behind it.",
+      "concepts": [
+        { "id": "comma-list", "name": "Commas in lists", "requires": ["coordinating-conjunction"], "note": "I'd like to thank my parents, Ayn Rand and God. Who are the parents? Have them decide whether the comma before and (the serial comma) helps, and know it's a convention some writers use and some don't." },
+        { "id": "comma-introductory", "name": "Commas after an opening", "requires": ["complex-sentence", "participial-phrase"], "note": "After dinner, we played; when the bell rang, everyone ran. Have them find what's at the front of each and why a reader needs the pause (Let's eat grandma)." },
+        { "id": "apostrophe-possession", "name": "Apostrophes for owning", "requires": ["noun"], "note": "the dog's bone, the dogs' bones, the children's toys. How many dogs in each? Have them find the rule from the examples: write the owner, then add 's, or just ' after an s that means more than one." },
+        { "id": "apostrophe-contraction", "name": "Apostrophes for missing letters", "requires": ["apostrophe-possession", "pronoun"], "note": "it's and its, you're and your. Have them expand each (it is) and notice that his, hers and its never take an apostrophe, so its works like his." },
+        { "id": "quotation-marks", "name": "Punctuating speech", "requires": ["sentence"], "note": "\"Stop,\" she said. She said, \"Stop.\" Have them copy a line of dialogue from a book and find where every mark goes." },
+        { "id": "colon", "name": "The colon", "requires": ["semicolon"], "note": "I need three things: flour, eggs and milk. She had one goal: to win. Have them work out what a reader expects after a colon (the thing the first half set up)." }
+      ]
+    },
+    {
+      "name": "Building better sentences",
+      "about": "Where grammar turns into writing. The learner uses everything so far on purpose, ideally on their own sentences.",
+      "concepts": [
+        { "id": "sentence-combining", "name": "Combining sentences", "requires": ["relative-clause", "participial-phrase", "appositive"], "note": "Give them three or four short sentences (The dog was old. It slept by the fire. It snored.) and ask for one good sentence. Then compare several versions and what each emphasizes." },
+        { "id": "parallel-structure", "name": "Parallel structure", "requires": ["coordinating-conjunction", "gerund"], "note": "She likes swimming, to run, and bikes. What sounds off? Have them make every item in the list the same kind of thing, then find the same idea in famous lines (I came, I saw, I conquered)." },
+        { "id": "active-passive-choice", "name": "Choosing active or passive", "requires": ["passive"], "note": "Mistakes were made; I made mistakes. Have them say what each speaker is doing, and pick a voice for sentences in their own writing." },
+        { "id": "strong-verbs", "name": "Strong verbs and concrete nouns", "requires": ["sentence-patterns"], "note": "She went quickly into the room; she burst into the room. Have them replace a weak verb plus an adverb with one verb, in sentences of their own." },
+        { "id": "end-focus", "name": "Putting the important part last", "requires": ["complex-sentence"], "note": "Despite everything, she won; she won, despite everything. Which one ends on the point? Have them rearrange sentences so the new or important part lands at the end." },
+        { "id": "sentence-variety", "name": "Varying sentences", "requires": ["sentence-combining", "fragments"], "note": "Take a paragraph of their own and count the words in each sentence. Have them change the rhythm: a long one, then a short one. Like this." },
+        { "id": "concision", "name": "Cutting words that do nothing", "requires": ["strong-verbs"], "note": "In order to; due to the fact that; at this point in time. Have them shorten sentences without losing anything, and notice which words were doing nothing." },
+        { "id": "clear-pronouns", "name": "Clear pronouns", "requires": ["pronoun", "sentence-combining"], "note": "Sam told his dad that he was wrong. Who was wrong? Have them find ambiguous pronouns in their own writing and fix them." },
+        { "id": "contested-rules", "name": "Rules people argue about", "requires": ["infinitive", "pronoun-case", "preposition"], "note": "To boldly go; who are you talking to?; it's me against it is I. Have them say which sound fine and which sound stiff, then explain where each old rule came from and when following it matters (formal writing, some readers)." }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { crossLanguage as mkCross } from '../../courses/macedonian/src/content/c
 import ptOverlay from '../graph/overlay.json'
 import ptParallels from '../graph/parallels.json'
 import { type Node, type Overlay, withOverlay } from './forms'
+import type { Intro, Topic } from './subjects'
 
 export interface Parallel {
   relation: string // shared, false-friend, divergent, absent
@@ -24,6 +25,7 @@ export interface Translit {
 }
 
 export interface Language {
+  kind: 'language'
   code: string
   name: string
   voice: string // how the prompt names the voice
@@ -50,6 +52,8 @@ export interface Language {
   fallback: string // the reminder's title when there's nothing better
   translit?: Translit
   typing?: string // what the tutor tells them about typing it, early on
+  topics: Topic[] // for Change topic (worker/prompt.ts lists the same ones)
+  intro: Intro
 }
 
 // The brief's sections 1 (what's different) and 2 (the lesson plan); its
@@ -79,6 +83,7 @@ const { note: _, ...ptParallelsOnly } = ptParallels as Record<string, unknown>
 
 export const LANGUAGES: Record<string, Language> = {
   pt: {
+    kind: 'language',
     code: 'pt',
     name: 'European Portuguese',
     voice: 'Portuguese (Portugal)',
@@ -111,8 +116,20 @@ export const LANGUAGES: Record<string, Language> = {
       other: '"iogurt" is lemma "iogurte", built, fix "iogurte". A Spanish or Brazilian form they wrote as Portuguese ("una", "você" in direct address) is wrong, with Portugal\'s form as the fix.',
     },
     fallback: 'A little Portuguese today?',
+    topics: [
+      { label: 'At the café', hint: 'Ordering, paying, a word with the staff' },
+      { label: 'At the grocery store', hint: 'Finding things, asking, paying' },
+      { label: 'Reading signs', hint: 'On the road and around town' },
+      { label: 'Reading a story', hint: 'Contos para a Infância, together' },
+    ],
+    intro: {
+      title: 'Olá!',
+      body: "We'll start from the very beginning, with how Portuguese sounds, and build from there. If you already know some, just say so.",
+      small: "Your tutor will ask what you'd like to talk about: the café, the grocery store, the signs you pass, or a story to read together.",
+    },
   },
   mk: {
+    kind: 'language',
     code: 'mk',
     name: 'Macedonian',
     voice: 'Macedonian',
@@ -146,6 +163,16 @@ export const LANGUAGES: Record<string, Language> = {
       other: '"kafeto" is lemma "кафе", built, fix "кафето" (Latin letters are fine; the lemma is always in Cyrillic). A Bulgarian, Serbian or Russian form they wrote as Macedonian ("съм", "я") is wrong, with the Macedonian form as the fix.',
     },
     fallback: 'A little Macedonian today?',
+    topics: [
+      { label: 'At the café', hint: 'Ordering, paying, a word with the staff' },
+      { label: 'At the grocery store', hint: 'Finding things, asking, paying' },
+      { label: 'Reading signs', hint: 'Shop fronts and street signs' },
+    ],
+    intro: {
+      title: 'Здраво!',
+      body: "We'll start from the very beginning, with the letters and how Macedonian sounds, and build from there. If you already know some, just say so.",
+      small: "Your tutor will ask what you'd like to talk about: the café, the grocery store, or the signs and shop fronts, which are the best practice there is for the letters.",
+    },
     typing:
       "They can type Macedonian with Latin letters, which turn into Cyrillic as they type (gj for ѓ, kj for ќ, dzh for џ, zh for ж, ch for ч, sh for ш). The button under the box, marked абв, turns that off so they can write English, and back on (it shows abc while it's off). Tell them about it the first time they need to type Macedonian, in a line, and again if their English comes out in Cyrillic.",
     translit: {

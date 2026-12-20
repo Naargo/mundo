@@ -1,11 +1,14 @@
 # Mundo
 
-A language tutor you chat with, at mundo.finereli.com. It teaches European
-Portuguese and Macedonian by the Thinking Method: the tutor hands over one piece at a
-time and asks the learner to build sentences they haven't seen, from the
-very beginning. It's the experiment in `../docs/ideas.md`, built in
+A tutor you chat with, at mundo.finereli.com. It teaches by the Thinking
+Method: the tutor hands over one piece at a time and asks the learner to
+work out what they haven't been told. It started as a language tutor
+(European Portuguese and Macedonian: build sentences you haven't seen,
+from the very beginning), the experiment in `../docs/ideas.md`, built in
 December 2026 after the Portuguese course app felt like it wasn't making
-Eli think.
+Eli think. Since then it also teaches subjects that aren't languages,
+anything a learner can work out by thinking and that we can lay out as a
+graph of concepts: English words and English sentences so far.
 
 Svelte 5 PWA on the pwa kit (shell, login, settings, updates in
 `shared/`, copied from Slow Reader with their `pwa-kit` headers), and a
@@ -36,13 +39,43 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
   learner's own notes (Settings > Tutor) go at the end and override it.
+- Courses: everything Mundo teaches is a course (`worker/courses.ts`),
+  either a language (`worker/languages.ts`) or a subject
+  (`worker/subjects.ts`). Each has its own conversation, map and evidence,
+  keyed by its code in the `lang` column everywhere. A learner can keep
+  several in the menu at once (`users.active`, migration 0007); each is a
+  drawer entry that opens `#/c/<code>`, and Settings > Courses switches them
+  on and off. `users.lang` is the one open last, which the daily reminder
+  uses.
+- Subjects: a learner who already half knows the answers (a native speaker
+  learning grammar) needs a different tutor and a different judge. The
+  prompt is `subjectPrompt` in `worker/prompt.ts`: the same intent, but the
+  move is to put a case in front of them that they can settle with what
+  they know (their ear, their eye), ask them to notice, predict or explain,
+  and give the idea its name only after they've found it. Each subject has
+  a brief and a staged graph in `subjects/<code>/` (`brief.md`,
+  `graph.json`): the stages with a teaching note on each concept, rendered
+  into the prompt as the map. The judge (`SUBJECT_JUDGE` in
+  `worker/graph.ts`) has no forms to find: Haiku reads each message against
+  the concept list and files built, echo or wrong per concept, with a quote
+  and a fix. Every sentence a learner writes uses grammar, so it counts only
+  what they do on purpose, and it's told that a wrong "built" is worse than
+  a missing row. In a simulated session it was still a little generous
+  (credit for a vague remark); the Monday audit has a subject version too.
+  Subjects have no voice, word list, typing or book. The tutor draws
+  sentences as text in ``` blocks (brackets with labels under them), which
+  the app sets in a fixed-width font.
+  English words (`en-words`, 43 concepts: syllables, spelling patterns, the
+  rules for endings, word parts, Latin and Greek roots) and English
+  sentences (`en-sentences`, 66 concepts: from subject and verb to clauses,
+  punctuation and writing) were written by Opus for Tom's language arts
+  (The Core's grammar stage), and Eli, Yael and Tom correct them by using
+  them: nobody reviewed them first.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to
   Cyrillic typing. Each comes from its course in `../courses/`, imported
-  as is, so the course stays the one source. A learner picks one in
-  Settings > Language; each language has its own conversation, map and
-  word list, and switching keeps the other where they left it. Bulgarian
+  as is, so the course stays the one source. Bulgarian
   isn't in yet: its course has a graph but no brief, and the brief is the
   tutor's map.
 - The language map in the prompt is sections 1 and 2 of the course
@@ -195,6 +228,17 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 
 ## Roadmap
 
+- More subjects, the ones that can be worked out from a few principles:
+  math above all (nearly all of it can be derived, and it's Tom's weak
+  spot), physics (mechanics first: predict, get it wrong, fix the model),
+  chemistry (from an element's place in the periodic table you can predict
+  how it behaves), physical geography (from latitude, winds, rain shadows
+  and rivers you can work out most of a map), the fundamentals of history (causes, with dates and names hanging
+  off them), music theory (the major scale from its step pattern, then
+  keys and chords), botany by plant families, and logic and rhetoric. Facts
+  that have to be remembered (capitals, anatomy) don't fit the method.
+- Sentence diagrams the app draws, from a marker the tutor writes, in
+  place of text in a code block.
 - Threads: several conversations for one learner and language, each on
   its own topic (the café in one, a story in another), for variety. They
   share the learner's level and memory, so a word learned in one thread

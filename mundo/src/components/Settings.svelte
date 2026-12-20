@@ -81,20 +81,38 @@
   }
 
   let switching = $state(false)
-  async function setLang(code: string) {
+  async function open(code: string) {
     switching = true
     try {
       await tutor.setLang(code)
-      location.hash = '#/'
+      location.hash = `#/c/${code}`
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e))
     } finally {
       switching = false
     }
   }
+  // In the menu or not. The last one stays.
+  async function toggle(code: string) {
+    const active = st?.active ?? []
+    const next = active.includes(code) ? active.filter((c) => c !== code) : [...active, code]
+    if (!next.length) return
+    switching = true
+    try {
+      await tutor.setActive(next)
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e))
+    } finally {
+      switching = false
+    }
+  }
+  const kinds = [
+    { kind: 'language', title: 'Languages' },
+    { kind: 'subject', title: 'Subjects' },
+  ] as const
 
   async function startOver() {
-    if (!confirm(`Start over from the beginning? The tutor forgets the whole ${tutor.language?.name ?? ''} conversation.`)) return
+    if (!confirm(`Start over from the beginning? The tutor forgets the whole ${tutor.course?.name ?? ''} conversation.`)) return
     await tutor.startOver()
     location.hash = '#/'
   }
@@ -103,7 +121,7 @@
 {#if !section}
   <SettingsPage title="Settings">
     <ul class="rows">
-      <SettingsRow href="#/settings/language" title="Language" sub={!account.user ? 'Sign in first' : !st ? '…' : (tutor.language?.name ?? '')} />
+      <SettingsRow href="#/settings/courses" title="Courses" sub={!account.user ? 'Sign in first' : !st ? '…' : st.active.map((c) => st.courses.find((x) => x.code === c)?.name).filter(Boolean).join(', ')} />
       <SettingsRow href="#/settings/tutor" title="Tutor" sub={!account.user ? 'Sign in first' : !st ? '…' : st.notes ? 'With your notes' : 'No notes yet'} />
       <SettingsRow
         href="#/settings/reminder"
@@ -118,23 +136,30 @@
       <SettingsRow href="#/settings/account" title="Account" sub={account.user ? account.user.email : 'Signed out'} />
     </ul>
   </SettingsPage>
-{:else if section === 'language'}
-  <SettingsPage title="Language" back="/settings">
+{:else if section === 'courses'}
+  <SettingsPage title="Courses" back="/settings">
     {#if !account.user}
       <section><p class="hint">Sign in first.</p></section>
     {:else if st}
-      <section>
-        <p class="hint">Each language has its own conversation, and switching keeps the other one where you left it.</p>
-        {#each st.langs as l (l.code)}
-          <button class="setting choice-row" role="radio" aria-checked={l.code === st.lang} disabled={switching} onclick={() => setLang(l.code)}>
-            <span>{l.name}</span>
-            {#if l.code === st.lang}<span class="tick" aria-hidden="true">✓</span>{/if}
-          </button>
-        {/each}
-        {#if tutor.language?.translit}
-          <p class="hint gap">You can type {tutor.language.name} with Latin letters: they turn into Cyrillic as you type (gj for ѓ, kj for ќ, dz for ѕ, dzh for џ, zh for ж, ch for ч, sh for ш). Tap the абв button under the box to turn it off for writing English.</p>
-        {/if}
-      </section>
+      <p class="hint">Each course has its own conversation and keeps your place. The ones you switch on are in the menu.</p>
+      {#each kinds as k (k.kind)}
+        <section>
+          <h3>{k.title}</h3>
+          {#each st.courses.filter((c) => c.kind === k.kind) as c (c.code)}
+            <div class="setting">
+              <button class="open" disabled={switching} onclick={() => open(c.code)}>
+                {c.name}{#if c.code === st.lang}<span class="here">&nbsp;· open</span>{/if}
+              </button>
+              <button class="switch" class:on={st.active.includes(c.code)} role="switch" aria-checked={st.active.includes(c.code)} aria-label="{c.name} in the menu" disabled={switching} onclick={() => toggle(c.code)}><span></span></button>
+            </div>
+          {/each}
+        </section>
+      {/each}
+      {#if tutor.course?.translit}
+        <section>
+          <p class="hint">You can type {tutor.course.name} with Latin letters: they turn into Cyrillic as you type (gj for ѓ, kj for ќ, dz for ѕ, dzh for џ, zh for ж, ch for ч, sh for ш). Tap the абв button under the box to turn it off for writing English.</p>
+        </section>
+      {/if}
     {/if}
   </SettingsPage>
 {:else if section === 'tutor'}
@@ -154,7 +179,7 @@
 
       <section>
         <h3>Start over</h3>
-        <p class="hint">The tutor forgets the whole {tutor.language?.name} conversation and starts again from the beginning.</p>
+        <p class="hint">The tutor forgets the whole {tutor.course?.name} conversation and starts again from the beginning.</p>
         <button class="danger-btn" onclick={startOver}>Start over</button>
       </section>
     {/if}
@@ -239,7 +264,7 @@
   .switch.on { background: var(--accent); }
   .switch.on span { transform: translateX(18px); }
   .switch:disabled { opacity: 0.6; }
-  .choice-row { width: 100%; padding: 0; border: none; border-bottom: 1px solid var(--border); background: none; font: inherit; text-align: start; cursor: pointer; }
-  .tick { color: var(--accent-text); }
+  .open { flex: 1; min-height: 48px; padding: 0; border: none; background: none; font: inherit; color: var(--text-primary); text-align: start; cursor: pointer; }
+  .here { font-size: 0.82rem; color: var(--text-secondary); }
   .link { margin-top: 12px; padding: 0; border: none; background: none; font: inherit; color: var(--accent-text); cursor: pointer; }
 </style>
