@@ -83,7 +83,10 @@ async function state(env: Env, sub: string) {
       topics: c.topics,
       intro: c.intro,
     })),
-    notes: u.notes ?? '',
+    // Their notes for each course's tutor (migration 0008).
+    notes: Object.fromEntries(
+      (await env.DB.prepare('SELECT lang, notes FROM course_notes WHERE user_sub = ?').bind(sub).all<{ lang: string; notes: string }>()).results.map((r) => [r.lang, r.notes])
+    ),
     remindAt: u.remind_at,
     totalCost: u.total_cost,
   }
@@ -122,7 +125,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
 
   if (path === '/state' && method === 'GET') return json(await state(env, sub))
   if (path === '/settings' && method === 'PUT') {
-    const b = await body<{ notes?: string; lang?: string; active?: string[]; key?: string; remindAt?: string | null }>()
+    const b = await body<{ notes?: string; course?: string; lang?: string; active?: string[]; key?: string; remindAt?: string | null }>()
     const u = await userRow(env, sub)
     if (b.remindAt === null || (typeof b.remindAt === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.remindAt)))
       await env.DB.prepare('UPDATE users SET remind_at = ?, tz = ? WHERE sub = ?').bind(b.remindAt, tz, sub).run()
@@ -134,7 +137,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     if (!active.includes(open)) open = active[0] ?? open
     if (!active.length) active = [open]
     if (b.lang || b.active) await env.DB.prepare('UPDATE users SET lang = ?, active = ? WHERE sub = ?').bind(open, JSON.stringify(active), sub).run()
-    if (typeof b.notes === 'string') await env.DB.prepare('UPDATE users SET notes = ? WHERE sub = ?').bind(b.notes.trim().slice(0, 4000) || null, sub).run()
+    if (typeof b.notes === 'string' && b.course && COURSES[b.course]) {
+      const n = b.notes.trim().slice(0, 4000)
+      await (n
+        ? env.DB.prepare('INSERT INTO course_notes (user_sub, lang, notes) VALUES (?, ?, ?) ON CONFLICT (user_sub, lang) DO UPDATE SET notes = excluded.notes').bind(sub, b.course, n)
+        : env.DB.prepare('DELETE FROM course_notes WHERE user_sub = ? AND lang = ?').bind(sub, b.course)
+      ).run()
+    }
     if (typeof b.key === 'string') {
       const key = b.key.trim()
       if (!/^sk-or-[\w-]{20,}$/.test(key)) return error("That doesn't look like an OpenRouter key (they start with sk-or-).", 400)
@@ -195,7 +204,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, url: URL
     // The tutor is Sonnet: the prompt is written and tuned for it.
     const model = MODELS[DEFAULT_MODEL]
     const mapNotes = await map(env.DB, sub, lang.code).then((m) => mapBlock(m, lang.code)).catch((e) => (console.error('map', String(e)), ''))
-    const system = tutorPrompt(lang, firstName(user), u.notes ?? '')
+    const notes = await env.DB.prepare('SELECT notes FROM course_notes WHERE user_sub = ? AND lang = ?').bind(sub, lang.code).first<string>('notes')
+    const system = tutorPrompt(lang, firstName(user), notes ?? '')
     const marks = (await env.DB.prepare('SELECT story, next, updated_at FROM reading WHERE user_sub = ? AND lang = ? AND book = ?').bind(sub, lang.code, BOOK.id).all<Mark>()).results
     const reader = new Reader(isLanguage(lang) && lang.book ? marks : [])
     const now = Date.now()

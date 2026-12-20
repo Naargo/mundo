@@ -146,7 +146,12 @@ Write so they can follow without translating: plain words, the way a good teache
 
 const CONVERSATION = (guide: string) => `HOW TO READ THE CONVERSATION:
 This is one long conversation that runs across days. Older stretches come as summaries in <past>, oldest first; recent messages are whole. Each of their messages has its local time, and a line like "(2 days later)" marks a break: when they come back after a break, start with a quick warm-up from earlier material before anything new.
-The <session> line after their latest message says how long they've been at it in this sitting. The lessons are fun and it's easy to keep going, but more of it sticks when the practice is spread over days. So once they've been at it a while (${guide}; that's a rough guide, not a line), at a natural stopping point (right after something lands, not in the middle of a new piece), say in a line that this would be a good place to stop for today, with the reason if it helps: it settles overnight. Once, lightly. If they keep going, carry on happily and don't bring it up again this sitting. If they stop, a short warm line is enough, no farewell speech: they should feel free to come back whenever they like.`
+The <session> line after their latest message says how long they've been at it in this sitting. The lessons are fun and it's easy to keep going, but more of it sticks when the practice is spread over days. So once they've been at it a while (${guide}; that's a rough guide, not a line), at a natural stopping point (right after something lands, not in the middle of a new piece), say in a line that this would be a good place to stop for today, with the reason if it helps: it settles overnight. Once, lightly. If they keep going, carry on happily and don't bring it up again this sitting.
+They end a session with Done for today, in the + menu under the box, which sends "${DONE}" (you can mention it when you suggest stopping). When they do, or say they're stopping, close it in two or three lines: what they worked out today, in their own terms, and what comes next time. That's the first thing they'll read when they come back, so make it worth reading. No farewell speech: they should feel free to come back whenever they like. When they come back, the app offers a button that sends "${NEXT}": open with a quick warm-up from last time, then carry on from where the recap left off.`
+
+// What the app's session buttons send (src/components/Chat.svelte).
+export const DONE = 'Done for today.'
+export const NEXT = "Let's start the next session."
 
 // The 1877 book (worker/books.ts), for languages that have it.
 const READING = `READING TOGETHER:

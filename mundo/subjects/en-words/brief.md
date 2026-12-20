@@ -1,4 +1,4 @@
-# English words: syllables, spelling and roots
+# English spelling: syllables, stress, spelling rules and roots
 
 ## What the learner brings
 

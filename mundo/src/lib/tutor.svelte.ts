@@ -31,7 +31,7 @@ interface State {
   lang: string // the open course
   active: string[] // the courses in the menu
   courses: Course[]
-  notes: string
+  notes: Record<string, string> // per course
   remindAt: string | null
   totalCost: number
 }
@@ -131,7 +131,7 @@ class Tutor {
     }
   }
 
-  async save(s: { notes?: string; key?: string; lang?: string; active?: string[]; remindAt?: string | null }) {
+  async save(s: { notes?: string; course?: string; key?: string; lang?: string; active?: string[]; remindAt?: string | null }) {
     this.state = await apiJson<State>('/api/settings', { method: 'PUT', body: s })
   }
 
@@ -139,11 +139,13 @@ class Tutor {
     this.state = await apiJson<State>('/api/key', { method: 'DELETE' })
   }
 
-  async startOver() {
-    await apiJson(`/api/chat?c=${this.#c}`, { method: 'DELETE' })
-    if (this.state) this.#cache.set(this.state.lang, [])
-    this.messages = []
-    this.words = null
+  async startOver(code: string) {
+    await apiJson(`/api/chat?c=${encodeURIComponent(code)}`, { method: 'DELETE' })
+    this.#cache.set(code, [])
+    if (this.messagesFor === code || this.state?.lang === code) {
+      this.show(code, [])
+      this.words = null
+    }
   }
 
   // ---- OpenRouter's sign-in (PKCE). The browser goes to openrouter.ai and

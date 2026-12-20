@@ -106,7 +106,28 @@
     if (b?.dataset.say) tutor.say(b.dataset.say)
   }
 
-  // The ... menu: each item asks first, then sends its message to the tutor.
+  // Sessions: Done for today asks the tutor for a short recap and draws the
+  // session's end; coming back, a button starts the next one. The tutor knows
+  // both messages (DONE and NEXT in worker/prompt.ts).
+  const DONE = 'Done for today.'
+  const NEXT = "Let's start the next session."
+  let now = $state(Date.now())
+  $effect(() => {
+    const t = setInterval(() => (now = Date.now()), 60_000)
+    return () => clearInterval(t)
+  })
+  const ended = (i: number) => msgs[i]?.role === 'assistant' && msgs[i - 1]?.role === 'user' && msgs[i - 1].content === DONE
+  const resting = $derived.by(() => {
+    const last = msgs.at(-1)
+    if (!last || last.role !== 'assistant' || pending || tutor.busy) return false
+    return ended(msgs.length - 1) || now - last.created_at > SESSION_GAP
+  })
+  // The button takes room from the list: keep the recap above it in view.
+  $effect(() => {
+    if (resting) scrollDown()
+  })
+
+  // The + menu: each item sends its message to the tutor, some after asking.
   const ASKS = {
     topic: { label: 'Change topic', title: 'Change topic', body: 'What would you like to talk about?', message: '' },
   }
@@ -132,7 +153,7 @@
   const live = (i: number) => i === msgs.length - 1 && !pending && !tutor.busy
   // A pause of half an hour starts a new session (GAP_MS in worker/timeline.ts).
   const SESSION_GAP = 30 * 60 * 1000
-  const newSession = (i: number) => i === 0 || msgs[i].created_at - msgs[i - 1].created_at > SESSION_GAP
+  const newSession = (i: number) => i === 0 || msgs[i].created_at - msgs[i - 1].created_at > SESSION_GAP || (msgs[i].role === 'user' && msgs[i].content === NEXT && ended(i - 1))
   const sessionLabel = (ms: number) => {
     const d = new Date(ms)
     return `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} · ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
@@ -195,6 +216,7 @@
         <div class="msg user">{@render theirs(m.content)}</div>
       {:else}
         <div class="msg assistant">{@render reply(m.content, false, live(i))}</div>
+        {#if ended(i)}<div class="session end"><span>End of session</span></div>{/if}
       {/if}
     {/each}
     {#if pending}
@@ -212,6 +234,9 @@
   </div>
 
   {#if account.user && st?.connected}
+    {#if resting}
+      <div class="next"><button class="primary" onclick={() => send(NEXT)}>Start the next session</button></div>
+    {/if}
     <div class="composer">
       <div class="box" bind:this={box}>
         <AutoTextarea
@@ -229,14 +254,13 @@
       <div class="actions">
         <div class="more">
           <button class="dots-btn" onclick={() => (menu = !menu)} aria-label="More" aria-expanded={menu} disabled={tutor.busy || !msgs.length}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           </button>
           {#if menu}
             <button class="scrim" aria-label="Close" onclick={() => (menu = false)}></button>
             <div class="menu" role="menu">
-              {#each Object.entries(ASKS) as [k, a] (k)}
-                <button role="menuitem" onclick={() => ((menu = false), (asking = k as keyof typeof ASKS))}>{a.label}</button>
-              {/each}
+              <button role="menuitem" onclick={() => ((menu = false), (asking = 'topic'))}>Change topic</button>
+              <button role="menuitem" disabled={resting} onclick={() => ((menu = false), send(DONE))}>Done for today</button>
             </div>
           {/if}
         </div>
@@ -407,7 +431,9 @@
   }
   .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .more { position: relative; }
-  .dots-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text-secondary); }
+  .dots-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text-primary); background: var(--bg-hover); }
+  .next { display: flex; justify-content: center; padding: 8px 16px 0; }
+  .menu button:disabled { opacity: 0.4; }
   .dots-btn:disabled { opacity: 0.4; }
   .script-btn { margin-inline-start: auto; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--border); color: var(--text-secondary); font-size: 0.9rem; }
   .script-btn.on { color: var(--accent-text); border-color: var(--accent); }

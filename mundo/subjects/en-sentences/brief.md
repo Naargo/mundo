@@ -1,4 +1,4 @@
-# English sentences: grammar, punctuation, and how sentences are built
+# English grammar: the parts of a sentence, punctuation, and how sentences are built
 
 ## What the learner brings
 

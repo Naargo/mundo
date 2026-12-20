@@ -8,7 +8,7 @@ from the very beginning), the experiment in `../docs/ideas.md`, built in
 December 2026 after the Portuguese course app felt like it wasn't making
 Eli think. Since then it also teaches subjects that aren't languages,
 anything a learner can work out by thinking and that we can lay out as a
-graph of concepts: English words and English sentences so far.
+graph of concepts: English spelling and English grammar so far.
 
 Svelte 5 PWA on the pwa kit (shell, login, settings, updates in
 `shared/`, copied from Slow Reader with their `pwa-kit` headers), and a
@@ -38,14 +38,18 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   sloppy spelling to set in); other typos are let go.
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
-  learner's own notes (Settings > Tutor) go at the end and override it.
+  learner's own notes for each course (Settings > Courses > the course,
+  table `course_notes`, migration 0008) go at the end and override it.
 - Courses: everything Mundo teaches is a course (`worker/courses.ts`),
   either a language (`worker/languages.ts`) or a subject
   (`worker/subjects.ts`). Each has its own conversation, map and evidence,
   keyed by its code in the `lang` column everywhere. A learner can keep
   several in the menu at once (`users.active`, migration 0007); each is a
-  drawer entry that opens `#/c/<code>`, and Settings > Courses switches them
-  on and off. `users.lang` is the one open last. A switch shows at once:
+  drawer entry that opens `#/c/<code>`. Settings > Courses lists the
+  installed ones, each with its own page (open it, notes for its tutor, in
+  the menu or not, start over), and an Add a course button for the rest.
+  Starting over lives there on purpose: it's rare, close to a debugging
+  tool. `users.lang` is the one open last. A switch shows at once:
   the app keeps each conversation it has loaded and shows it while it
   refreshes, or the loading dots, and every chat request names its course
   (`?c=`), so it never waits for the switch to be saved. Every switch lands
@@ -66,7 +70,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   what they do on purpose, and it's told that a wrong "built" is worse than
   a missing row. In a simulated session it was still a little generous
   (credit for a vague remark); the Monday audit has a subject version too.
-  A subject can have a voice (English words has a Canadian one,
+  A subject can have a voice (English spelling has a Canadian one,
   en-CA-LiamNeural, on the same Azure key): native speakers often can't
   hear stress or a weakened vowel in their own heads, so the tutor plays
   the word, in a little context when the stress depends on its job ([[a
@@ -83,9 +87,11 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   Why learn it: Eli and Tom came to understand the system under what they
   already do (the grammar stage of a classical education), not to fix a
   spelling problem, so "How it all works" is the first choice in both
-  English courses and the tutor treats a particular problem as a way in.
+  English courses (renamed from words and sentences to spelling and
+  grammar, the classical names; the codes `en-words` and `en-sentences`
+  stay, since every table is keyed by them) and the tutor treats a particular problem as a way in.
   The briefs say why it pays off, for when a learner asks (Tom did: he
-  learns words from reading). The English words brief has three kinds of
+  learns words from reading). The English spelling brief has three kinds of
   learner, by how they met words: by ear (spelling is hard), by the page
   (a reader says words wrong for years: stress is hard), and over another
   language (stress, weakened vowels and borrowed words like *entrepreneur*
@@ -115,9 +121,9 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   Brackets don't nest yet, and there's no mode for labelling every word.
   Other pictures go in ``` blocks, which the app sets in a fixed-width font,
   and a run of three underscores is a blank (*the ___ dog*), not italics.
-  English words (`en-words`, 43 concepts: syllables, spelling patterns, the
-  rules for endings, word parts, Latin and Greek roots) and English
-  sentences (`en-sentences`, 66 concepts: from subject and verb to clauses,
+  English spelling (`en-words`, 45 concepts: syllables, stress, spelling
+  patterns, the rules for endings, word parts, Latin and Greek roots,
+  borrowed words) and English grammar (`en-sentences`, 66 concepts: from subject and verb to clauses,
   punctuation and writing) were written by Opus for Tom's language arts
   (The Core's grammar stage), and Eli, Yael and Tom correct them by using
   them: nobody reviewed them first.
@@ -145,9 +151,10 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - The topic lives in the conversation, not in Settings: at the start the
   tutor asks what the learner wants to talk about (the café, the grocery
   store, reading signs, or a story) and offers it again whenever they ask,
-  or when it notices they might be ready for something new. The ...
+  or when it notices they might be ready for something new. The +
   menu at the bottom left, under the input box, has Change topic, so a
-  new learner can see that switching is possible: a popup with the topics
+  new learner can see that switching is possible, and Done for today
+  (Sessions below). Change topic opens a popup with the topics
   (or something else, typed) that sends "Let's switch topic: Reading
   signs.".
 - `{{choose: a | b}}` as the last line of a reply shows buttons under it
@@ -226,7 +233,13 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   new grammar better than Sonnet and knew Portugal's forms, while Haiku
   dropped *ter de*. Words are Haiku's: it got every form right.
 - Sessions: a pause of 30 minutes draws a dated separator, and the tutor
-  gets `<session minutes=...>` after the latest message. Somewhere past
+  gets `<session minutes=...>` after the latest message. Done for today
+  (the + menu) sends "Done for today."; the tutor closes in two or three
+  lines, what they worked out and what comes next, and the app draws End
+  of session under it. After that, or after any pause of 30 minutes, a
+  Start the next session button sits above the box and sends "Let's start
+  the next session.", which the tutor opens with a warm-up. Both texts are
+  DONE and NEXT in `worker/prompt.ts` and `src/components/Chat.svelte`. Somewhere past
   twenty minutes, at a natural stopping point, it says once, lightly, that
   this would be a good place to stop for today. The lessons are fun enough
   that people binge (Tom did), and more sticks when practice is spread

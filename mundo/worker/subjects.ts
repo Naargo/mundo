@@ -68,9 +68,9 @@ export const SUBJECTS: Record<string, Subject> = {
   'en-words': {
     kind: 'subject',
     code: 'en-words',
-    name: 'English words',
+    name: 'English spelling',
     speech: { voice: 'en-CA-LiamNeural', locale: 'en-CA', name: 'Canadian English' },
-    about: 'English words: syllables, spelling rules and roots',
+    about: 'English spelling: syllables, stress, spelling rules and roots',
     learner: NATIVE,
     brings:
       "They already read and write English, so they've met almost every pattern thousands of times: their eye knows that *hoping* and *hopping* are different words and roughly why, even if they've never said the rule. And their ear hears the syllables and the stress of any word they say.",
@@ -108,8 +108,8 @@ Otherwise write a word split into syllables with hyphens (*rab-bit*), a root or 
   'en-sentences': {
     kind: 'subject',
     code: 'en-sentences',
-    name: 'English sentences',
-    about: 'English sentences: grammar, punctuation, and how sentences are built',
+    name: 'English grammar',
+    about: 'English grammar: the parts of a sentence, punctuation, and how sentences are built',
     learner: NATIVE,
     brings:
       "They already speak English, so their ear settles almost any question of grammar before they can say why: they know *the dog bit the man* and *the man bit the dog* are different news, and that *him and me went* sounds wrong in an essay. What they lack is names for what their ear does, and a model of the sentence they can reason with when the ear isn't sure.",

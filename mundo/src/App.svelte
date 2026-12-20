@@ -30,7 +30,9 @@
 
   const view = $derived(router.route.view)
   const section = $derived(router.route.view === 'settings' ? router.route.section : undefined)
-  const titles = { courses: 'Courses', tutor: 'Tutor', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
+  const course = $derived(router.route.view === 'settings' ? router.route.course : undefined)
+  const titles = { courses: 'Courses', course: 'Course', reminder: 'Daily reminder', openrouter: 'OpenRouter', account: 'Account' }
+  const sectionTitle = $derived(section === 'course' ? (tutor.state?.courses.find((c) => c.code === course)?.name ?? 'Course') : section ? titles[section] : '')
   // A course in the menu opens its own conversation (/c/<code>).
   const wanted = $derived(router.route.view === 'chat' ? router.route.course : undefined)
   $effect(() => {
@@ -49,7 +51,7 @@
 
 <div class="shell">
   {#if view === 'settings' && section}
-    <TopBar leading="back" title={titles[section]} onleading={() => router.back('/settings')} />
+    <TopBar leading="back" title={sectionTitle} onleading={() => router.back(section === 'course' ? '/settings/courses' : '/settings')} />
   {:else if view === 'settings'}
     <TopBar leading="back" title="Settings" onleading={() => router.back('/')} />
   {:else if view === 'words'}
@@ -59,7 +61,7 @@
   {/if}
   <div class="body">
     {#if view === 'settings'}
-      <div class="scroll"><Settings {section} /></div>
+      <div class="scroll"><Settings {section} {course} /></div>
     {:else if view === 'words'}
       <div class="scroll"><Words /></div>
     {:else}
