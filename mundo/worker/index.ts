@@ -13,7 +13,7 @@ import { pushRoutes, sendDue } from './reminders'
 import { alertIfNear, judge, map, mapBlock } from './graph'
 import { AUDIT_CRON, auditAll } from './audit'
 import { type SpeechEnv, say } from './speech'
-import { guideTool } from './guide'
+import { guideTool, usedLine } from './guide'
 import appGuide from '../docs/app-guide.md'
 
 export interface Env extends SpeechEnv {
@@ -304,7 +304,7 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
       text = text.replace(/\n{3,}/g, '\n\n').trim()
       // The history keeps only what the tutor said, so a note records that it
       // read the guide; otherwise it rechecks next turn. The app hides it.
-      if (text && r.used.length) text = `<used tool="${r.used.join(' ')}"/>\n${text}`
+      if (text) text = usedLine(r.used) + text
       if (!text) throw new ModelError('The tutor sent back nothing. Try again.', 'model')
       const now = Date.now()
       await env.DB.batch([

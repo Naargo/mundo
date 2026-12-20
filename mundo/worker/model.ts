@@ -90,11 +90,10 @@ export interface Usage {
 
 // A tool the model can call mid-reply: its definition, in OpenAI's shape,
 // and what runs when it's called. The result goes back as text and the
-// reply carries on in the same stream (worker/guide.ts has the app guide).
-export interface Tool {
-  definition: { type: 'function'; function: { name: string; description: string; parameters: Record<string, unknown> } }
-  run: (args: Record<string, unknown>) => Promise<string> | string
-}
+// reply carries on in the same stream (worker/guide.ts, the pwa kit's
+// guide item, has the app guide).
+export type { AgentTool as Tool } from './guide'
+import type { AgentTool as Tool } from './guide'
 type ToolDelta = { index?: number; id?: string; function?: { name?: string; arguments?: string } }
 
 // A streamed reply: each piece goes to onPiece; resolves with the whole text

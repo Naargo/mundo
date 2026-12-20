@@ -116,8 +116,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   the full stop, and the session didn't end.
 - The app guide (`docs/app-guide.md`): what the learner sees and can do,
   written for the tutor, which reads it with the `app_guide` tool when
-  they ask about the app (`worker/guide.ts`, kept free of Mundo so it can
-  move into the pwa kit; `worker/model.ts` runs tool calls mid-stream).
+  they ask about the app (`worker/guide.ts`, the pwa kit's `guide` item,
+  promoted from here; `worker/model.ts` runs tool calls mid-stream).
   Before it, the tutor told Eli to use the "... menu" after the button
   had become +, because the prompt still described the old one. A reply that used it is saved with a `<used tool="app_guide"/>`
   line the app hides, so next turn the tutor knows it read the guide and
@@ -331,8 +331,6 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - The tutor acting in the app, not only describing it: starting the next
   session, changing a setting, adding a course, as tools like
   `app_guide`, each confirmed by the learner.
-- The app guide and its tool in the pwa kit, for every app with an
-  embedded agent.
 - More sentence tools: a tag mode (a label for every word, from a palette
   the tutor offers), brackets inside brackets for clauses, and sentence
   diagrams drawn from the brackets.
