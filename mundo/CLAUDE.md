@@ -27,7 +27,15 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   twenty minutes" kept the tutor from suggesting a stop at a perfect
   moment 19 minutes in, and "hand over the tool" let it hand over *tenho
   fome* whole. When a reply feels off, sharpen the intent or add an
-  example before adding a rule. Sound
+  example before adding a rule. Feedback tends to arrive one incident at
+  a time, and a patch per incident turns the prompt into a checklist: in
+  December 2026 the subject prompt had grown to fourteen commands, two of
+  them citing a single lesson, and its reminder after every message was
+  three restrictions. A review folded them into the principle each one
+  served ("make every question easy to take in", "their questions come
+  first", "mark the turns"), said outright that it's a conversation, not a
+  quiz, and made the reminder an intent. Do that review again whenever
+  patches pile up. Sound
   stays in every step (European Portuguese swallows so much that reading
   isn't hearing). When a learner asks for something, the tutor bends the
   plan to it but doesn't drop it, and explains the method and asks for a

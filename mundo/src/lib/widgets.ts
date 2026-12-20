@@ -48,7 +48,7 @@ export const WIDGETS: Record<string, Widget> = {
     name: 'pick',
     place: 'block',
     tutor: () =>
-      `{{pick: adjectives | The old dog barked at the mailman.}}: they tap the words you name in the sentence, and the app shows "Tap the adjectives". One kind of word at a time. The label is what they read, so word it as the task in their terms, and use a name only once they've found what it names: while they're still working out what a verb is, {{pick: word that changed | Yesterday my brother fed the old cat.}}.`,
+      `{{pick: adjectives | The old dog barked at the mailman.}}: they tap the words you name in the sentence. The label is what they read ("Tap the adjectives"), so word it as the task, in names they already have ("the word that changed", before they know it's a verb).`,
     reads: '*old* is a word they picked',
   },
   bracket: {
