@@ -118,8 +118,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   written for the tutor, which reads it with the `app_guide` tool when
   they ask about the app (`worker/guide.ts`, kept free of Mundo so it can
   move into the pwa kit; `worker/model.ts` runs tool calls mid-stream).
-  Before it, the tutor told Eli to use the "... menu" months after it
-  became +. A reply that used it is saved with a `<used tool="app_guide"/>`
+  Before it, the tutor told Eli to use the "... menu" after the button
+  had become +, because the prompt still described the old one. A reply that used it is saved with a `<used tool="app_guide"/>`
   line the app hides, so next turn the tutor knows it read the guide and
   doesn't recheck. Keep the guide current: whenever you change what the
   learner sees, change the guide in the same commit.
