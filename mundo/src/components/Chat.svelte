@@ -5,8 +5,9 @@
   import { tick } from 'svelte'
   import { account, login } from '../lib/account.svelte'
   import { tutor } from '../lib/tutor.svelte'
-  import { parts } from '../lib/markdown'
+  import { mine, parts } from '../lib/markdown'
   import Passage from './Passage.svelte'
+  import Sentence from './Sentence.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
   import { translit } from '../lib/translit'
 
@@ -138,10 +139,18 @@
   }
 </script>
 
+{#snippet theirs(content: string)}
+  {#each mine(content) as p, k (k)}
+    {#if p.kind === 'show'}<Sentence show={p.text} />{:else}<p>{p.text}</p>{/if}
+  {/each}
+{/snippet}
+
 {#snippet reply(content: string, streaming: boolean, choose: boolean)}
   {#each parts(content, streaming) as p, k (k)}
     {#if p.kind === 'text'}{@html p.html}
     {:else if p.kind === 'passage'}<Passage {p} />
+    {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
+    {:else if p.kind === 'show'}<Sentence show={p.text} />
     {:else if choose}
       <div class="choices">
         {#each p.options as o (o)}<button class="choice" onclick={() => send(o)}>{o}</button>{/each}
@@ -179,13 +188,13 @@
     {#each msgs as m, i (m.seq)}
       {#if newSession(i)}<div class="session"><span>{sessionLabel(m.created_at)}</span></div>{/if}
       {#if m.role === 'user'}
-        <div class="msg user"><p>{m.content}</p></div>
+        <div class="msg user">{@render theirs(m.content)}</div>
       {:else}
         <div class="msg assistant">{@render reply(m.content, false, live(i))}</div>
       {/if}
     {/each}
     {#if pending}
-      <div class="msg user"><p>{pending.mine}</p></div>
+      <div class="msg user">{@render theirs(pending.mine)}</div>
       <div class="msg assistant">
         {#if pending.reply}{@render reply(pending.reply, true, false)}{:else}<span class="dots"><i></i><i></i><i></i></span>{/if}
       </div>

@@ -49,6 +49,15 @@ function map(brief: string, g: Graph) {
 }
 const nodes = (g: Graph): Node[] => g.stages.flatMap((s) => s.concepts.map((c) => ({ id: c.id, kind: 'concept', name: c.name, requires: c.requires })))
 
+// How the judge and the audit read an answer sent from a sentence to tap
+// (src/lib/sentence.ts).
+export const TOOLS_NOTE =
+  'Answers they gave by tapping look like {{show: ...}}: *old* is a word they picked, [my little sister](subject) a group they bracketed and labelled, rab|bit a word they split, and ^ marks the part they said is loud. The tutor\'s {{pick: ...}}, {{bracket: ...}} or {{split: ...}} just before says what they were asked to do.'
+
+// Showing a correction the same way, for both English courses.
+const SHOW =
+  "Their answer comes back as a {{show: ...}} line. To show an answer or a correction the same way, after they've tried and never before, write a {{show: ...}} line yourself."
+
 const NATIVE = (name: string) =>
   `${name} speaks English as their first language and reads well. They may be young or an adult; the conversation will tell you, and their notes may say.`
 
@@ -63,8 +72,11 @@ export const SUBJECTS: Record<string, Subject> = {
       "They already read and write English, so they've met almost every pattern thousands of times: their eye knows that *hoping* and *hopping* are different words and roughly why, even if they've never said the rule. And their ear hears the syllables and the stress of any word they say.",
     example:
       'Tutor: "*hop* becomes *hopping*, but *hope* becomes *hoping*. Say both words out loud. What\'s different about the *o*?" They say the *o* in *hope* says its name. Tutor: "So what is the second *p* in *hopping* doing?" They guess it keeps the *o* short. Tutor: "Try it: what does *tap* become with *-ing*? And *tape*?"',
-    writing:
-      'Write a word split into syllables with hyphens (*rab-bit*), a root or an affix in bold (**port**), and a word built from parts with plus signs (*hope + ing = hoping*).',
+    writing: `Typing an answer about letters is slow on a phone, so give them words to tap instead. Write it on a line of its own at the end of your message:
+- {{split: syllables | rabbit napkin robot}}: they tap between letters to split each word. Add stress ({{split: syllables, stress | record}}) and they also tap the loud part. Use {{split: parts | unhelpful replay}} for word parts.
+- {{pick: suffixes | The careful hikers walked slowly.}}: they tap the words you name in a sentence.
+Use one when the question is about where a word splits or which words fit; ask in words when you want them to explain, predict or spell. A split answer looks like rab|bit, with ^ before the loud part (^rab|bit). ${SHOW}
+Otherwise write a word split into syllables with hyphens (*rab-bit*), a root or an affix in bold (**port**), and a word built from parts with plus signs (*hope + ing = hoping*).`,
     map: map(wordsBrief, wordsGraph as Graph),
     nodes: nodes(wordsGraph as Graph),
     topics: [
@@ -95,8 +107,11 @@ export const SUBJECTS: Record<string, Subject> = {
       "They already speak English, so their ear settles almost any question of grammar before they can say why: they know *the dog bit the man* and *the man bit the dog* are different news, and that *him and me went* sounds wrong in an essay. What they lack is names for what their ear does, and a model of the sentence they can reason with when the ear isn't sure.",
     example:
       'Tutor: "*The dog bit the man.* *The man bit the dog.* Same words. Who\'s in trouble in each, and how do you know?" They say the one before *bit* is the one doing the biting. Tutor: "That\'s the subject: the one the sentence is about, usually the one doing it. Find it here: *Yesterday my little sister broke the window.*"',
-    writing:
-      'When a picture of a sentence helps, set it out as text in a code block (a line of three backticks before and after), which shows in a fixed-width font. Put each part of the sentence in square brackets with its job on the line below:\n```\n[My little sister] [broke] [the window]\n subject            verb    object\n```\nKeep a picture narrow enough for a phone, about 36 characters. Bold the word you\'re asking about (*The **old** dog barked*).',
+    writing: `Typing "old is an adjective, dog is a noun" is slow on a phone, so give them the sentence to tap instead. Write it on a line of its own at the end of your message:
+- {{pick: adjectives | The old dog barked at the mailman.}}: they tap the words you name. One kind of word at a time.
+- {{bracket: subject, predicate | My little sister broke the window.}}: they tap the first and last word of each group, then pick its label from the ones you list. With one label, every group gets it.
+Use one whenever the question is which words in a sentence do what; ask in words when you want them to explain, predict or write. Groups don't nest, so for a group inside a group, ask about one level at a time. Keep it to sentences of about fifteen words or fewer. Their answer looks like *old* for a word they picked and [My little sister](subject) for a group. ${SHOW}
+In your own writing, bold the word you're asking about (*The **old** dog barked*). For any other picture, a code block (three backticks on a line before and after) shows in a fixed-width font.`,
     map: map(sentencesBrief, sentencesGraph as Graph),
     nodes: nodes(sentencesGraph as Graph),
     topics: [

@@ -62,9 +62,27 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   what they do on purpose, and it's told that a wrong "built" is worse than
   a missing row. In a simulated session it was still a little generous
   (credit for a vague remark); the Monday audit has a subject version too.
-  Subjects have no voice, word list, typing or book. The tutor draws
-  sentences as text in ``` blocks (brackets with labels under them), which
-  the app sets in a fixed-width font.
+  Subjects have no voice, word list, typing or book.
+- Sentences to tap (`src/lib/sentence.ts`, `src/components/Sentence.svelte`).
+  Typing "old is an adjective" on a phone gets in the way of the thinking,
+  so the tutor can write a tool on a line of its own and the app draws it
+  as words to tap: `{{pick: adjectives | The old dog barked.}}` (tap the
+  words), `{{bracket: subject, predicate | My sister broke it.}}` (tap the
+  first and last word of a group, then pick its label), and `{{split:
+  syllables, stress | rabbit robot}}` (tap between letters to split, and
+  the loud part). Only the latest reply's tool is live. Send posts the
+  answer as a `{{show: ...}}` line (`*old*` picked, `[My sister](subject)`
+  a group, `rab|bit` a split, `^` before the loud part), plus anything typed
+  in the box; the learner's bubble draws it again, and the tutor writes
+  `{{show: ...}}` itself to show a correction. The app never grades: the
+  tutor reads the answer like anything typed, and the judge and the audit
+  are told the notation (`TOOLS_NOTE` in `worker/subjects.ts`). Each
+  subject's `writing` says which tools it has. In tests the tutor used them
+  unprompted (*rabbit* against *robot* to split) and handled a wrong pick
+  well (one word off, one missing, a test to run, the sentence again).
+  Brackets don't nest yet, and there's no mode for labelling every word.
+  Other pictures go in ``` blocks, which the app sets in a fixed-width font,
+  and a run of three underscores is a blank (*the ___ dog*), not italics.
   English words (`en-words`, 43 concepts: syllables, spelling patterns, the
   rules for endings, word parts, Latin and Greek roots) and English
   sentences (`en-sentences`, 66 concepts: from subject and verb to clauses,
@@ -237,8 +255,9 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   off them), music theory (the major scale from its step pattern, then
   keys and chords), botany by plant families, and logic and rhetoric. Facts
   that have to be remembered (capitals, anatomy) don't fit the method.
-- Sentence diagrams the app draws, from a marker the tutor writes, in
-  place of text in a code block.
+- More sentence tools: a tag mode (a label for every word, from a palette
+  the tutor offers), brackets inside brackets for clauses, and sentence
+  diagrams drawn from the brackets.
 - Threads: several conversations for one learner and language, each on
   its own topic (the café in one, a story in another), for variety. They
   share the learner's level and memory, so a word learned in one thread

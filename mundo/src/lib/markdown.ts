@@ -3,6 +3,8 @@
 // to hear, which become buttons that play them. Everything is escaped first;
 // only these come back as markup, and only http(s) links. Adapted from Slow
 // Reader's lib/markdown.ts.
+import { type Task, type Tool, task } from './sentence'
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const SPEAKER = '<svg class="ear" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>'
@@ -14,6 +16,8 @@ function inline(s: string): string {
     says.push(t.trim())
     return `\u0000${says.length - 1}\u0000`
   })
+  // A blank to fill in (the ___ dog) isn't emphasis: keep it out of the way.
+  s = s.replace(/_{3,}/g, '\u0001')
   let h = esc(s)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
@@ -21,6 +25,7 @@ function inline(s: string): string {
     .replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1<i>$2</i>')
     .replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<i>$2</i>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+  h = h.replace(/\u0001/g, '___')
   h = h.replace(/\u0000(\d+)\u0000/g, (_, i: string) => {
     const t = esc(says[Number(i)].replace(/\*/g, ''))
     return `<button type="button" class="say" data-say="${t}">${t}${SPEAKER}</button>`
@@ -94,14 +99,18 @@ export function markdown(src: string): string {
 
 // A reply in pieces: the tutor's writing, passages of the book (put in by
 // the server where the tutor wrote {{read ...}} or {{next}}, see
-// worker/books.ts), and {{choose: a | b}} buttons.
+// worker/books.ts), {{choose: a | b}} buttons, and sentences to tap
+// ({{pick: ...}}, {{bracket: ...}}, {{split: ...}} and {{show: ...}}, see
+// lib/sentence.ts).
 export type Part =
   | { kind: 'text'; html: string }
+  | { kind: 'tool'; task: Task }
+  | { kind: 'show'; text: string }
   | { kind: 'passage'; story: string; n: number; of: number; title: string; en: string; lines: string[][] }
   | { kind: 'choices'; options: string[] }
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
-const CHOOSE = /^\{\{\s*choose:\s*([^}]*)\}\}\s*$/gm
+const MARKER = /^\{\{\s*(choose|pick|bracket|split|show):\s*([^}]*)\}\}\s*$/gm
 
 const attrs = (s: string) => Object.fromEntries([...s.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
 
@@ -130,10 +139,13 @@ export function parts(src: string, streaming = false): Part[] {
   const out: Part[] = []
   const text = (t: string) => {
     let last = 0
-    for (const m of t.matchAll(CHOOSE)) {
+    for (const m of t.matchAll(MARKER)) {
       if (m.index! > last) pushText(t.slice(last, m.index))
-      const options = m[1].split('|').map((o) => o.trim()).filter(Boolean)
-      if (options.length) out.push({ kind: 'choices', options })
+      if (m[1] === 'choose') {
+        const options = m[2].split('|').map((o) => o.trim()).filter(Boolean)
+        if (options.length) out.push({ kind: 'choices', options })
+      } else if (m[1] === 'show') out.push({ kind: 'show', text: m[2].trim() })
+      else out.push({ kind: 'tool', task: task(m[1] as Tool, m[2]) })
       last = m.index! + m[0].length
     }
     pushText(t.slice(last))
@@ -154,3 +166,17 @@ export function parts(src: string, streaming = false): Part[] {
 
 // A sentence of the book, as HTML: escaped, with its *italics*.
 export const bookText = (s: string) => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>')
+
+// The learner's own message: plain text, and any answer they sent from a
+// sentence to tap, drawn again.
+export function mine(src: string): Array<{ kind: 'plain' | 'show'; text: string }> {
+  const out: Array<{ kind: 'plain' | 'show'; text: string }> = []
+  let last = 0
+  for (const m of src.matchAll(/^\{\{\s*show:\s*([^}]*)\}\}\s*$/gm)) {
+    if (src.slice(last, m.index).trim()) out.push({ kind: 'plain', text: src.slice(last, m.index).trim() })
+    out.push({ kind: 'show', text: m[1].trim() })
+    last = m.index! + m[0].length
+  }
+  if (src.slice(last).trim()) out.push({ kind: 'plain', text: src.slice(last).trim() })
+  return out
+}

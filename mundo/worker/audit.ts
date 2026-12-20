@@ -6,7 +6,7 @@
 import { MODELS, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
 import type { Language } from './languages'
-import type { Subject } from './subjects'
+import { type Subject, TOOLS_NOTE } from './subjects'
 import { courseOf } from './courses'
 
 export const AUDIT_CRON = '41 3 * * 1'
@@ -30,6 +30,7 @@ const SUBJECT_SYSTEM = (s: Subject) => `You check the work of a cheaper model th
 - echo: they said back what the tutor had just told them, or answered a question that gave the answer away.
 - wrong: they tried and got it wrong; "fix" has the right answer.
 - claim: they said they know it.
+${TOOLS_NOTE}
 ${s.judge.incidental}
 Rows can also be plain mistakes: a concept the message doesn't show, or the wrong concept for what it shows.
 
