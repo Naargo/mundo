@@ -218,7 +218,7 @@
         <div class="msg user">{@render theirs(m.content)}</div>
       {:else}
         <div class="msg assistant">{@render reply(m.content, false, live(i))}</div>
-        {#if ended(i)}<div class="session end"><span>End of session</span></div>{/if}
+        {#if ended(i)}<div class="session end"><span>End of session · {sessionLabel(m.created_at)}</span></div>{/if}
       {/if}
     {/each}
     {#if pending}

@@ -39,7 +39,7 @@ something needs doing, tell them where to do it, in a line.
 ## Sessions
 
 - Done for today, in the + menu (or your button), asks you for a short
-  recap, and an End of session line follows it.
+  recap, and an End of session line follows it, with the date and time.
 - After that, or whenever they come back after half an hour, a Start the
   next session button appears under the last message. They can also just
   type.
