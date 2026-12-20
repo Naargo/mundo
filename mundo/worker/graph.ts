@@ -42,10 +42,13 @@ const bounded = (ph: string) => new RegExp(`(?<![\\p{L}])${ph.replace(/[.*+?^${}
 
 // The cells the index finds in a text: phrases first (se faz favor), then
 // single words, with accents or without.
-function find(g: Graph, text: string): Array<{ form: string; cells: Cell[]; noAccent: boolean }> {
+// A match without accents is a guess, not a match: "da" (of the) isn't "dá"
+// (gives) with the accent left off. The judge decides which it is.
+type Found = { form: string; cells: Cell[]; noAccent: boolean; spelled?: string }
+function find(g: Graph, text: string): Found[] {
   const { index, lang } = g
   let low = text.toLowerCase()
-  const out: Array<{ form: string; cells: Cell[]; noAccent: boolean }> = []
+  const out: Found[] = []
   const phrases = [...index.exact.keys()].filter((k) => k.includes(' ')).sort((a, b) => b.length - a.length)
   for (const ph of phrases) {
     const re = bounded(ph)
@@ -57,7 +60,7 @@ function find(g: Graph, text: string): Array<{ form: string; cells: Cell[]; noAc
   for (const t of low.match(TOKEN) ?? []) {
     const hit = index.exact.get(t)
     if (hit) out.push({ form: t, cells: hit, noAccent: false })
-    else if (index.folded.get(lang.fold(t))) out.push({ form: t, cells: index.folded.get(lang.fold(t))!, noAccent: true })
+    else if (index.folded.get(lang.fold(t))) out.push({ form: t, cells: index.folded.get(lang.fold(t))!, noAccent: true, spelled: index.spelled.get(lang.fold(t)) })
   }
   return out
 }
@@ -75,7 +78,7 @@ const JUDGE = (lang: Language, grammar: Node[]) => `You track what a learner of 
 For each found cell (by its number i), say:
 - "built": they produced it themselves, right for what they meant.
 - "echo": they repeated it from the tutor's message just before (copying, or saying it back to practise).
-- "wrong": this word itself is the wrong form or the wrong word for what they meant (${lang.judge.wrong}); put the right form of this word in "fix". If this word is right and the mistake is elsewhere in the message, this cell is "built" and the mistake goes on its own cell. A typo or a missing accent that leaves the word recognizable (${lang.judge.typos}) is not wrong: it's "built" (or "echo"), with the spelling in "fix".
+- "wrong": this word itself is the wrong form or the wrong word for what they meant (${lang.judge.wrong}); put the right form of this word in "fix". If this word is right and the mistake is elsewhere in the message, this cell is "built" and the mistake goes on its own cell. A typo or a missing accent that leaves the word recognizable (${lang.judge.typos}) is not wrong: it's "built" (or "echo"), with the spelling in "fix". A cell found without its accent may also be a different word that's spelled without one${lang.judge.unaccented ? ` (${lang.judge.unaccented})` : ''}: then skip the cell and list the word under "other".
 - "skip": it isn't this cell here. A form that fits two cells counts only for the one they meant: ${lang.judge.skip}. Also skip words they only quote to ask about ("what does this word mean?") and English words that happen to look like ${lang.name}.
 
 Then list what else the message shows:
@@ -131,11 +134,15 @@ function distance(a: string, b: string): number {
   }
   return d[b.length]
 }
+// An accent that makes another word (dá for da, e for é) is a real mistake:
+// the form they wrote is itself a word the graph knows.
 function noop(g: Graph, v: Verdict, form: string, fix?: string): Verdict {
   if (v !== 'wrong') return v
-  const a = g.lang.fold(form.toLowerCase().trim())
+  const raw = form.toLowerCase().trim()
+  const a = g.lang.fold(raw)
   const b = g.lang.fold((fix ?? '').toLowerCase().trim())
-  if (!b || a === b) return 'built'
+  if (!b || raw === (fix ?? '').toLowerCase().trim()) return 'built'
+  if (a === b) return g.index.exact.has(raw) ? v : 'built'
   if (a.length >= 5 && !g.known.has(a) && distance(a, b) <= 2) return 'built'
   return v
 }
@@ -173,7 +180,7 @@ function clean(n: Node, keys: Set<string>): Node {
 
 // Adds words Haiku hasn't seen in the graph. Returns the cost.
 async function extend(db: D1Database, g: Graph, key: string, words: string[]): Promise<number> {
-  const want = [...new Set(words.filter((w): w is string => typeof w === 'string' && !!w.trim()).map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.index.folded.has(g.lang.fold(w)) && !g.byId.has(w)).slice(0, 40)
+  const want = [...new Set(words.filter((w): w is string => typeof w === 'string' && !!w.trim()).map((w) => w.toLowerCase()))].filter((w) => !g.index.exact.has(w) && !g.byId.has(w)).slice(0, 40)
   if (!want.length) return 0
   const grammar = g.nodes.filter(isGrammar)
   const r = await complete(key, WORKHORSE, EXTEND(g.lang, g.keys, grammar), `Write nodes for: ${want.join(', ')}`, 6000)
@@ -240,7 +247,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
     const user = turns
       .map((t, n) => {
         const list = t.found.flatMap((f) => f.cells.map((c) => ({ f, c })))
-        return `## ${n + 1}\nTutor before: ${t.tutor || '(nothing)'}\nLearner: ${t.text}\nFound cells:\n${list.map(({ f, c }, i) => `${i}. "${f.form}"${f.noAccent ? ' (no accent)' : ''} = ${c.concept} × ${c.key}`).join('\n') || '(none)'}`
+        return `## ${n + 1}\nTutor before: ${t.tutor || '(nothing)'}\nLearner: ${t.text}\nFound cells:\n${list.map(({ f, c }, i) => `${i}. "${f.form}"${f.noAccent ? ` (found without its accent: the graph has "${f.spelled ?? '?'}", which may be another word)` : ''} = ${c.concept} × ${c.key}`).join('\n') || '(none)'}`
       })
       .join('\n\n')
     const r = await complete(key, WORKHORSE, JUDGE(g.lang, grammar), user, 4000)
@@ -248,6 +255,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
     const out = json<Judgement[]>(r.text)
     if (!out) throw new Error('judge: no JSON')
     const lemmas: string[] = []
+    const filed = new Set<string>() // seq and form of every cell with a verdict
     for (const j of out) {
       const t = turns[j.n - 1]
       if (!t) continue
@@ -256,7 +264,8 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
         v !== 'skip' && ['built', 'echo', 'wrong'].includes(v) && rows.push({ seq: t.seq, concept, key, kind: v, form, fix: fix ?? null, day: t.day, created_at: t.at })
       for (const c of j.cells ?? []) {
         const hit = list[c.i]
-        if (hit) add(hit.c.concept, hit.c.key, noop(g, c.v, hit.f.form, c.fix), hit.f.form, hit.f.noAccent && !c.fix ? 'accent' : c.fix)
+        if (hit && c.v !== 'skip') filed.add(`${t.seq}\t${hit.f.form}`)
+        if (hit) add(hit.c.concept, hit.c.key, noop(g, c.v, hit.f.form, c.fix), hit.f.form, hit.f.noAccent && !c.fix ? hit.f.spelled : c.fix)
       }
       for (const gr of j.grammar ?? []) if (g.byId.has(gr.id) && isGrammar(g.byId.get(gr.id)!)) add(gr.id, 'grammar', gr.v, null, gr.fix)
       for (const o of j.other ?? []) if (typeof o.lemma === 'string') lemmas.push(o.lemma)
@@ -272,7 +281,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
       for (const o of j.other ?? []) {
         if (o.v === 'skip' || !o.lemma) continue
         // Already filed as a found cell: Haiku sometimes lists it twice.
-        if (t.found.some((f) => f.form === o.form.toLowerCase())) continue
+        if (filed.has(`${t.seq}\t${o.form.toLowerCase()}`)) continue
         const node = g.byId.get(o.lemma.toLowerCase()) ?? g.index.exact.get(o.lemma.toLowerCase())?.map((c) => g.byId.get(c.concept)).find(Boolean)
         if (!node) continue
         const cell = o.v !== 'wrong' && find(g, o.form).flatMap((f) => f.cells).find((c) => c.concept === node.id)
@@ -358,6 +367,7 @@ export interface LearnerMap {
   frontier: Array<{ id: string; name: string }>
   languages: string[] // other languages they say they know some of (pt-BR, es)
   recent: string[] // concepts with evidence in the last day
+  accents: string[] // accents they left off lately: "terrivel → terrível"
   added: number // words added to the graph at runtime
 }
 
@@ -398,6 +408,14 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
     total: goal.length,
     frontier: goal.filter((n) => !reachedIds.has(n.id) && ready(n)).map((n) => ({ id: n.id, name: n.name })),
     languages: [...new Set(ev.filter((e) => e.concept.startsWith('lang:')).map((e) => e.concept.slice(5)))],
+    accents: [
+      ...new Set(
+        ev
+          .filter((e) => now - e.created_at < 14 * 86400_000 && e.form && e.fix && e.kind !== 'wrong' && e.form !== e.fix.toLowerCase() && g.lang.fold(e.form) === g.lang.fold(e.fix.toLowerCase()))
+          .sort((a, b) => b.created_at - a.created_at)
+          .map((e) => `${e.form} → ${e.fix}`)
+      ),
+    ].slice(0, 5),
     recent: [...new Set(ev.filter((e) => now - e.created_at < 86400_000 && e.kind !== 'shown').flatMap((e) => [e.concept, e.key]))].filter((id) => g.byId.has(id)),
     added: g.added,
   }
@@ -421,6 +439,7 @@ export function mapBlock(m: LearnerMap, code: string): string {
   if (shaky.length) lines.push(`Shaky lately: ${shaky.map((c) => `${name(c)}${c.fixes.length ? ` (${c.fixes.join(', ')})` : ''}`).join('; ')}.`)
   const fading = pick('fading')
   if (fading.length) lines.push(`Solid once, not used for three weeks: ${fading.map(name).join('; ')}.`)
+  if (m.accents.length) lines.push(`Accents they got wrong lately: ${m.accents.join(', ')}.`)
   const claimed = pick('claimed')
   if (claimed.length) lines.push(`They say they know, not shown yet: ${claimed.map(name).join('; ')}.`)
   for (const l of m.languages) {

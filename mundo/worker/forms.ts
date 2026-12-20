@@ -33,11 +33,15 @@ export function withOverlay(concepts: Node[], overlay: Overlay): Node[] {
 }
 
 // `fold` is the language's: what a phone keyboard drops (worker/languages.ts).
-export function formIndex(concepts: Node[], fold: (s: string) => string): { exact: Map<string, Cell[]>; folded: Map<string, Cell[]> } {
+// `spelled` maps a folded form back to how the graph writes it (terrivel to
+// terrível), for the judge.
+export function formIndex(concepts: Node[], fold: (s: string) => string): { exact: Map<string, Cell[]>; folded: Map<string, Cell[]>; spelled: Map<string, string> } {
   const exact = new Map<string, Cell[]>()
   const folded = new Map<string, Cell[]>()
+  const spelled = new Map<string, string>()
   const add = (form: string, cell: Cell) => {
     const f = form.toLowerCase()
+    if (!spelled.has(fold(f)) || spelled.get(fold(f)) === fold(f)) spelled.set(fold(f), f)
     for (const [map, k] of [[exact, f], [folded, fold(f)]] as const) {
       const list = map.get(k) ?? []
       if (!list.some((c) => c.concept === cell.concept && c.key === cell.key)) list.push(cell)
@@ -48,5 +52,5 @@ export function formIndex(concepts: Node[], fold: (s: string) => string): { exac
     if (c.words) for (const w of c.words ?? []) add(w, { concept: c.id, key: 'word' })
     if (c.kind === 'word') for (const [key, forms] of Object.entries(c.forms ?? {})) for (const f of Array.isArray(forms) ? forms : [forms]) add(f, { concept: c.id, key })
   }
-  return { exact, folded }
+  return { exact, folded, spelled }
 }

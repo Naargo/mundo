@@ -31,7 +31,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   little patience when the fundamentals have to come first: Eli doesn't
   want it agreeing its way out of the plan. Learners who know some already
   get a few sentences that need several pieces at once, rather than
-  lesson one. Spelling is corrected only when it changes the word.
+  lesson one. A missing accent gets a word in passing (Eli doesn't want
+  sloppy spelling to set in); other typos are let go.
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
   learner's own notes (Settings > Tutor) go at the end and override it.
@@ -106,8 +107,16 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   past-er-ir for *comi*), and Haiku says for each whether they built it,
   echoed the tutor or got it wrong, which grammar the message shows on its
   own, and what words the graph lacks. Typos and missing accents count
-  as built, and so does a "wrong" whose fix is the same word: Haiku files
-  mistakes loosely, so the code checks it. Each judgement is a row in
+  as built (the knowledge is there), and so does a "wrong" whose fix is
+  the same word: Haiku files mistakes loosely, so the code checks it. An
+  accent that makes another word (*dá* for *da*, *e* for *é*) stays wrong.
+  A word matched only without its accents is a guess, not a match: the
+  judge is told the graph's spelling and that it may be another word, and
+  new words are added by their exact spelling, so *da* isn't taken for
+  *dá*. That bit when *da* (from the) was filed as *dá* (gives) and never
+  added. The contractions (*do, no, ao* and the rest) are in the overlay.
+  Eli wants accents written: the tutor mentions a missing one in passing,
+  and `<map>` lists the recent slips. Each judgement is a row in
   `evidence`, and levels are worked out when read (seen, echoed, built,
   solid on three separate days, fading after three weeks, shaky when one
   of the last three uses was wrong), so the rules can change without

@@ -46,7 +46,7 @@ export interface Language {
   // The judge's and the audit's.
   standard: string
   extend: string // where a new word's forms go, for the judge's helper
-  judge: { cells: string; wrong: string; typos: string; skip: string; grammar: string; other: string }
+  judge: { cells: string; wrong: string; typos: string; skip: string; grammar: string; other: string; unaccented?: string }
   fallback: string // the reminder's title when there's nothing better
   translit?: Translit
   typing?: string // what the tutor tells them about typing it, early on
@@ -92,7 +92,7 @@ export const LANGUAGES: Record<string, Language> = {
     fold: foldLatin,
     hear: '[[boa tarde]]',
     sound: 'Sound matters more in European Portuguese than in most languages: much of it is swallowed, and a learner who can read a sentence may not recognize it spoken.',
-    spelling: 'mention the spelling only when it changes the word (*e* and *é* are different words); otherwise let it go, so the attention stays on the language',
+    spelling: 'point out a missing accent in passing, in a few words (*terrível*, with the accent on the *í*): the accent is part of the word, and sloppy spelling sets in early if nobody minds it. Some accents make a different word (*e* and, *é* is), and those are worth a moment more. Other typos, let go, so the attention stays on the language',
     placement: 'Meu nome é Ana',
     signs:
       'Reading signs, on the road and around town, so they understand what they pass while driving or walking: SAÍDA, PORTAGEM, OBRAS, DESVIO, PROIBIDO ESTACIONAR, PUXE and EMPURRE, FECHADO PARA ALMOÇO. Signs are short and real, so a beginner can read one early, and each one they can read is a small win out in the street. Show a sign as a quote line: > PROIBIDO ESTACIONAR',
@@ -107,6 +107,7 @@ export const LANGUAGES: Record<string, Language> = {
       typos: 'agua, iogurt, cafe',
       skip: '"queria" as a polite request is queria-polite, not querer × imperfect, unless they mean the past',
       grammar: 'pronoun-drop when they write "quero" without eu, gostar-de when they write "gosto de", adj-gender when an adjective agrees',
+      unaccented: '"da" is of the, "dá" gives; "e" is and, "é" is is',
       other: '"iogurt" is lemma "iogurte", built, fix "iogurte". A Spanish or Brazilian form they wrote as Portuguese ("una", "você" in direct address) is wrong, with Portugal\'s form as the fix.',
     },
     fallback: 'A little Portuguese today?',

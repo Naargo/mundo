@@ -1,12 +1,68 @@
 {
   "note": "Mundo's additions to the Portuguese course graph (courses/portuguese/src/content/concepts.ts). words on an existing grammar id list the words that concept is made of, for the form index; nodes are new concepts in the course's schema.",
   "words": {
-    "article-definite": ["o", "a", "os", "as"],
-    "article-indefinite": ["um", "uma", "uns", "umas"],
-    "pronoun-subject": ["eu", "tu", "ele", "ela", "nós", "eles", "elas"],
-    "numbers-1-10": ["um", "uma", "dois", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"],
-    "object-pronoun-me-te": ["me", "te"],
-    "indirect-pronoun": ["lhe", "nos", "lhes"]
+    "article-definite": [
+      "o",
+      "a",
+      "os",
+      "as"
+    ],
+    "article-indefinite": [
+      "um",
+      "uma",
+      "uns",
+      "umas"
+    ],
+    "pronoun-subject": [
+      "eu",
+      "tu",
+      "ele",
+      "ela",
+      "nós",
+      "eles",
+      "elas"
+    ],
+    "numbers-1-10": [
+      "um",
+      "uma",
+      "dois",
+      "duas",
+      "três",
+      "quatro",
+      "cinco",
+      "seis",
+      "sete",
+      "oito",
+      "nove",
+      "dez"
+    ],
+    "object-pronoun-me-te": [
+      "me",
+      "te"
+    ],
+    "indirect-pronoun": [
+      "lhe",
+      "nos",
+      "lhes"
+    ],
+    "contraction-de": [
+      "do",
+      "da",
+      "dos",
+      "das"
+    ],
+    "contraction-em": [
+      "no",
+      "na",
+      "nos",
+      "nas"
+    ],
+    "contraction-a": [
+      "ao",
+      "à",
+      "aos",
+      "às"
+    ]
   },
   "nodes": []
 }
