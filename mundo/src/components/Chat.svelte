@@ -122,7 +122,7 @@
     if (!last || last.role !== 'assistant' || pending || tutor.busy) return false
     return ended(msgs.length - 1) || now - last.created_at > SESSION_GAP
   })
-  // The button takes room from the list: keep the recap above it in view.
+  // The button comes in under the last message: bring it into view.
   $effect(() => {
     if (resting) scrollDown()
   })
@@ -225,6 +225,9 @@
         {#if pending.reply}{@render reply(pending.reply, true, false)}{:else}<span class="dots"><i></i><i></i><i></i></span>{/if}
       </div>
     {/if}
+    {#if resting && account.user && st?.connected}
+      <div class="next"><button class="primary" onclick={() => send(NEXT)}>Start the next session</button></div>
+    {/if}
     {#if error}
       <p class="error">{error}{#if error.includes('OpenRouter')} <a href="#/settings/openrouter">Settings</a>{/if}</p>
     {/if}
@@ -234,9 +237,6 @@
   </div>
 
   {#if account.user && st?.connected}
-    {#if resting}
-      <div class="next"><button class="primary" onclick={() => send(NEXT)}>Start the next session</button></div>
-    {/if}
     <div class="composer">
       <div class="box" bind:this={box}>
         <AutoTextarea
@@ -432,7 +432,7 @@
   .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .more { position: relative; }
   .dots-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--text-primary); background: var(--bg-hover); }
-  .next { display: flex; justify-content: center; padding: 8px 16px 0; }
+  .next { display: flex; justify-content: center; padding: 14px 0 6px; }
   .menu button:disabled { opacity: 0.4; }
   .dots-btn:disabled { opacity: 0.4; }
   .script-btn { margin-inline-start: auto; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--border); color: var(--text-secondary); font-size: 0.9rem; }
