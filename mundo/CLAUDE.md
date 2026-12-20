@@ -192,6 +192,20 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   can come back in another; each keeps its own history and summaries.
 - More books, and a page to read a whole story with the bookmark marked.
 - Taking a photo of a sign and asking about it.
+- Speaking practice. Listening to the phrases gives Eli the feel of the
+  sound, but saying them alone isn't speaking to someone. Two levels: a
+  scripted one, where the tutor asks for a sentence, the learner records it,
+  and Azure's pronunciation assessment (the same key as the voices) scores
+  each word and sound against the sentence they meant; and an unscripted
+  one, a conversation with a model that hears audio itself, not a
+  transcript, and can say which sound was off.
+- Memory past compression. Nothing is compressed yet (Eli's conversation is
+  about 27,000 of the 100,000 characters kept whole), but once it is, a
+  learner's goals and the details of old tangents should still be there
+  when they matter, without anyone putting them into the prompt by hand.
+  Infinite context needs both: summaries in tiers, and recall of any
+  detail on demand. Two paths: the tutor searches its own past messages
+  (a tool call), or Mundo connects to Pyramid.
 - Bulgarian, once it has a brief (sections 1 and 2 are the tutor's map).
   The Bulgarian course would be the source, as Macedonian's is.
 - More comparison languages for Portuguese: Russian for Eli (the unstressed vowels
