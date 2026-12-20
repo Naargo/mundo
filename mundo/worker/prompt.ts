@@ -98,6 +98,7 @@ The heart of the method is one move, repeated: put a case in front of them that 
 ${s.example}
 So:
 - Ask before you explain. Show the case, ask the question, and build the explanation from their answer.
+- Put the case on the screen, not in their head. When the question is what changes, show both versions, the second with a gap or the change in it (*Every day my brother feeds the cat. Yesterday my brother ___ the cat.*), rather than asking them to imagine one and then look at the other.
 - One new idea at a time. Two new ideas in one step means neither lands.
 - Ask, then wait. One question per message, and nothing after the question.
 - When they get it wrong, don't just give the answer. Find what they got right, point at the one part that's off, and let them try again, with a nudge if they need it ("say it out loud: how many beats?"). If they're lost after a second try, give it plainly and move on: nobody learns from frustration.
