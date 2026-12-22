@@ -3,9 +3,11 @@
 // messages stay whole; once there are too many characters of them, the
 // oldest stretch is summarized, and five summaries of a tier roll up into one
 // a tier higher. The prompt only grows at its end, so the cache holds until a
-// new summary forms.
+// new summary forms. A new summary moves the start of the whole messages, so
+// they're all written to the cache again: we compress between sessions
+// (compressIdle), once the cache has expired anyway.
 import { WORKHORSE, complete } from './model'
-import type { Course } from './courses'
+import { type Course, courseOf } from './courses'
 
 export interface Message {
   seq: number
@@ -26,6 +28,8 @@ interface Summary {
 // A long raw tail (about a week of sessions): the learner's tangents and
 // questions stay word for word, and cached turns cost little.
 const SUMMARIZE_AT = 100_000 // chars of unsummarized messages before the oldest stretch is summarized
+const SUMMARIZE_NOW = 160_000 // the same in the middle of a session, for one that never pauses
+const CACHE_MS = 60 * 60 * 1000 // how long the cache lasts after the last request (the ttl in build)
 const STRETCH = 15_000 // chars of messages in one tier-0 summary
 const FAN_IN = 5 // summaries combined into one a tier up
 
@@ -114,21 +118,21 @@ function sessionLine(msgs: Message[]) {
   return `<session minutes="${min}" their_messages="${theirs}"/>\n`
 }
 
-type Turn = { role: string; content: string | Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl: '1h' } }> }
+type Block = { type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl: '1h' } }
+type Turn = { role: string; content: string | Block[] }
 
 // The request's messages: the system prompt, the summarized past, then every
-// message since, whole. Cache marks on the system prompt, the end of the
-// past, and the turn before last (Anthropic models only).
+// message since, whole. Cache marks on the system prompt, the newest summary,
+// and the turn before last (Anthropic models only). Each summary is a block of
+// its own, so the older ones still come from the cache when one is added.
 export async function build(db: D1Database, sub: string, lang: string, system: string, modelId: string, reminder: string): Promise<Turn[]> {
   const [msgs, sums] = await Promise.all([messages(db, sub, lang), summaries(db, sub, lang)])
   const boundary = sums.filter((s) => s.tier === 0).reduce((m, s) => Math.max(m, s.last_seq), -1)
   const turns: Array<{ role: string; content: string }> = []
-  let pastEnd = -1
   const past = cover(sums, boundary)
   if (past.length) {
-    turns.push({ role: 'user', content: `<past>\n${past.map((s) => `<summary from="${when(s.start_at, null)}" to="${when(s.end_at, null)}">\n${s.text}\n</summary>`).join('\n')}\n</past>` })
+    turns.push({ role: 'user', content: '' }) // the blocks go in below
     turns.push({ role: 'assistant', content: 'I have our earlier sessions in mind.' })
-    pastEnd = turns.length - 1
   }
   let prevAt = past.length ? Math.max(...past.map((s) => s.end_at)) : null
   for (const m of msgs) {
@@ -146,10 +150,16 @@ export async function build(db: D1Database, sub: string, lang: string, system: s
   const last = turns[turns.length - 1]
   if (last?.role === 'user' && reminder) last.content = `${last.content}\n\n${sessionLine(msgs)}${reminder}`
   const all: Array<{ role: string; content: string }> = [{ role: 'system', content: system }, ...turns]
-  const marks = new Set([0, pastEnd >= 0 ? pastEnd + 1 : -1, all.length - 2].filter((i) => i >= 0 && i < all.length - 1))
-  return modelId.startsWith('anthropic/')
-    ? all.map((m, i) => (marks.has(i) ? { role: m.role, content: [{ type: 'text' as const, text: m.content, cache_control: { type: 'ephemeral' as const, ttl: '1h' as const } }] } : m))
-    : all
+  const cached = modelId.startsWith('anthropic/')
+  const block = (text: string, mark: boolean): Block => ({ type: 'text', text, ...(mark && cached ? { cache_control: { type: 'ephemeral', ttl: '1h' } } : {}) })
+  const marks = new Set([0, all.length - 2].filter((i) => i < all.length - 1))
+  return all.map((m, i) => {
+    if (past.length && i === 1) {
+      const blocks = past.map((s, n) => block(`${n ? '' : '<past>\n'}<summary from="${when(s.start_at, null)}" to="${when(s.end_at, null)}">\n${s.text}\n</summary>\n`, n === past.length - 1))
+      return { role: m.role, content: [...blocks, block('</past>', false)] }
+    }
+    return cached && marks.has(i) ? { role: m.role, content: [block(m.content, true)] } : m
+  })
 }
 
 // ----------------------------------------------------------- compression
@@ -168,15 +178,17 @@ const ROLLUP_SYSTEM = (lang: Course, learner: string) =>
 
 // Summarize the oldest stretch while there's too much whole conversation,
 // then roll five summaries into one a tier up while a tier has five spare.
-// Returns what it cost.
-export async function compress(db: D1Database, sub: string, lang: Course, key: string, learner: string): Promise<number> {
+// Returns what it cost. After a reply it runs with the higher limit, so it
+// leaves an ordinary session alone; compressIdle does the usual work.
+export async function compress(db: D1Database, sub: string, lang: Course, key: string, learner: string, limit = SUMMARIZE_NOW): Promise<number> {
   const [msgs, sums] = await Promise.all([messages(db, sub, lang.code), summaries(db, sub, lang.code)])
   let cost = 0
   let boundary = sums.filter((s) => s.tier === 0).reduce((m, s) => Math.max(m, s.last_seq), -1)
   const add: Array<Summary & { created_at: number }> = []
   for (let guard = 0; guard < 6; guard++) {
     const open = msgs.filter((m) => m.seq > boundary)
-    if (open.reduce((n, m) => n + m.content.length, 0) <= SUMMARIZE_AT) break
+    const size = open.reduce((n, m) => n + m.content.length, 0)
+    if (size <= (add.length ? SUMMARIZE_AT : limit)) break
     const stretch: Message[] = []
     let chars = 0
     for (const m of open) {
@@ -216,6 +228,28 @@ export async function compress(db: D1Database, sub: string, lang: Course, key: s
     )
   }
   return cost
+}
+
+// Every 15 minutes (wrangler.jsonc crons): conversations that went quiet long
+// enough ago for their cache to have expired, so compressing them costs no
+// extra rewrite. The window gives a failed run a few more tries; after that
+// it waits for the next session. The sign-in isn't here, so neither is the
+// learner's name.
+export async function compressIdle(db: D1Database, now = Date.now()): Promise<void> {
+  const rows = (
+    await db
+      .prepare(
+        `SELECT p.user_sub, p.lang, u.openrouter_key, (SELECT m.created_at FROM messages m WHERE m.user_sub = p.user_sub AND m.lang = p.lang ORDER BY m.seq DESC LIMIT 1) AS last
+         FROM graph_progress p JOIN users u ON u.sub = p.user_sub WHERE u.openrouter_key IS NOT NULL`
+      )
+      .all<{ user_sub: string; lang: string; openrouter_key: string; last: number | null }>()
+  ).results
+  for (const r of rows) {
+    const quiet = now - (r.last ?? 0)
+    if (quiet < CACHE_MS || quiet > CACHE_MS * 3) continue
+    const cost = await compress(db, r.user_sub, courseOf(r.lang), r.openrouter_key, 'the learner', SUMMARIZE_AT).catch((e) => (console.error('compress', String(e)), 0))
+    if (cost) await db.prepare('UPDATE users SET total_cost = total_cost + ? WHERE sub = ?').bind(cost, r.user_sub).run()
+  }
 }
 
 export async function forget(db: D1Database, sub: string, lang: string) {

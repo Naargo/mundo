@@ -77,7 +77,7 @@ export async function complete(key: string, model: string, system: string, user:
 
 type Chunk = {
   choices?: Array<{ delta?: { content?: string; tool_calls?: ToolDelta[] }; finish_reason?: string | null }>
-  usage?: { cost?: number; prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } }
+  usage?: { cost?: number; prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } }
   error?: { message?: string }
 }
 
@@ -85,7 +85,8 @@ export interface Usage {
   cost: number
   in: number
   out: number
-  cached: number
+  cached: number // of in: read from the cache
+  written: number // of in: written to it
 }
 
 // A tool the model can call mid-reply: its definition, in OpenAI's shape,
@@ -100,7 +101,7 @@ type ToolDelta = { index?: number; id?: string; function?: { name?: string; argu
 // and what it cost. With tools, a call is run and the reply continues, a
 // few rounds at most.
 export async function stream(key: string, request: Record<string, unknown>, onPiece: (t: string) => void, tools: Tool[] = []): Promise<{ text: string; usage: Usage; used: string[] }> {
-  const usage: Usage = { cost: 0, in: 0, out: 0, cached: 0 }
+  const usage: Usage = { cost: 0, in: 0, out: 0, cached: 0, written: 0 }
   const used: string[] = []
   let text = ''
   let messages = request.messages as unknown[]
@@ -114,6 +115,7 @@ export async function stream(key: string, request: Record<string, unknown>, onPi
     usage.in += r.usage.in
     usage.out += r.usage.out
     usage.cached += r.usage.cached
+    usage.written += r.usage.written
     if (!r.calls.length) break
     used.push(...r.calls.map((c) => c.name))
     const results = await Promise.all(
@@ -143,7 +145,7 @@ export async function stream(key: string, request: Record<string, unknown>, onPi
 
 async function streamOnce(key: string, request: Record<string, unknown>, onPiece: (t: string) => void): Promise<{ text: string; usage: Usage; calls: Array<{ id: string; name: string; arguments: string }> }> {
   const res = await call(key, { ...request, stream: true })
-  const usage: Usage = { cost: 0, in: 0, out: 0, cached: 0 }
+  const usage: Usage = { cost: 0, in: 0, out: 0, cached: 0, written: 0 }
   const calls: Array<{ id: string; name: string; arguments: string }> = []
   let text = ''
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
@@ -183,6 +185,7 @@ async function streamOnce(key: string, request: Record<string, unknown>, onPiece
         usage.in += j.usage.prompt_tokens
         usage.out += j.usage.completion_tokens ?? 0
         usage.cached += j.usage.prompt_tokens_details?.cached_tokens ?? 0
+        usage.written += j.usage.prompt_tokens_details?.cache_write_tokens ?? 0
       }
     }
   }

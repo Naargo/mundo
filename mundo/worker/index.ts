@@ -6,7 +6,7 @@ import { verifyLogin, type LoginClaims } from './verify-login'
 import { DEFAULT_MODEL, MODELS, ModelError, WORKHORSE, complete, stream } from './model'
 import { COURSES, courseOf, isLanguage } from './courses'
 import { reminder, tutorPrompt } from './prompt'
-import { build, compress, forget, insert, messages, validZone } from './timeline'
+import { build, compress, compressIdle, forget, insert, messages, validZone } from './timeline'
 import { BOOK, Reader, markerStream, story, type Mark } from './books'
 import { collect, words } from './words'
 import { pushRoutes, sendDue } from './reminders'
@@ -113,9 +113,9 @@ export default {
       return error(e.message, e.code === 'key' ? 400 : e.code === 'credits' ? 402 : 502, e.code)
     }
   },
-  // The daily reminders (wrangler.jsonc crons).
+  // The daily reminders, and compressing quiet conversations (wrangler.jsonc crons).
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(event.cron === AUDIT_CRON ? auditAll(env.DB, env) : sendDue(env.DB, env))
+    ctx.waitUntil(event.cron === AUDIT_CRON ? auditAll(env.DB, env) : Promise.all([sendDue(env.DB, env), compressIdle(env.DB)]))
   },
 } satisfies ExportedHandler<Env>
 
@@ -301,6 +301,9 @@ function reply(env: Env, ctx: ExecutionContext, sub: string, lang: string, u: Us
       const { tools: _, ...ask } = request
       const r = await stream(u.openrouter_key!, ask, out.push, [GUIDE])
       out.end()
+      // In Workers Logs: what the cache saved on each reply (cached and
+      // written are parts of in).
+      console.log(JSON.stringify({ event: 'usage', who: sub.slice(0, 6), course: lang, model: request.model, ...r.usage }))
       text = text.replace(/\n{3,}/g, '\n\n').trim()
       // The history keeps only what the tutor said, so a note records that it
       // read the guide; otherwise it rechecks next turn. The app hides it.

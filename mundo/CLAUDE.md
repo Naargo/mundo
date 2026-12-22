@@ -228,6 +228,15 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   was learned: Eli learns by asking why, and the tutor should be able to
   say "remember when you asked...". The record of what the learner knows
   is the familiarity layer below, since every roll-up wears a ledger down.
+  Every new summary moves the start of the whole messages, so they're all
+  written to the prompt cache again (about $0.11 at full size). The cache
+  lasts an hour, so the 15-minute cron compresses a conversation once it
+  has been quiet that long (`compressIdle`), when the next message would
+  rewrite everything anyway. After a reply Mundo compresses only past
+  160,000 characters, for a session that never pauses. Each summary is a
+  block of its own in the request, so the older ones still come from the
+  cache when one is added. Every reply logs a `usage` line to Workers
+  Logs: `in`, how much of it was `cached` and `written`, `out` and `cost`.
 - Familiarity on the concept graph (`worker/graph.ts`, migration 0005).
   The plan is the course's graph (for Portuguese, plus Mundo's overlay,
   `graph/overlay.json`), plus words Haiku adds as learners meet them
