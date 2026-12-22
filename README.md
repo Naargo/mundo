@@ -127,3 +127,7 @@ Each course deploys as its own Cloudflare Worker with `./deploy.sh`.
 The Bulgarian and Macedonian courses are complete, with 8 modules each.
 The Portuguese course has its first module,
 on sounds, and I'm writing the rest as I learn.
+
+## License
+
+MIT, see `LICENSE`.

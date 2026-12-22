@@ -83,7 +83,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   hear stress or a weakened vowel in their own heads, so the tutor plays
   the word, in a little context when the stress depends on its job ([[a
   record]], [[to record]]). Subjects have no word list, typing or book.
-  The first lessons with Eli and Tom (December 2026) were hard and tiring:
+  The first lessons (December 2026) were hard and tiring:
   the tutor climbed to a harder idea after every right answer, because the
   prompt said "make it harder as it lands". Now it lets each idea settle
   with a few easy uses before the next, and suggests stopping after ten or
@@ -93,20 +93,20 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   act, and a name once learned stays the name. `{{mark: ec[o]nomy}}`
   highlights letters in a word, mid-sentence.
   Don't show the answer: the language tutors' reminder always said so, and
-  the subjects' didn't. In Tom's second spelling lesson (December 2026) the
+  the subjects' didn't. In a young learner's second spelling lesson (December 2026) the
   tutor asked which letter goes in *preparation* while highlighting it,
   prep[a]ration, and its play buttons showed each word whole, so most of
-  his answers were a letter read off the screen. Now the subject reminder
+  their answers were a letter read off the screen. Now the subject reminder
   says it too, `{{mark: hum[_]n}}` draws a highlighted underscore where a letter goes,
   and `[[?human]]` plays a word with only the speaker on the button.
-  Why learn it: Eli and Tom came to understand the system under what they
+  Why learn it: our first learners came to understand the system under what they
   already do (the grammar stage of a classical education), not to fix a
   spelling problem, so "How it all works" is the first choice in both
   English courses (renamed from words and sentences to spelling and
   grammar, the classical names; the codes `en-words` and `en-sentences`
   stay, since every table is keyed by them) and the tutor treats a particular problem as a way in.
-  The briefs say why it pays off, for when a learner asks (Tom did: he
-  learns words from reading). The English spelling brief has three kinds of
+  The briefs say why it pays off, for when a learner asks (one did: they
+  learn words from reading). The English spelling brief has three kinds of
   learner, by how they met words: by ear (spelling is hard), by the page
   (a reader says words wrong for years: stress is hard), and over another
   language (stress, weakened vowels and borrowed words like *entrepreneur*
@@ -164,8 +164,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   English spelling (`en-words`, 45 concepts: syllables, stress, spelling
   patterns, the rules for endings, word parts, Latin and Greek roots,
   borrowed words) and English grammar (`en-sentences`, 66 concepts: from subject and verb to clauses,
-  punctuation and writing) were written by Opus for Tom's language arts
-  (The Core's grammar stage), and Eli, Yael and Tom correct them by using
+  punctuation and writing) were written by Opus for a home-schooled learner's language arts
+  (The Core's grammar stage), and the learners correct them by using
   them: nobody reviewed them first.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
@@ -291,7 +291,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   DONE and NEXT in `worker/prompt.ts` and `src/components/Chat.svelte`. Somewhere past
   twenty minutes, at a natural stopping point, it says once, lightly, that
   this would be a good place to stop for today. The lessons are fun enough
-  that people binge (Tom did), and more sticks when practice is spread
+  that people binge, and more sticks when practice is spread
   out. It never makes a farewell speech: an earlier version said goodbye
   so firmly that coming back the same day felt like knocking again after
   leaving someone's house. A one-time "half an hour in" note in the app was
@@ -345,8 +345,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 ## Roadmap
 
 - More subjects, the ones that can be worked out from a few principles:
-  math above all (nearly all of it can be derived, and it's Tom's weak
-  spot), physics (mechanics first: predict, get it wrong, fix the model),
+  math above all (nearly all of it can be derived, and it's the subject
+  our youngest learner most needs), physics (mechanics first: predict, get it wrong, fix the model),
   chemistry (from an element's place in the periodic table you can predict
   how it behaves), physical geography (from latitude, winds, rain shadows
   and rivers you can work out most of a map), the fundamentals of history (causes, with dates and names hanging
@@ -406,7 +406,7 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - Bulgarian, once it has a brief (sections 1 and 2 are the tutor's map).
   The Bulgarian course would be the source, as Macedonian's is.
 - More comparison languages for Portuguese: Russian for Eli (the unstressed vowels
-  reduce in a similar way) and Spanish for sound, which Eli and Tom have a
+  reduce in a similar way) and Spanish for sound, which our learners have a
   feel for. We don't know how well a learner knows their other languages,
   so a parallel should be offered as a question ("does this ring a bell
   from Russian?") until their answers show it helps.

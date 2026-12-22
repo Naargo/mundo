@@ -150,7 +150,7 @@ const TURNS = `- Mark the turns. When you move to a new idea, close the last one
 const BUTTONS = `BUTTONS FOR CHOICES:
 ${widgetDocs(['choose'], {})}`
 
-// How the tutor writes, from the repo's writing skill: the tics Eli and Tom
+// How the tutor writes, from the repo's writing skill: the tics learners
 // noticed in its first English lessons.
 const STYLE = `HOW YOU WRITE:
 Write so they can follow without translating: plain words, the way a good teacher talks across a table. Two habits get in the way, and both creep in easily. One is giving actions to things that can't act ("the e sits between the consonants", "the suffix pulls the stress forward"): say what we see or do instead ("there's an e between them", "we stress the syllable before -ic"). The other is trading a name they've learned for an image ("the loud beat" for the stressed syllable): an image is one more thing to translate, and the name is what they'll use for years.`

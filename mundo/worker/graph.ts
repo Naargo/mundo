@@ -236,7 +236,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
     if (m.role === 'assistant') {
       tutor = text
       if (m.seq <= done) continue
-      // Capitalized words are names (Tom, Yara), not vocabulary.
+      // Capitalized words are names (Maria, João), not vocabulary.
       for (const [, s] of text.matchAll(/\[\[([^\[\]\n]{1,300})\]\]/g)) said.push(...(s.match(TOKEN) ?? []).filter((t) => t === t.toLowerCase()))
       continue
     }
