@@ -155,6 +155,11 @@ export type Part =
   | { kind: 'show'; text: string }
   | { kind: 'passage'; story: string; n: number; of: number; title: string; en: string; lines: string[][] }
   | { kind: 'choices'; options: string[] }
+  | { kind: 'plot'; widget: Plot; body: string }
+
+// The pictures of numbers (lib/plot.ts), drawn by NumberLine and Graph.
+export type Plot = 'numberline' | 'graph'
+const PLOTS: string[] = ['numberline', 'graph']
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
 // The block widgets, from the registry (lib/widgets.ts).
@@ -195,6 +200,7 @@ export function parts(src: string, streaming = false): Part[] {
         const options = m[2].split('|').map((o) => o.trim()).filter(Boolean)
         if (options.length) out.push({ kind: 'choices', options })
       } else if (m[1] === 'show') out.push({ kind: 'show', text: m[2].trim() })
+      else if (PLOTS.includes(m[1])) out.push({ kind: 'plot', widget: m[1] as Plot, body: m[2].trim() })
       else out.push({ kind: 'tool', task: task(m[1] as Tool, m[2]) })
       last = m.index! + m[0].length
     }
@@ -218,13 +224,13 @@ export function parts(src: string, streaming = false): Part[] {
 export const bookText = (s: string) => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>')
 
 // The learner's own message: plain text, and any answer they sent from a
-// sentence to tap, drawn again.
-export function mine(src: string): Array<{ kind: 'plain' | 'show'; text: string }> {
-  const out: Array<{ kind: 'plain' | 'show'; text: string }> = []
+// sentence to tap, a number line or a graph, drawn again.
+export function mine(src: string): Array<{ kind: 'plain' | 'show' | Plot; text: string }> {
+  const out: Array<{ kind: 'plain' | 'show' | Plot; text: string }> = []
   let last = 0
-  for (const m of src.matchAll(/^\{\{\s*show:\s*([^}]*)\}\}\s*$/gm)) {
+  for (const m of src.matchAll(/^\{\{\s*(show|numberline|graph):\s*([^}]*)\}\}\s*$/gm)) {
     if (src.slice(last, m.index).trim()) out.push({ kind: 'plain', text: src.slice(last, m.index).trim() })
-    out.push({ kind: 'show', text: m[1].trim() })
+    out.push({ kind: m[1] as 'show' | Plot, text: m[2].trim() })
     last = m.index! + m[0].length
   }
   if (src.slice(last).trim()) out.push({ kind: 'plain', text: src.slice(last).trim() })

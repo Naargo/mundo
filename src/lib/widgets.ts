@@ -78,6 +78,20 @@ export const WIDGETS: Record<string, Widget> = {
       `\\(\\frac{2}{3}\\): math, written in LaTeX between \\( and \\), and the app draws it. Use it for anything with a fraction, a power, a root or a symbol, even mid-sentence ("each gets \\(\\frac{2}{3}\\)"); plain numbers can stay plain. \\[ ... \\] sets a line of math on its own, for working you want them to look at. Keep the LaTeX simple (\\frac, ^{}, \\sqrt, \\times, \\div, \\le), and never use $ for math, since $ is money here. Their box mixes text and math too, with ∑ to switch, so their answers come back the same way.`,
     reads: 'math they typed comes as LaTeX between \\( and \\) (\\frac{2}{3} is two thirds)',
   },
+  numberline: {
+    name: 'numberline',
+    place: 'block',
+    tutor: () =>
+      `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}: a number line from 0 to 2 with a tick every quarter, and points on it. A point shows its value, or its name if you give it one (A: 5/4), so name it to ask what it is. Only whole numbers and the ends are labelled. Put a task first to have them place points on the ticks: {{numberline: Put 3/4 on the line | 0..2 by 1/4}}.`,
+    reads: 'a number line comes back without its task, with the points they placed in stars (*3/4*)',
+  },
+  graph: {
+    name: 'graph',
+    place: 'block',
+    tutor: () =>
+      `{{graph: -5..5 | y = 2x + 1; P: (1, 3)}}: a grid from -5 to 5 both ways (x 0..10, y 0..100 by 10 for different axes), with curves (y = ..., or x = 3 for an upright line) and points. A curve shows its equation and a point its coordinates, or their name if you give one (f: y = x^2, P: (1, 3)). Put a task first to have them place points where the grid lines cross: {{graph: Plot (2, -1) | -5..5}}.`,
+    reads: 'a graph comes back without its task, with the points they placed in stars (*(2, -1)*)',
+  },
   show: {
     name: 'show',
     place: 'block',

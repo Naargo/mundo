@@ -219,6 +219,26 @@ R2 bucket `course-archive`.
   arithmetic slip inside a right method as built for the idea and wrong
   on the arithmetic, and doesn't count a right answer that could be a
   guess.
+- Pictures of numbers for math (`src/lib/plot.ts`, `NumberLine.svelte`,
+  `Graph.svelte`): `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}` draws a
+  number line with a tick every quarter and its points, and `{{graph:
+  -5..5 | y = 2x + 1; P: (1, 3)}}` a grid with curves and points (`x
+  0..10, y 0..100 by 10` for different axes, `x = 3` for an upright line).
+  A point shows its value and a curve its equation, unless the tutor gives
+  it a name to ask what it is. The number line labels only whole numbers
+  and its ends, so a learner finds 3/4 by counting quarters. Fractions are
+  exact (`Q`), so 0..2 by 1/4 lands on 3/4 and not 0.7500001, and they're
+  drawn stacked. A task in front makes the widget live: the learner taps,
+  or presses and slides, to place points on the ticks or where the grid
+  lines cross, taps one again to take it off, or uses the arrow keys and
+  Enter. Send posts the marker back without the task, with their points in
+  stars (`{{numberline: 0..2 by 1/4 | *3/4*}}`), and their bubble draws it
+  again. Curves are plain expressions (2x + 1, x^2 - 3, (x+1)(x-2), 1/x,
+  sqrt(x), 2^x, 3sin(x)), which a small parser turns into functions; the
+  app never runs the tutor's text as code. Both are in the widget registry
+  but not yet in the math course's `widgets`, so the tutor doesn't know
+  about them: adding their names there changes the prompt and the judge,
+  and the app guide should say how to use them in the same commit.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to
@@ -420,8 +440,9 @@ R2 bucket `course-archive`.
   explains the bit of physics or economics a problem needs.
 - Geometry and trigonometry, as a course of their own.
 - Math: a photo of working on paper, read by the tutor; a drill for
-  recall (times tables past ten), spread over days; the number line and
-  the fraction bar as widgets, if fractions need a picture to tap.
+  recall (times tables past ten), spread over days; the fraction bar as
+  a widget, if fractions need a picture to tap; jumps on the number line
+  (3 + 4 as two hops) and lines a learner draws on the graph.
 - The tutor acting in the app, not only describing it: starting the next
   session, changing a setting, adding a course, as tools like
   `app_guide`, each confirmed by the learner.

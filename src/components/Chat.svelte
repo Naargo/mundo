@@ -8,6 +8,8 @@
   import { loadMath, mine, parts, withMath } from '../lib/markdown'
   import Passage from './Passage.svelte'
   import Sentence from './Sentence.svelte'
+  import NumberLine from './NumberLine.svelte'
+  import Graph from './Graph.svelte'
   import { same } from '../lib/widgets'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
   import MathBox from './MathBox.svelte'
@@ -209,7 +211,7 @@
 
 {#snippet theirs(content: string)}
   {#each mine(content) as p, k (k)}
-    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
+    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if p.kind === 'numberline'}<NumberLine body={p.text} />{:else if p.kind === 'graph'}<Graph body={p.text} />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
   {/each}
 {/snippet}
 
@@ -219,6 +221,8 @@
     {:else if p.kind === 'passage'}<Passage {p} />
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
+    {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
+    {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if choose}
       <div class="choices">
         {#each p.options as o (o)}<button class="choice" onclick={() => send(o)}>{o}</button>{/each}
