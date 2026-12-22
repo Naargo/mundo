@@ -553,6 +553,20 @@ those ten.
   each word and sound against the sentence they meant; and an unscripted
   one, a conversation with a model that hears audio itself, not a
   transcript, and can say which sound was off.
+- Fractional credit. Today a use of an idea counts in full, and the
+  ideas under it count only when the judge names them. Math Academy
+  credits each idea underneath by how much a problem exercises it, and
+  the judge could say the same: solving \(3x + 2 = 11\) uses inverse
+  operations fully and the order of operations only a little. For a
+  language the judge's yes or no is probably enough; math and physics
+  have more range.
+- The graph as scaffolding. We draw a graph because a strong model drafts
+  it once and a cheaper chat model applies it every turn, much as labs
+  train small models on a larger one's output. As the tutor's own model
+  gets better, its judgement of what a learner holds and what comes next
+  may beat both the graph and the numbers in `worker/memory.ts` (the
+  bitter lesson), and the graph would shrink to a record of the evidence.
+  Keep the evidence either way: it's what tells us whether it worked.
 - A smarter judge. Haiku's verdicts on single words vary from run to run
   (one run passed *dá* for *da*, another caught it). The judge's calls are
   few tokens, so Sonnet may be worth it, or a model built for
