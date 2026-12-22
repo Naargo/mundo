@@ -200,11 +200,12 @@ R2 bucket `course-archive`.
   starts a power, a space or → steps out, two spaces in a row step out of
   math (Eli's habit; a keyboard that turns two spaces into ". " or ", "
   counts too), and sqrt, pi, sin and a few Greek names become symbols.
-  Math mostly starts and stops by itself: a number starts it, so does a
-  lone letter followed by ^ (x^2), and a space then a word, after
+  Only ∑ starts math. It stops by itself: a space then a word, after
   something that ends an expression (a number, a letter, a bracket, a
-  fraction), goes back to text. After an operator it stays math, so
-  "x + y" works with spaces.
+  fraction), goes back to text, and after an operator it stays math, so
+  "x + y" works with spaces. Math that started by itself (a number, or
+  x^) was tried and dropped: it covered only some cases, and the rest
+  meant turning text already typed into a formula after the fact.
   Two hidden fields take the keyboard (a phone only opens one for a real
   field). In text, one holds the message's text, each run of math as one
   character, so autocorrect and suggestions work and whatever they change

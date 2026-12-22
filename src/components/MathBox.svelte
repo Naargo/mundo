@@ -92,19 +92,7 @@
     while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++
     const gone = a.slice(p, a.length - s)
     const added = b.slice(p, b.length - s)
-    if (!gone && /^[0-9]$/.test(added) && !composing) {
-      // A number starts math by itself.
-      d.moveTo(p)
-      d.toggle()
-      d.type(added)
-    } else if (!gone && added === '^' && !composing && /(^|[^\p{L}])\p{L}$/u.test(a.slice(0, p))) {
-      // x^ starts math too: the letter on its own before it, then a power.
-      const x = a[p - 1]
-      d.replace(p - 1, p, '')
-      d.toggle()
-      d.type(x)
-      d.box('sup')
-    } else if (gone === '\ufffc' && !added) {
+    if (gone === '\ufffc' && !added) {
       // A backspace into a run of math goes into the math, as it does on a computer.
       d.moveTo(p + 1)
       d.back()
@@ -328,8 +316,10 @@
     padding: 1px 3px;
     font-family: 'Times New Roman', Georgia, serif;
     font-size: 1.12em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    /* A box of its own, so the patch covers a fraction's top and bottom
+       too; inline, it only covered a line of text. It still wraps inside. */
+    display: inline-block;
+    max-width: 100%;
   }
   .view :global(.op) { padding: 0 0.18em; }
   .view :global(.fn) { padding-right: 0.12em; }
