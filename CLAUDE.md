@@ -254,9 +254,9 @@ R2 bucket `course-archive`.
   runs the tutor's text as code. Both are in the widget registry (`plot:
   true`, which tells the app's parser to draw the learner's answer again
   and the judge that it comes back as its own marker, not a `{{show}}`
-  line) but not yet in the math course's `widgets`, so the tutor doesn't
-  know about them: adding their names there changes the prompt and the
-  judge. The app guide already describes them.
+  line) and the math course's `widgets`. A contributor wrote the
+  pictures (PR #1); the hover, the tap and the chips came after, in
+  December 2026.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to
