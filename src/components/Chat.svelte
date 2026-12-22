@@ -88,13 +88,23 @@
   $effect(() => {
     const el = list
     if (!el) return
-    let fromBottom = 0
+    // At the bottom, stay there. Scrolled up to read, move by exactly the
+    // change in height, from where they last scrolled to (a reply streaming
+    // in below doesn't move what they're reading, and the browser may have
+    // clamped the position already). A reply growing the content doesn't
+    // change the list's own height, so this never fights the streaming.
+    let atBottom = true
+    let lastTop = el.scrollTop
     let height = el.clientHeight
-    const note = () => (fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight)
+    const note = () => {
+      atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 2
+      lastTop = el.scrollTop
+    }
     const watch = new ResizeObserver(() => {
       if (el.clientHeight === height) return
+      const delta = height - el.clientHeight
       height = el.clientHeight
-      el.scrollTop = el.scrollHeight - el.clientHeight - fromBottom
+      el.scrollTop = atBottom ? el.scrollHeight : lastTop + delta
     })
     el.addEventListener('scroll', note, { passive: true })
     watch.observe(el)
