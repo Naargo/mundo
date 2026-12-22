@@ -328,8 +328,10 @@
     padding: 1px 3px;
     font-family: 'Times New Roman', Georgia, serif;
     font-size: 1.12em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    /* A box of its own, so the patch covers a fraction's top and bottom
+       too; inline, it only covered a line of text. It still wraps inside. */
+    display: inline-block;
+    max-width: 100%;
   }
   .view :global(.op) { padding: 0 0.18em; }
   .view :global(.fn) { padding-right: 0.12em; }
