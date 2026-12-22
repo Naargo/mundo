@@ -81,6 +81,29 @@
     if (follow && list) list.scrollTop = list.scrollHeight
   }
 
+  // When the list gets shorter or taller (the keyboard opening on Android,
+  // which resizes the page, or the box growing a line), keep the bottom
+  // edge where it was. Measured from the top, the latest messages slid
+  // under the box as soon as someone started typing.
+  $effect(() => {
+    const el = list
+    if (!el) return
+    let fromBottom = 0
+    let height = el.clientHeight
+    const note = () => (fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight)
+    const watch = new ResizeObserver(() => {
+      if (el.clientHeight === height) return
+      height = el.clientHeight
+      el.scrollTop = el.scrollHeight - el.clientHeight - fromBottom
+    })
+    el.addEventListener('scroll', note, { passive: true })
+    watch.observe(el)
+    return () => {
+      watch.disconnect()
+      el.removeEventListener('scroll', note)
+    }
+  })
+
   async function send(given?: string) {
     const text = given ?? (typing ? typing.final(draft.trim()) : draft.trim())
     if (!text || sending || tutor.busy) return

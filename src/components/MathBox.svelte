@@ -49,7 +49,9 @@
         f.style.left = `${r.left - b.left + box.scrollLeft}px`
         f.style.top = `${r.top - b.top + box.scrollTop}px`
       }
-      c.scrollIntoView({ block: 'nearest' })
+      // Scroll the box alone to the caret: scrollIntoView moves the page too.
+      if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 4
+      else if (r.top < b.top) box.scrollTop -= b.top - r.top + 4
     })
   }
   // The field for the mode we're in has the focus, and the text field
