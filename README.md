@@ -1,133 +1,461 @@
-# Languages
+# Mundo
 
-Three language courses, built one country at a time.
+A tutor you chat with, at mundo.finereli.com. It teaches by the Thinking
+Method: the tutor hands over one piece at a time and asks the learner to
+work out what they haven't been told. It started as a language tutor
+(European Portuguese and Macedonian: build sentences you haven't seen,
+from the very beginning), the experiment in `docs/ideas.md`, built in
+December 2026 after the Portuguese course app (since retired) felt like it wasn't making
+Eli think. Since then it also teaches subjects that aren't languages,
+anything a learner can work out by thinking and that we can lay out as a
+graph of concepts: English spelling and English grammar so far.
 
-| Course | Where I built it | Live at |
-| --- | --- | --- |
-| Finer Bulgarian | Bansko, Bulgaria, summer 2026 | [bulgarian.finereli.com](https://bulgarian.finereli.com) |
-| Finer Macedonian | Ohrid, North Macedonia, autumn 2026 | [macedonian.finereli.com](https://macedonian.finereli.com) |
-| Finer Portuguese | Tábua, Portugal, winter 2026 | [portuguese.finereli.com](https://portuguese.finereli.com) |
+Svelte 5 PWA on the pwa kit (shell, login, settings, updates in
+`shared/`, copied from Slow Reader with their `pwa-kit` headers), and a
+Worker for `/api/*`. Open source under MIT (`LICENSE`). This repo used
+to hold the course apps Mundo replaced, as `finereli/languages`; they
+were retired in December 2026, and their data is archived in the private
+R2 bucket `course-archive`.
 
-Each one is a free web app you can install on your phone. You don't need an
-account: your progress saves in the browser until you sign in.
+## How it works
 
-## Why these exist
+- The prompt is `worker/prompt.ts`, written the way you'd brief a human
+  tutor you trust with initiative inside a framework: intent first (WHAT
+  WE'RE AFTER: they build what they've never heard, from parts not
+  phrases; they leave each sitting capable and wanting to come back,
+  ending on a high; a person teaching a person, with praise in proportion),
+  then defaults and examples clearly offered as examples, and few strict
+  rules. Strong models judge well but follow prompts to the letter: "past
+  twenty minutes" kept the tutor from suggesting a stop at a perfect
+  moment 19 minutes in, and "hand over the tool" let it hand over *tenho
+  fome* whole. When a reply feels off, sharpen the intent or add an
+  example before adding a rule. Feedback tends to arrive one incident at
+  a time, and a patch per incident turns the prompt into a checklist: in
+  December 2026 the subject prompt had grown to fourteen commands, two of
+  them citing a single lesson, and its reminder after every message was
+  three restrictions. A review folded them into the principle each one
+  served ("make every question easy to take in", "their questions come
+  first", "mark the turns"), said outright that it's a conversation, not a
+  quiz, and made the reminder an intent. Do that review again whenever
+  patches pile up. Sound
+  stays in every step (European Portuguese swallows so much that reading
+  isn't hearing). When a learner asks for something, the tutor bends the
+  plan to it but doesn't drop it, and explains the method and asks for a
+  little patience when the fundamentals have to come first: Eli doesn't
+  want it agreeing its way out of the plan. Learners who know some already
+  get a few sentences that need several pieces at once, rather than
+  lesson one. A missing accent gets a word in passing (Eli doesn't want
+  sloppy spelling to set in); other typos are let go.
+  Eli wants it loose enough for the model to teach in its own way, and
+  adjusts it as he goes. Change a reason before adding a rule. The
+  learner's own notes for each course (Settings > Courses > the course,
+  table `course_notes`, migration 0008) go at the end and override it.
+- Courses: everything Mundo teaches is a course (`worker/courses.ts`),
+  either a language (`worker/languages.ts`) or a subject
+  (`worker/subjects.ts`). Each has its own conversation, map and evidence,
+  keyed by its code in the `lang` column everywhere. A learner can keep
+  several in the menu at once (`users.active`, migration 0007); each is a
+  drawer entry that opens `#/c/<code>`. Settings > Courses lists the
+  installed ones, each with its own page (open it, notes for its tutor, in
+  the menu or not, start over), and an Add a course button for the rest.
+  Starting over lives there on purpose: it's rare, close to a debugging
+  tool. `users.lang` is the one open last. A switch shows at once:
+  the app keeps each conversation it has loaded and shows it while it
+  refreshes, or the loading dots, and every chat request names its course
+  (`?c=`), so it never waits for the switch to be saved. Every switch lands
+  on the latest message. A course can have a short name for the title bar
+  (Portuguese).
+- Subjects: a learner who already half knows the answers (a native speaker
+  learning grammar) needs a different tutor and a different judge. The
+  prompt is `subjectPrompt` in `worker/prompt.ts`: the same intent, but the
+  move is to put a case in front of them that they can settle with what
+  they know (their ear, their eye), ask them to notice, predict or explain,
+  and give the idea its name only after they've found it. Each subject has
+  a brief and a staged graph in `subjects/<code>/` (`brief.md`,
+  `graph.json`): the stages with a teaching note on each concept, rendered
+  into the prompt as the map. The judge (`SUBJECT_JUDGE` in
+  `worker/graph.ts`) has no forms to find: Haiku reads each message against
+  the concept list and files built, echo or wrong per concept, with a quote
+  and a fix. Every sentence a learner writes uses grammar, so it counts only
+  what they do on purpose, and it's told that a wrong "built" is worse than
+  a missing row. In a simulated session it was still a little generous
+  (credit for a vague remark); the Monday audit has a subject version too.
+  A subject can have a voice (English spelling has a Canadian one,
+  en-CA-LiamNeural, on the same Azure key): native speakers often can't
+  hear stress or a weakened vowel in their own heads, so the tutor plays
+  the word, in a little context when the stress depends on its job ([[a
+  record]], [[to record]]). Subjects have no word list, typing or book.
+  The first lessons (December 2026) were hard and tiring:
+  the tutor climbed to a harder idea after every right answer, because the
+  prompt said "make it harder as it lands". Now it lets each idea settle
+  with a few easy uses before the next, and suggests stopping after ten or
+  fifteen minutes. Sonnet also wrote "the loud beat" (copying the tool's
+  own wording) and gave letters things to do ("the e sits between"), so
+  both prompts have a short HOW YOU WRITE, from the writing skill: people
+  act, and a name once learned stays the name. `{{mark: ec[o]nomy}}`
+  highlights letters in a word, mid-sentence.
+  Don't show the answer: the language tutors' reminder always said so, and
+  the subjects' didn't. In a young learner's second spelling lesson (December 2026) the
+  tutor asked which letter goes in *preparation* while highlighting it,
+  prep[a]ration, and its play buttons showed each word whole, so most of
+  their answers were a letter read off the screen. Now the subject reminder
+  says it too, `{{mark: hum[_]n}}` draws a highlighted underscore where a letter goes,
+  and `[[?human]]` plays a word with only the speaker on the button.
+  Why learn it: our first learners came to understand the system under what they
+  already do (the grammar stage of a classical education), not to fix a
+  spelling problem, so "How it all works" is the first choice in both
+  English courses (renamed from words and sentences to spelling and
+  grammar, the classical names; the codes `en-words` and `en-sentences`
+  stay, since every table is keyed by them) and the tutor treats a particular problem as a way in.
+  The briefs say why it pays off, for when a learner asks (one did: they
+  learn words from reading). The English spelling brief has three kinds of
+  learner, by how they met words: by ear (spelling is hard), by the page
+  (a reader says words wrong for years: stress is hard), and over another
+  language (stress, weakened vowels and borrowed words like *entrepreneur*
+  are hard), with parallels from Russian, Hebrew and Spanish offered as
+  questions.
+- Widgets: everything the tutor can put in a message that the app draws as
+  more than text has one entry in `src/lib/widgets.ts`, read by both sides:
+  its marker, its instructions for the tutor, and how the judge reads the
+  learner's answer. The worker builds the prompt's WIDGETS section (and
+  the languages' BUTTONS FOR CHOICES) and the judge's and audit's notes
+  from it, and the app builds its parser from it. Each course lists the
+  widgets it uses (`widgets` in `worker/languages.ts`,
+  `worker/subjects.ts`); a subject's `writing` keeps only its own
+  conventions. The pattern for every widget: the tutor writes a marker,
+  the app draws it, whatever the learner does comes back as an ordinary
+  message, only the latest reply's widget is live, and the app never
+  grades. A new widget is an entry there, a component, and its name in the
+  courses that use it: this is how Mundo fits new kinds of content (a
+  number line for math, a keyboard for music). The app's own messages
+  (Done for today, a {{choose}} tap) match however they're punctuated
+  (`same`): the tutor's own Done for today button once sent it without
+  the full stop, and the session didn't end.
+- The app guide (`docs/app-guide.md`): what the learner sees and can do,
+  written for the tutor, which reads it with the `app_guide` tool when
+  they ask about the app (`worker/guide.ts`, the pwa kit's `guide` item,
+  promoted from here; `worker/model.ts` runs tool calls mid-stream).
+  Before it, the tutor told Eli to use the "... menu" after the button
+  had become +, because the prompt still described the old one. A reply that used it is saved with a `<used tool="app_guide"/>`
+  line the app hides, so next turn the tutor knows it read the guide and
+  doesn't recheck. Keep the guide current: whenever you change what the
+  learner sees, change the guide in the same commit.
+- Sentences to tap (`src/lib/sentence.ts`, `src/components/Sentence.svelte`).
+  Typing "old is an adjective" on a phone gets in the way of the thinking,
+  so the tutor can write a tool on a line of its own and the app draws it
+  as words to tap: `{{pick: adjectives | The old dog barked.}}` (tap the
+  words), `{{bracket: subject, predicate | My sister broke it.}}` (tap the
+  first and last word of a group, then pick its label), `{{split:
+  syllables | rabbit robot}}` (tap the bar between two letters; the
+  letters do nothing, so a tap that misses changes nothing; tapping the
+  last letter of a syllable was tried and felt wrong to Eli), and `{{stress: rab|bit e|con|o|my}}` (words already
+  split, tap the stressed syllable). Splitting and stress are two ideas,
+  so the tutor asks about them separately at first; once both come easily,
+  `{{split: syllables, stress | economic}}` asks for both in two steps. Only the latest reply's tool is live. Send posts the
+  answer as a `{{show: ...}}` line (`*old*` picked, `[My sister](subject)`
+  a group, `rab|bit` a split, `^` before the stressed syllable), plus anything typed
+  in the box; the learner's bubble draws it again, and the tutor writes
+  `{{show: ...}}` itself to show a correction. The app never grades: the
+  tutor reads the answer like anything typed, and the judge and the audit
+  are told the notation (from the widget registry above). In tests the tutor used them
+  unprompted (*rabbit* against *robot* to split) and handled a wrong pick
+  well (one word off, one missing, a test to run, the sentence again).
+  Brackets don't nest yet, and there's no mode for labelling every word.
+  Other pictures go in ``` blocks, which the app sets in a fixed-width font,
+  and a run of three underscores is a blank (*the ___ dog*), not italics.
+  English spelling (`en-words`, 45 concepts: syllables, stress, spelling
+  patterns, the rules for endings, word parts, Latin and Greek roots,
+  borrowed words) and English grammar (`en-sentences`, 66 concepts: from subject and verb to clauses,
+  punctuation and writing) were written by Opus for a home-schooled learner's language arts
+  (The Core's grammar stage), and the learners correct them by using
+  them: nobody reviewed them first.
+- Languages: `worker/languages.ts` has everything that differs between
+  them: the map, the concept graph, the parallels, the learner line, the
+  examples in the tutor's and the judge's prompts, the voice, and Latin to
+  Cyrillic typing. Each language's own material is in `languages/<code>/`:
+  its brief, its concept graph (`concepts.ts`) and, for Macedonian and
+  Bulgarian, its notes on other languages (`cross-language.ts`). They came
+  from the course apps that Mundo replaced (December 2026), which used to
+  sit in this repo. Bulgarian isn't in yet: it has a graph but no brief,
+  and the brief is the tutor's map. `docs/course-writing-principles.md`
+  and `docs/concept-graph-design.md` came from the same apps' kit: how
+  those courses were written, and how their graphs were designed.
+- The language map in the prompt is sections 1 and 2 of the course
+  brief (`languages/pt/brief.md`, `languages/mk/brief.md`), imported as text
+  (wrangler `rules`). Editing a brief changes the tutor at the next deploy.
+  The Macedonian brief describes Macedonian against Bulgarian, since that
+  course was adapted from the Bulgarian one, so the prompt says the
+  learner is an English speaker and Bulgarian comes in only if they know it.
+- Macedonian is typed in Latin letters that turn into Cyrillic as you go
+  (`src/lib/translit.ts`, ported from the course kit's `check.ts`, with
+  the course's spec: gj for ѓ, kj for ќ, dzh for џ). In a chat the learner
+  writes English too, so the абв button under the box turns it off, per
+  language, on that device. The tutor tells them about the button the
+  first time they type Macedonian, and reads Latin letters as the Cyrillic
+  they stand for, and so does the judge.
+- The topic lives in the conversation, not in Settings: at the start the
+  tutor asks what the learner wants to talk about (the café, the grocery
+  store, reading signs, or a story) and offers it again whenever they ask,
+  or when it notices they might be ready for something new. The +
+  menu at the bottom left, under the input box, has Change topic, so a
+  new learner can see that switching is possible, and Done for today
+  (Sessions below). Change topic opens a popup with the topics
+  (or something else, typed) that sends "Let's switch topic: Reading
+  signs.".
+- `{{choose: a | b}}` as the last line of a reply shows buttons under it
+  (only on the latest reply); a tap sends the option as the learner's
+  message.
+- Reading together: `books/contos.json` is Contos para a Infância (Guerra
+  Junqueiro, 1877, Project Gutenberg 16429), 43 stories in passages of a
+  few sentences. The tutor writes `{{read story-id}}`, `{{read story-id
+  5}}` or `{{next}}`, and the worker swaps the marker for a `<passage>`
+  block as the reply streams (`worker/books.ts`), so the text is never
+  misquoted, and moves the learner's bookmark (table `reading`). The app
+  shows the block as a card (`src/components/Passage.svelte`): tap a
+  sentence to hear it, open the English (written by Haiku the first
+  time anyone asks for a passage, then kept in `translations` for
+  everyone). After the
+  learner's message the tutor gets `<reading>` with the passage `{{next}}`
+  would show.
+- The book's spelling is modernized (`scripts/book/`): fixed rules, then
+  respellings checked against the hunspell pt_PT dictionary, then a hand
+  map, `words.tsv`, for what the dictionary gets wrong, including old
+  words that are also modern words (*ultimo*, a verb, for *último*). The
+  words and grammar stay 1877, and the prompt tells the tutor to say so
+  when an old form comes up. Only public-domain texts: an old Portuguese
+  original, or a translation whose translator died more than 70 years
+  ago.
+- One conversation per learner and language, compressed the way Slow
+  Reader's companion timeline is (`worker/timeline.ts`): recent messages
+  whole (about 100,000 characters, roughly a week), older stretches
+  summarized by Haiku in tiers of five. The summaries tell the story of
+  the conversation, tangents and questions included, not a ledger of what
+  was learned: Eli learns by asking why, and the tutor should be able to
+  say "remember when you asked...". The record of what the learner knows
+  is the familiarity layer below, since every roll-up wears a ledger down.
+  Every new summary moves the start of the whole messages, so they're all
+  written to the prompt cache again (about $0.11 at full size). The cache
+  lasts an hour, so the 15-minute cron compresses a conversation once it
+  has been quiet that long (`compressIdle`), when the next message would
+  rewrite everything anyway. After a reply Mundo compresses only past
+  160,000 characters, for a session that never pauses. Each summary is a
+  block of its own in the request, so the older ones still come from the
+  cache when one is added. Every reply logs a `usage` line to Workers
+  Logs: `in`, how much of it was `cached` and `written`, `out` and `cost`.
+- Familiarity on the concept graph (`worker/graph.ts`, migration 0005).
+  The plan is the course's graph (for Portuguese, plus Mundo's overlay,
+  `graph/overlay.json`), plus words Haiku adds as learners meet them
+  (`graph_nodes`, shared by everyone). After each reply the judge reads
+  the learner's new messages: the form index (`worker/forms.ts`) finds the
+  cells (a word crossed with the grammar that makes the form: comer ×
+  past-er-ir for *comi*), and Haiku says for each whether they built it,
+  echoed the tutor or got it wrong, which grammar the message shows on its
+  own, and what words the graph lacks. Typos and missing accents count
+  as built (the knowledge is there), and so does a "wrong" whose fix is
+  the same word: Haiku files mistakes loosely, so the code checks it. An
+  accent that makes another word (*dá* for *da*, *e* for *é*) stays wrong.
+  A word matched only without its accents is a guess, not a match: the
+  judge is told the graph's spelling and that it may be another word, and
+  new words are added by their exact spelling, so *da* isn't taken for
+  *dá*. That bit when *da* (from the) was filed as *dá* (gives) and never
+  added. The contractions (*do, no, ao* and the rest) are in the overlay.
+  Eli wants accents written: the tutor mentions a missing one in passing,
+  and `<map>` lists the recent slips. Each judgement is a row in
+  `evidence`, and levels are worked out when read (seen, echoed, built,
+  solid on three separate days, fading after three weeks, shaky when one
+  of the last three uses was wrong), so the rules can change without
+  losing data. `GET /api/graph` judges anything pending and returns the
+  learner's map. After each message the tutor gets `<map>` (`mapBlock`):
+  what's next on the map, what's shaky (with the fixes), what's fading,
+  what they say they know but haven't shown, and notes on what's around
+  for other languages they know, with how each relates (shared, divergent,
+  false friend, absent), since we can't tell how well they know them:
+  Brazilian Portuguese for Portuguese (`graph/parallels.json`, in the
+  course apps' cross-language shape), and Russian, Hebrew and Bulgarian
+  for Macedonian (the course's own `cross-language.ts`). The prompt calls it a machine's hint and tells
+  the tutor to trust the conversation over it. The judge records claims
+  ("I know the past tense", level claimed) and languages. Once they've
+  reached 80% of the trackable grammar (sounds, stress and cognates can't
+  be seen in typing), `<map>` says the map ends there for now, and Eli
+  gets one email per learner (`worker/notify.ts`, pwa kit notify/;
+  `ALERT_TO` secret) so he can extend the graph. Every Monday Opus
+  rereads a sample of each learner's week with Haiku's verdicts
+  (`worker/audit.ts`, table `audits`), corrects the evidence it disagrees
+  with, and emails Eli only when agreement drops below 85%. Eli doesn't
+  review the tables by hand. Extending the grammar is
+  Opus's job, by hand into the overlay and reviewed: in a test it placed
+  new grammar better than Sonnet and knew Portugal's forms, while Haiku
+  dropped *ter de*. Words are Haiku's: it got every form right.
+- Sessions: a pause of 30 minutes draws a dated separator, and the tutor
+  gets `<session minutes=...>` after the latest message. Done for today
+  (the + menu) sends "Done for today."; the tutor closes in two or three
+  lines, what they worked out and what comes next, and the app draws End
+  of session under it. After that, or after any pause of 30 minutes, a
+  Start the next session button sits above the box and sends "Let's start
+  the next session.", which the tutor opens with a warm-up. Both texts are
+  DONE and NEXT in `worker/prompt.ts` and `src/components/Chat.svelte`. Somewhere past
+  twenty minutes, at a natural stopping point, it says once, lightly, that
+  this would be a good place to stop for today. The lessons are fun enough
+  that people binge, and more sticks when practice is spread
+  out. It never makes a farewell speech: an earlier version said goodbye
+  so firmly that coming back the same day felt like knocking again after
+  leaving someone's house. A one-time "half an hour in" note in the app was
+  tried and dropped: the tutor's nudge is enough.
+- The daily reminder: a push notification at the learner's time
+  (Settings > Daily reminder, default 18:30 in their time zone, taken from the
+  app's requests), only on days they haven't written to the tutor yet, in
+  any course. One a day however many courses they keep: it's about the
+  course they wrote in last, and a tap opens that course, also when the app
+  is already open (the service worker tells the page where to go). A
+  cron every 15 minutes (`worker/reminders.ts` sendDue) has Haiku pick a
+  word or phrase from the recent conversation, a notch easier than the
+  newest or hardest thing, so it's recognized at a glance. The line is
+  English with the Portuguese dropped in, until the conversation shows
+  the learner reading whole sentences: a full Portuguese sentence on a
+  lock screen looked scary to Eli even when he knew every word. The banner and
+  Settings share this device's push state (`src/lib/reminder.svelte.ts`),
+  read again whenever the app comes to the front. Push follows
+  the pwa kit's push/ (`shared/lib/push.ts`, `shared/ui/PushBanner.svelte`,
+  `public/push-sw.js`, `worker/web-push.ts`), with a user column in
+  `push_subs`. Secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+  `VAPID_SUBJECT`: never regenerate them, or every subscription stops.
+- The asks, one at a time, after the learner's third message: the kit's
+  InstallBanner in a browser, then PushBanner for the reminder.
+- The word list (icon at the top right): every `[[...]]` the tutor wrote,
+  in the order it first came up, by day, with English that Haiku writes in
+  batches from the message each came from (`worker/words.ts`, table
+  `words`, filled after each reply and when the list opens).
+- The tutor meets the learner's mood (a little excitement when they're
+  excited, warmth when they struggle). Eli wants this as the smallest
+  nudge: too much reads as fake.
+- `[[words]]` in a reply become buttons (`src/lib/markdown.ts`). A tap
+  fetches `/api/say` (`worker/speech.ts`), which calls Azure directly with
+  each course's voice (pt-PT-RaquelNeural, mk-MK-MarijaNeural) and the
+  course apps' settings (a little slower, 300 ms of silence first so a
+  phone doesn't clip the start). One key, `AZURE_SPEECH_KEY`, works for
+  every voice in its region (eastus). It used to go through the Portuguese
+  app's `SpeechApi` over a service binding, but the Macedonian app predates
+  SpeechApi and old courses aren't redeployed for Mundo, so now no course
+  app has to be running.
+- Models run on each learner's own OpenRouter key (connect or paste in
+  Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
+  for it, and the model choice in Settings was dropped. It's Sonnet 5.6 at
+  its default effort, medium (5.5's default was high). Haiku does the
+  cheap background work (summaries, words, the judge), Opus the weekly
+  audit.
+- `POST /api/prompt` returns the request the tutor would get, without
+  sending it.
+- `GET /api/translate?story=&n=` returns the English for a passage.
 
-In 2025 my wife Yael, our two kids and I left Canada with everything we
-owned in carry-on bags. Since then we've lived in Greece, got stuck in
-Israel when a war closed the airspace, tried Corfu, and then spent the
-summer of 2026 in Bulgaria.
+## Roadmap
 
-I wanted to learn Bulgarian, and I wanted to learn it the way Language
-Transfer teaches: you don't memorize phrases, you work out each sentence
-from a few rules you understand, and the teacher keeps asking you to say
-something new before you feel ready. Language Transfer has no Bulgarian
-course. It's also audio only, and I needed to read signs, menus and
-messages from the landlord.
+- More subjects, the ones that can be worked out from a few principles:
+  math above all (nearly all of it can be derived, and it's the subject
+  our youngest learner most needs), physics (mechanics first: predict, get it wrong, fix the model),
+  chemistry (from an element's place in the periodic table you can predict
+  how it behaves), physical geography (from latitude, winds, rain shadows
+  and rivers you can work out most of a map), the fundamentals of history (causes, with dates and names hanging
+  off them), music theory (the major scale from its step pattern, then
+  keys and chords), botany by plant families, and logic and rhetoric. Facts
+  that have to be remembered (capitals, anatomy) don't fit the method.
+- The tutor acting in the app, not only describing it: starting the next
+  session, changing a setting, adding a course, as tools like
+  `app_guide`, each confirmed by the learner.
+- More sentence tools: a tag mode (a label for every word, from a palette
+  the tutor offers), brackets inside brackets for clauses, and sentence
+  diagrams drawn from the brackets.
+- Threads: several conversations for one learner and language, each on
+  its own topic (the café in one, a story in another), for variety. They
+  share the learner's level and memory, so a word learned in one thread
+  can come back in another; each keeps its own history and summaries.
+- More books, and a page to read a whole story with the bookmark marked.
+- Taking a photo of a sign and asking about it.
+- Speaking practice. Listening to the phrases gives Eli the feel of the
+  sound, but saying them alone isn't speaking to someone. Two levels: a
+  scripted one, where the tutor asks for a sentence, the learner records it,
+  and Azure's pronunciation assessment (the same key as the voices) scores
+  each word and sound against the sentence they meant; and an unscripted
+  one, a conversation with a model that hears audio itself, not a
+  transcript, and can say which sound was off.
+- A smarter judge. Haiku's verdicts on single words vary from run to run
+  (one run passed *dá* for *da*, another caught it). The judge's calls are
+  few tokens, so Sonnet may be worth it, or a model built for
+  classification and decisions from OpenRouter's list. Try them on the
+  learners' real messages against the Monday audit's corrections.
+- One tutor, one memory, through Pyramid. Today each course is its own
+  conversation and its tutor knows nothing of the others: in December
+  2026 the Portuguese tutor didn't know Eli was learning Macedonian when he
+  linked *sou* to Macedonian *турист сум*, Hebrew נסעתי and English "Am
+  not!", the best moment of that week, and it answered in a line. The
+  direction (Eli, December 2026): the tutors become one tutor across
+  courses, with one memory of the learner, kept in Pyramid. That also
+  settles memory past compression: summaries in tiers keep the
+  conversation's story, and Pyramid recalls any detail on demand (goals,
+  old tangents, what they found in another course), so Mundo doesn't need
+  a recall system of its own, and nobody puts things into the prompt by
+  hand. Nothing is compressed yet (Eli's conversation is about 27,000 of
+  the 100,000 characters kept whole).
+- A layer of ideas above the languages (the polyglot graph). Each course
+  names its grammar in its own ids, so Portuguese and Macedonian share
+  only two (pronoun-drop, pronoun-subject) though they share dozens of
+  ideas: the verb says who, gender, clitics, "the" as a word or an ending.
+  Opus writes a language-neutral layer of ideas from the briefs, each
+  course's concepts point up to it, and familiarity on an idea in one
+  language becomes a hint in another ("they built pronoun drop in
+  Macedonian: does it ring a bell?"). It's the likely reason each new
+  language comes easier, which Eli keeps noticing: the ideas are paid for
+  once, and a new language is mostly new forms on slots he already has.
+  The cost is on the forms: close languages leak into each other (Eli
+  wrote Bulgarian *съм* as *сьм*), so the hints should contrast as often
+  as they connect.
+- Bulgarian, once it has a brief (sections 1 and 2 are the tutor's map).
+  The Bulgarian course would be the source, as Macedonian's is.
+- More comparison languages for Portuguese: Russian for Eli (the unstressed vowels
+  reduce in a similar way) and Spanish for sound, which our learners have a
+  feel for. We don't know how well a learner knows their other languages,
+  so a parallel should be offered as a question ("does this ring a bell
+  from Russian?") until their answers show it helps.
 
-So in our first week in Bulgaria I built one. I read Mihalis Eleftheriou's
-[guidebook to the Thinking Method](https://www.languagetransfer.org/guidebook),
-turned its principles into rules for writing lessons, and wrote a course with Claude Code. It runs on Cloudflare
-and costs almost nothing to host.
+## Commands
 
-The first version went wrong in an instructive way. After three modules I
-noticed new words kept turning up before the course had taught them. A
-human teacher would notice the blank face; an app doesn't. So I made every
-lesson declare what it introduces and what it relies on, and wrote a
-checker that refuses any exercise using a word or a rule the learner hasn't
-met yet. That concept graph is what makes the courses cheap to build. Once
-the graph exists, a model can write lessons against it and the checker
-catches most of the mistakes.
+- `npm run deploy` - check, build and deploy (needs `CLOUDFLARE_API_TOKEN`)
+- `npm run db:migrate` - D1 migrations on mundo-db (remote)
+- Local: `npm run build`, `node test/fake-login.mjs`, `.dev.vars` with
+  `LOGIN_ISSUER=http://localhost:8790` and `ALLOWED_EMAILS=eli@test.dev`,
+  `npx wrangler dev`. Add `AZURE_SPEECH_KEY` to `.dev.vars` for the
+  voices.
+- `node scripts/icons.mjs` (with `NODE_PATH=$(npm root -g)`) renders the
+  icons from `public/icon.svg`, and the notification badge.
+- `bash scripts/icons.sh <name>...` (pwa kit icons/) writes the Material
+  Symbols the kit banners use to `src/lib/icons.ts`; move it to
+  `shared/lib/icons.ts`, where `shared/ui/Icon.svelte` looks.
+- The graph experiments (`scripts/graph/`, `graph/overlay.json`): `node
+  --experimental-strip-types scripts/graph/index.mts > index.json` writes
+  the form index (`worker/forms.ts`: every form in the course graph plus
+  Mundo's overlay, mapped to its word × grammar cells); `tag.py` tags the
+  learners' messages with cells and lists what the graph misses;
+  `extend.py` has a model write new nodes and checks them (ids, keys,
+  hunspell pt_PT). Both need `pip install wordfreq`; extend.py needs
+  `OPENROUTER_API_TOKEN`.
+- Local cron: `npx wrangler dev --test-scheduled`, then
+  `curl "localhost:8787/cdn-cgi/handler/scheduled?cron=*/15+*+*+*+*"`.
 
-In September we moved to Ohrid, in North Macedonia. Macedonian is close
-enough to Bulgarian that I could fork the app, and far enough that the
-course had to be rewritten from scratch: different letters, different
-stress, different articles. I wrote a design brief of everything that
-differs, rebuilt the concept graph, and had eight agents write the eight
-modules in parallel from it. That took a day. Reviewing them took longer.
+## Setup
 
-In December we landed in Portugal, in a village near Coimbra. Portuguese is
-the first language in the series whose spelling doesn't tell you how it
-sounds, at least not in Portugal, where people swallow half their vowels.
-So the Portuguese course adds a new kind of exercise: the app says a phrase and you type
-what you heard.
+Worker `mundo`, D1 `mundo-db`. Secret `ALLOWED_EMAILS` (comma-separated)
+lists who may sign in. `AZURE_SPEECH_KEY` is the voices (Azure Speech, eastus).
 
-Pronunciation was the first thing I had to fix. A few lessons in, I
-noticed the course spelled out *Portugal* the way an English speaker
-would read it, when what I heard was closer to *poor-too-gau*. The model
-had written every pronunciation by hand, and it was guessing. Now none
-are written by hand: the course takes each word's European Portuguese
-pronunciation from Wiktionary and turns it into English letters with one
-fixed table, so the same sound is always spelled the same way. Later I
-took even those out of the lessons: the voice does a better job than any
-spelling, so a note now says what to listen for and you tap the word to
-hear it. The table stayed, as a test that stops a lesson from using a
-word with a sound we haven't talked about yet. It's also the point where I merged the three courses into
-this repository, with a shared kit for building the next one.
+## Rules
 
-I don't speak any of these languages well yet. That's the point. I learn
-from the course, and when a lesson doesn't work for me, I fix the course.
+- Ask before deploying or running a remote migration.
+- No paid features: Stripe and a paywall were removed from the course
+  apps on purpose.
+- The repo is public: no learners' names or personal details in code,
+  docs or commit messages. Say "a learner".
 
-## Credit
+## Wording
 
-The way these courses teach comes from Mihalis Eleftheriou, who created
-[Language Transfer](https://www.languagetransfer.org/) and the Thinking
-Method. His courses are free, and so is
-[The Thinking Method Guidebook](https://www.languagetransfer.org/guidebook),
-his book for people who want to write courses of their own. If you like how
-these apps teach, his audio courses are where it comes from.
-
-The core idea is his: you learn a language by working each sentence out
-from a few rules you understand, not by memorizing phrases, and a good
-course never asks you to hold more than one new thought at a time. Two parts are mine. One is the adaptation to reading and writing:
-teaching notes in place of a teacher's voice, typed answers graded
-generously, Latin-to-Cyrillic typing, and the hear-it-type-it exercises.
-The other is the concept graph: every lesson declares what it introduces
-and what it depends on, and a checker enforces that order. That's what lets
-me have a model write a course: when a lesson gets ahead of the learner,
-the checker says so.
-
-## How the courses teach
-
-- **One thought at a time.** Each item adds a single new idea, and you use
-  it right away in a sentence you build yourself.
-- **You type every answer.** For Bulgarian and Macedonian you can type in
-  Latin letters and they turn into Cyrillic as you go.
-- **Every phrase has audio.** Tap any Bulgarian, Macedonian or Portuguese
-  phrase to hear it.
-- **Mistakes are graded kindly.** A missing accent or a small typo counts as
-  "almost", and the app shows you the right spelling.
-- **Notes for what you already know.** The Slavic courses have optional
-  notes connecting the grammar to Hebrew and Russian, and Macedonian has
-  notes for people who studied Bulgarian first.
-
-## How it's built
-
-- `kit/` - what every course shares: a React app, a Cloudflare Worker
-  (Hono) with a D1 database for progress, Google sign-in through a shared
-login service, text-to-speech
-  through Azure or OpenAI, and the content checker. See
-  [kit/README.md](kit/README.md) for how a course plugs in and how to start
-  a new one.
-- `courses/<language>/` - one course: its lessons, its concept graph, its
-  language rules and branding, and a design brief explaining what makes the
-  language hard for an English speaker and how the syllabus answers that.
-
-```
-npm install
-npm run check   # typecheck the worker and every course
-npm test        # run the content checker on every course
-cd courses/portuguese && npm run dev
-```
-
-Each course deploys as its own Cloudflare Worker with `./deploy.sh`.
-
-## Status
-
-The Bulgarian and Macedonian courses are complete, with 8 modules each.
-The Portuguese course has its first module,
-on sounds, and I'm writing the rest as I learn.
-
-## License
-
-MIT, see `LICENSE`.
+Run the writing skill (`.claude/skills/writing/SKILL.md`) over the
+prompt, any app copy you change, and docs like this one, before you
+commit. Use a single spaced hyphen, never an em-dash or a double hyphen,
+in everything, code comments included.

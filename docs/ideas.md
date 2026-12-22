@@ -27,7 +27,7 @@ Smaller versions of the same idea:
 
 Eli's own caveat: he may be overthinking it.
 
-**Being built (Dec 15, 2026):** Mundo, at mundo.finereli.com, in `mundo/`.
+**Being built (Dec 15, 2026):** Mundo, at mundo.finereli.com: this repo.
 A chat tutor on Sonnet (Haiku and Opus to compare) with the brief as its
 map, a focus setting (the grocery store, a book), tap-to-hear buttons in
 the course voice, and Slow Reader's tiered compression for one long

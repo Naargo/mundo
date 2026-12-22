@@ -1,27 +1,26 @@
 {
-  "name": "languages",
+  "name": "mundo",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "workspaces": ["courses/*"],
   "scripts": {
-    "check": "tsc --noEmit -p kit/tsconfig.worker.json && npm run check --workspaces",
-    "test": "npm test --workspaces"
-  },
-  "dependencies": {
-    "hono": "^4.6.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0"
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p worker",
+    "deploy": "npm run build && wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply mundo-db --remote",
+    "db:migrate:local": "wrangler d1 migrations apply mundo-db --local"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
     "@types/node": "^22.0.0",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "playwright-core": "^1.61.1",
-    "typescript": "^5.5.4",
-    "vite": "~6.4.3",
+    "material-symbols": "^0.51.0",
+    "svelte": "^5.39.5",
+    "svelte-check": "^4.3.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.7",
+    "vite-plugin-pwa": "^1.0.3",
     "wrangler": "~4.106.0"
   }
 }
