@@ -128,9 +128,17 @@ export function widgetDocs(names: string[], c: { voice?: string }): string {
 }
 
 // For the judge and the audit: how answers from a course's widgets read.
+// The sentence widgets answer with a {{show: ...}} line; the pictures of
+// numbers answer with their own marker.
 export function widgetReads(names: string[]): string {
-  const reads = names.map((n) => WIDGETS[n]?.reads).filter(Boolean)
-  return reads.length ? `Answers they gave by tapping come back as a marker on a line of its own, drawn again in their bubble: ${reads.join('; ')}. The tutor's widget just before says what they were asked to do.` : ''
+  const ws = names.map((n) => WIDGETS[n]).filter((w) => w?.reads)
+  const shows = ws.filter((w) => !w.plot).map((w) => w.reads)
+  const plots = ws.filter((w) => w.plot).map((w) => w.reads)
+  const out = [
+    shows.length ? `Answers they gave by tapping come back as a {{show: ...}} line: ${shows.join('; ')}.` : '',
+    plots.length ? `Spots they tapped on a picture come back as its marker on a line of its own: ${plots.join('; ')}.` : '',
+  ].filter(Boolean)
+  return out.length ? `${out.join(' ')} The tutor's widget just before says what they were asked to do.` : ''
 }
 
 // The app's own messages (session buttons, a {{choose}} tap) match however
