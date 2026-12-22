@@ -6,14 +6,17 @@
 // draw, separated by ; (a number line also takes ,). A thing with a name
 // (A: 5/4) shows the name; without one it shows its value, its
 // coordinates or its equation, so the tutor names it to ask what it is.
-// A task before the range makes it live:
+// A tap shows a spot's value (a hover too, on a computer) and puts the spot
+// in the message box as a chip (lib/picked.svelte.ts). A task before the
+// range asks them to place points:
 //   {{numberline: Put 3/4 on the line | 0..2 by 1/4}}
 //   {{graph: Plot (2, -1) | -5..5}}
-// and the learner taps to place points, snapped to the ticks (the grid).
-// Their answer comes back as the same marker without the task, their points
-// in stars, the way a picked word comes back:
+// and while it's live, the spots they place show no values. What they send
+// comes back as the same marker without the task, their spots in stars, the
+// way a picked word comes back, then anything they typed:
 //   {{numberline: 0..2 by 1/4 | *3/4*}}
-//   {{graph: -5..5 | *(2, -1)*}}
+//   {{graph: -5..5 | y = x^2 - 2x; *(1, -1)*}}
+//   why is it flat here?
 // The app never grades: the tutor reads the answer like anything typed.
 
 // ---- exact numbers, so 0..2 by 1/4 lands on 3/4 and not 0.7500001
@@ -143,8 +146,9 @@ export function numberline(body: string): LineSpec | null {
   return { task: s.task, range: s.range, ax, points }
 }
 
-export function encodeLine(spec: LineSpec, placed: Q[]): string {
-  const items = [...spec.points.filter((p) => !p.mine).map((p) => p.src), ...placed.map((v) => `*${fmt(v, spec.ax.dec)}*`)]
+// mine: the learner's spots, as written (3/4, A: 5/4).
+export function encodeLine(spec: LineSpec, mine: string[]): string {
+  const items = [...spec.points.filter((p) => !p.mine).map((p) => p.src), ...mine.map((m) => `*${m}*`)]
   return `{{numberline: ${spec.range}${items.length ? ` | ${items.join('; ')}` : ''}}}`
 }
 
@@ -216,12 +220,16 @@ export function graph(body: string): GraphSpec | null {
 
 export const coord = (p: { x: Q; y: Q }, xd?: number, yd?: number) => `(${fmt(p.x, xd)}, ${fmt(p.y, yd)})`
 
-export function encodeGraph(spec: GraphSpec, placed: Array<{ x: Q; y: Q }>): string {
-  const items = [
-    ...spec.curves.map((c) => c.src),
-    ...spec.points.filter((p) => !p.mine).map((p) => p.src),
-    ...placed.map((p) => `*${coord(p, spec.x.dec, spec.y.dec)}*`),
-  ]
+// A number worked out on a curve, rounded to a sensible number of places
+// for a step of this size: 0.1 for a step of 1, 0.01 for a step of 0.1.
+export function round(v: number, step: number, finer = 10): string {
+  const d = Math.max(0, Math.ceil(-Math.log10(step / finer) - 1e-9))
+  return String(Number(v.toFixed(d)))
+}
+
+// mine: the learner's spots, as written ((1, -1), P: (1, 3)).
+export function encodeGraph(spec: GraphSpec, mine: string[]): string {
+  const items = [...spec.curves.map((c) => c.src), ...spec.points.filter((p) => !p.mine).map((p) => p.src), ...mine.map((m) => `*${m}*`)]
   return `{{graph: ${spec.range}${items.length ? ` | ${items.join('; ')}` : ''}}}`
 }
 

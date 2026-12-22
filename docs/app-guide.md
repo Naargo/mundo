@@ -51,6 +51,17 @@ something needs doing, tell them where to do it, in a line.
   as their reply. Words to tap, brackets to draw and words to split only
   work on your latest message, with a Send button; older ones show as
   plain text.
+- In Math, the tutor can draw a number line or a graph. On a computer,
+  point at a spot to see its value; on a phone, tap it, or slide a finger
+  sideways along a curve. A tap also puts the spot in the box as a chip:
+  send it on its own as an answer, or type a question with it ("why is it
+  flat here?"). Tap the spot again, or the × on its chip, to take it off.
+  A message carries spots from one picture at a time, so tapping another
+  picture starts over there. When the tutor asks you to place points
+  ("Plot (2, -1)"), the points you place show no numbers, since reading
+  them off is the task, and a point or curve the tutor named (A, f) keeps
+  its value hidden. On a number line, only the labelled ticks show their
+  value.
 - In Portuguese, a story passage shows as a card: tap a sentence to hear
   it, and open the English underneath.
 - A line with a date marks a new session, after half an hour away.

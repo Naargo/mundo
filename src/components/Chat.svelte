@@ -11,6 +11,7 @@
   import NumberLine from './NumberLine.svelte'
   import Graph from './Graph.svelte'
   import { same } from '../lib/widgets'
+  import { picked } from '../lib/picked.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
   import MathBox from './MathBox.svelte'
   import { translit } from '../lib/translit'
@@ -40,6 +41,8 @@
   $effect(() => {
     const code = tutor.messagesFor
     if (code && code !== shownFor) {
+      // Spots tapped in one course don't follow them to another.
+      if (shownFor) picked.clear()
       shownFor = code
       scrollDown(true)
     }
@@ -117,12 +120,17 @@
   })
 
   async function send(given?: string) {
-    const text = given ?? (typing ? typing.final(draft.trim()) : draft.trim())
+    const typed = given ?? (typing ? typing.final(draft.trim()) : draft.trim())
+    // Spots tapped on a graph go first, as the graph's marker (lib/picked.svelte.ts).
+    const spots = given === undefined ? picked.text() : ''
+    const text = [spots, typed].filter(Boolean).join('\n')
     if (!text || sending || tutor.busy) return
     sending = true
     error = null
     const keep = draft
+    const keepSpots = picked.cur
     draft = ''
+    if (spots) picked.clear()
     pending = { mine: text, reply: '' }
     scrollDown(true)
     try {
@@ -136,7 +144,8 @@
       pending = null
       error = e instanceof Error ? e.message : String(e)
       // Never eat a message: what they wrote goes back in the box.
-      if (!draft) draft = keep || text
+      if (!draft) draft = keep || typed
+      if (spots && !picked.cur) picked.cur = keepSpots
     } finally {
       sending = false
     }
@@ -215,14 +224,14 @@
   {/each}
 {/snippet}
 
-{#snippet reply(content: string, streaming: boolean, choose: boolean)}
+{#snippet reply(content: string, streaming: boolean, choose: boolean, seq?: number)}
   {#each parts(content, streaming) as p, k (k)}
     {#if p.kind === 'text'}{@html p.html}
     {:else if p.kind === 'passage'}<Passage {p} />
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
-    {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
-    {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
+    {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
+    {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if choose}
       <div class="choices">
         {#each p.options as o (o)}<button class="choice" onclick={() => send(o)}>{o}</button>{/each}
@@ -267,7 +276,7 @@
       {#if m.role === 'user'}
         <div class="msg user">{@render theirs(m.content)}</div>
       {:else}
-        <div class="msg assistant">{@render reply(m.content, false, live(i))}</div>
+        <div class="msg assistant">{@render reply(m.content, false, live(i), m.seq)}</div>
         {#if ended(i)}<div class="session end"><span>End of session · {sessionLabel(m.created_at)}</span></div>{/if}
       {/if}
     {/each}
@@ -291,6 +300,14 @@
 
   {#if account.user && st?.connected}
     <div class="composer">
+      {#if picked.cur}
+        <!-- Spots tapped on a graph or a number line, sent with the message. -->
+        <div class="chips">
+          {#each picked.chips() as c, i (i)}
+            <span class="chip">{c.replace(/-/g, '−')}<button onclick={() => picked.remove(i)} aria-label="Remove {c}">×</button></span>
+          {/each}
+        </div>
+      {/if}
       <div class="box" bind:this={box}>
         {#if math}
         <MathBox bind:this={mbox} bind:value={draft} bind:on={mathOn} placeholder="Your answer…" onenter={() => !touch && send()} />
@@ -331,7 +348,7 @@
           <!-- Math on and off at the caret, in the same box. -->
           <button class="script-btn sigma" class:on={mathOn} onpointerdown={(e) => e.preventDefault()} onclick={() => mbox?.toggle()} aria-pressed={mathOn} title={mathOn ? 'Typing math' : 'Typing text'}>∑</button>
         {/if}
-        <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
+        <button class="send" onclick={() => send()} disabled={(!draft.trim() && !picked.cur) || tutor.busy} aria-label="Send">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>
@@ -532,6 +549,9 @@
     color: var(--bg-surface);
   }
   .send:disabled { opacity: 0.4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text, var(--accent)); font-size: 0.85rem; }
+  .chip button { width: 24px; height: 24px; border-radius: 50%; color: inherit; font-size: 1rem; line-height: 1; }
   .dialog-scrim { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.45); display: grid; place-items: center; padding: 20px; }
   .dialog { width: 100%; max-width: 360px; padding: 20px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--border); }
   .dialog h3 { margin: 0 0 8px; font-size: 1.1rem; }

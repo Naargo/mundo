@@ -224,22 +224,39 @@ R2 bucket `course-archive`.
   `Graph.svelte`): `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}` draws a
   number line with a tick every quarter and its points, and `{{graph:
   -5..5 | y = 2x + 1; P: (1, 3)}}` a grid with curves and points (`x
-  0..10, y 0..100 by 10` for different axes, `x = 3` for an upright line).
-  A point shows its value and a curve its equation, unless the tutor gives
-  it a name to ask what it is. The number line labels only whole numbers
-  and its ends, so a learner finds 3/4 by counting quarters. Fractions are
-  exact (`Q`), so 0..2 by 1/4 lands on 3/4 and not 0.7500001, and they're
-  drawn stacked. A task in front makes the widget live: the learner taps,
-  or presses and slides, to place points on the ticks or where the grid
-  lines cross, taps one again to take it off, or uses the arrow keys and
-  Enter. Send posts the marker back without the task, with their points in
-  stars (`{{numberline: 0..2 by 1/4 | *3/4*}}`), and their bubble draws it
-  again. Curves are plain expressions (2x + 1, x^2 - 3, (x+1)(x-2), 1/x,
-  sqrt(x), 2^x, 3sin(x)), which a small parser turns into functions; the
-  app never runs the tutor's text as code. Both are in the widget registry
-  but not yet in the math course's `widgets`, so the tutor doesn't know
-  about them: adding their names there changes the prompt and the judge,
-  and the app guide should say how to use them in the same commit.
+  0..10, y 0..100 by 10` for different axes, `x = 3` for an upright
+  line). A point shows its value and a curve its equation, unless the
+  tutor gives it a name to ask what it is. The number line labels only
+  whole numbers and its ends, so a learner finds 3/4 by counting
+  quarters. Fractions are exact (`Q`), so 0..2 by 1/4 lands on 3/4 and
+  not 0.7500001, and they're drawn stacked. Graphs are read by hover and
+  tap, since a phone has no hover: on a computer, pointing at a spot
+  shows its value (a point, a spot on a curve, or where grid lines
+  cross); on a phone, a tap shows it, and a finger sliding sideways runs
+  along the curve (`touch-action: pan-y`, so the chat still scrolls). A
+  tap also drops the spot into the box as a chip
+  (`lib/picked.svelte.ts`), on any graph in the conversation: a bare
+  send is an answer, and anything typed with it is a question ("why is
+  it flat here?"). The app never has to know which, and a small screen
+  needs no extra buttons. The message is the marker without its task,
+  the learner's spots in stars, then their words (`{{graph: -2..4 | y =
+  x^2 - 2x; *(1, -1)*}}` and "why is it flat here?"), and their bubble
+  draws it again. A task in front (`Plot (2, -1)`) makes the latest one
+  a place to put points, and then the points they place show no
+  coordinates, since reading them off is the task; when the tutor names
+  a point or a curve (A, f), its value stays hidden, and a number line
+  shows a tick's value only where it's labelled. Spots on a curve snap
+  to a grid line when they're close, and round to a tenth of a step
+  otherwise. A pinned graph, kept on screen as the conversation moves
+  on, may come later: a graph lasts longer than other widgets. Curves
+  are plain expressions (2x + 1, x^2 - 3, (x+1)(x-2), 1/x, sqrt(x), 2^x,
+  3sin(x)), which a small parser turns into functions; the app never
+  runs the tutor's text as code. Both are in the widget registry (`plot:
+  true`, which tells the app's parser to draw the learner's answer again
+  and the judge that it comes back as its own marker, not a `{{show}}`
+  line) but not yet in the math course's `widgets`, so the tutor doesn't
+  know about them: adding their names there changes the prompt and the
+  judge. The app guide already describes them.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to

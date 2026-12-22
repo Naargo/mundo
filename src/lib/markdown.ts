@@ -4,7 +4,7 @@
 // only these come back as markup, and only http(s) links. Adapted from Slow
 // Reader's lib/markdown.ts.
 import { type Task, type Tool, task } from './sentence'
-import { BLOCKS } from './widgets'
+import { BLOCKS, PLOTS } from './widgets'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -157,9 +157,10 @@ export type Part =
   | { kind: 'choices'; options: string[] }
   | { kind: 'plot'; widget: Plot; body: string }
 
-// The pictures of numbers (lib/plot.ts), drawn by NumberLine and Graph.
+// The pictures of numbers (lib/plot.ts), from the registry.
 export type Plot = 'numberline' | 'graph'
-const PLOTS: string[] = ['numberline', 'graph']
+// The learner's bubble draws their answers again: a {{show}} line, or a plot.
+const ECHO = new RegExp(`^\\{\\{\\s*(${['show', ...PLOTS].join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
 // The block widgets, from the registry (lib/widgets.ts).
@@ -228,7 +229,7 @@ export const bookText = (s: string) => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>
 export function mine(src: string): Array<{ kind: 'plain' | 'show' | Plot; text: string }> {
   const out: Array<{ kind: 'plain' | 'show' | Plot; text: string }> = []
   let last = 0
-  for (const m of src.matchAll(/^\{\{\s*(show|numberline|graph):\s*([^}]*)\}\}\s*$/gm)) {
+  for (const m of src.matchAll(ECHO)) {
     if (src.slice(last, m.index).trim()) out.push({ kind: 'plain', text: src.slice(last, m.index).trim() })
     out.push({ kind: m[1] as 'show' | Plot, text: m[2].trim() })
     last = m.index! + m[0].length

@@ -5,13 +5,20 @@
 <script lang="ts">
   // A graph (src/lib/plot.ts): {{graph: -5..5 | y = 2x + 1; P: (1, 3)}}
   // draws a grid with its axes, the curves (y = ..., or x = ... for an
-  // upright line) and the points. With a task in front it's live, and the
-  // learner places points where grid lines cross: tap, or press and slide
-  // and lift; tap a point again to take it off. The arrow keys and Enter do
-  // the same. Send posts the graph back with their points in stars.
-  import { type Q, coord, encodeGraph, eq, fmt, graph, snap, val } from '../lib/plot'
+  // upright line) and the points. A hover on a computer shows the value of
+  // the spot under the pointer: a point, a spot on a curve, or where grid
+  // lines cross. A tap shows it too and puts the spot in the message box as
+  // a chip (lib/picked.svelte.ts); a tap on it again takes it off. Sliding a
+  // finger sideways runs along the curve. With a task in front and live, the
+  // spots they place show no values, since reading them off is the task, and
+  // the arrow keys and Enter place them too. A name the tutor gave (f, P)
+  // keeps a value hidden whatever happens.
+  import { type Q, coord, encodeGraph, fmt, graph, round, snap, val } from '../lib/plot'
+  import { type Spot, picked } from '../lib/picked.svelte'
 
-  let { body, live = false, onsend }: { body: string; live?: boolean; onsend?: (text: string) => void } = $props()
+  // id: the message and the part, when a tap should pick the spot. Without
+  // one (their own bubble, a reply still streaming) a tap only shows values.
+  let { body, live = false, id }: { body: string; live?: boolean; id?: string } = $props()
 
   const spec = $derived(graph(body))
   const clip = `graph-clip-${++ids}`
@@ -94,42 +101,101 @@
     return ys
   })
 
-  // ---- placing
-  let placed = $state<Array<{ x: Q; y: Q }>>([])
-  let ghost = $state<{ x: Q; y: Q } | null>(null)
+  // ---- reading and picking spots
   let svg = $state<SVGSVGElement>()
-  const active = $derived(live && !!spec?.task)
-  function at(e: PointerEvent) {
-    if (!spec || !svg) return null
+  const task = $derived(live && !!spec?.task)
+  const NEAR = 14
+  const minus = (s: string) => s.replace(/-/g, '−')
+  const xd = $derived(spec?.x.dec)
+  const yd = $derived(spec?.y.dec)
+  const dataX = (X: number) => (spec ? val(spec.x.from) + ((X - L) / (W - L - R)) * (val(spec.x.to) - val(spec.x.from)) : 0)
+  const dataY = (Y: number) => (spec ? val(spec.y.from) + ((H - B - Y) / (H - T - B)) * (val(spec.y.to) - val(spec.y.from)) : 0)
+
+  // The spot under (X, Y), in the picture's units: one of the tutor's points,
+  // then a spot on a curve, then where the nearest grid lines cross.
+  function hit(X: number, Y: number): Spot | null {
+    if (!spec || X < L - 8 || X > W - R + 8 || Y < T - 8 || Y > H - B + 8) return null
+    let best = NEAR
+    let point: Spot | null = null
+    for (const p of spec.points) {
+      if (p.mine) continue
+      const d = Math.hypot(px(val(p.x)) - X, py(val(p.y)) - Y)
+      if (d >= best) continue
+      best = d
+      const c = coord(p, xd, yd)
+      point = { enc: p.label ? `${p.label}: ${c}` : c, show: p.label ?? c, x: val(p.x), y: val(p.y), point: true }
+    }
+    if (point) return point
+    // The nearest spot on a curve, looking a little either way along it.
+    let on: { k: number; t: number } | null = null
+    spec.curves.forEach((c, k) => {
+      for (let s = -NEAR; s <= NEAR; s++) {
+        const t = c.over === 'x' ? dataX(X + s) : dataY(Y + s)
+        const v = c.f(t)
+        if (!Number.isFinite(v)) continue
+        const [sx, sy] = c.over === 'x' ? [px(t), py(v)] : [px(v), py(t)]
+        const d = Math.hypot(sx - X, sy - Y)
+        if (d < best) (best = d), (on = { k, t })
+      }
+    })
+    if (on) {
+      const { k, t } = on as { k: number; t: number }
+      const c = spec.curves[k]
+      const [along, across] = c.over === 'x' ? [spec.x, spec.y] : [spec.y, spec.x]
+      // Close to a grid line, the spot is on it: (1, -1), not (0.97, -1).
+      const tick = snap(along, t)
+      const at = c.over === 'x' ? px : py
+      const onLine = Math.abs(at(val(tick)) - at(t)) < 6
+      const ts = onLine ? fmt(tick, along.dec) : round(t, val(along.step))
+      const tn = onLine ? val(tick) : Number(ts)
+      const v = c.f(tn)
+      if (Number.isFinite(v)) {
+        const vs = round(v, val(across.step), 100)
+        const enc = c.over === 'x' ? `(${ts}, ${vs})` : `(${vs}, ${ts})`
+        const show = task ? undefined : c.label ? `on ${c.label}` : enc
+        return c.over === 'x' ? { enc, show, x: tn, y: v } : { enc, show, x: v, y: tn }
+      }
+    }
+    const g = { x: snap(spec.x, dataX(X)), y: snap(spec.y, dataY(Y)) }
+    const c = coord(g, xd, yd)
+    return { enc: c, show: task ? undefined : c, x: val(g.x), y: val(g.y) }
+  }
+  const sx = (s: Spot) => px(s.x)
+  const sy = (s: Spot) => py(s.y)
+  const near = (a: Spot) => (b: Spot) => Math.hypot(sx(a) - sx(b), sy(a) - sy(b)) < NEAR
+  const spots = $derived(id ? picked.on(id) : [])
+  let tapped = $state<Spot | null>(null) // a tap where nothing gets picked
+  let hover = $state<Spot | null>(null)
+  let ghost = $state<Spot | null>(null) // under a finger or a pressed mouse
+
+  function where(e: PointerEvent): Spot | null {
+    if (!svg) return null
     const r = svg.getBoundingClientRect()
-    const X = ((e.clientX - r.left) / r.width) * W
-    const Y = ((e.clientY - r.top) / r.height) * H
-    const x = val(spec.x.from) + ((X - L) / (W - L - R)) * (val(spec.x.to) - val(spec.x.from))
-    const y = val(spec.y.from) + ((H - B - Y) / (H - T - B)) * (val(spec.y.to) - val(spec.y.from))
-    return { x: snap(spec.x, x), y: snap(spec.y, y) }
+    return hit(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H)
   }
   function down(e: PointerEvent) {
-    if (!active) return
-    svg?.setPointerCapture(e.pointerId)
-    ghost = at(e)
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (task) svg?.setPointerCapture(e.pointerId)
+    ghost = where(e)
   }
   function move(e: PointerEvent) {
-    if (active && ghost) ghost = at(e)
+    if (ghost) ghost = where(e) ?? ghost
+    else if (e.pointerType === 'mouse') hover = where(e)
   }
   function up() {
-    if (!ghost) return
-    toggle(ghost)
+    if (ghost) choose(ghost)
     ghost = null
   }
-  const same = (a: { x: Q; y: Q }, b: { x: Q; y: Q }) => eq(a.x, b.x) && eq(a.y, b.y)
-  function toggle(p: { x: Q; y: Q }) {
-    placed = placed.some((q) => same(q, p)) ? placed.filter((q) => !same(q, p)) : [...placed, p]
+  function choose(s: Spot) {
+    if (id && spec) picked.toggle(id, (encs) => encodeGraph(spec, encs), s, near(s))
+    else tapped = tapped && near(s)(tapped) ? null : s
   }
-  // From the keyboard, a cursor walks the crossings, starting at the origin
-  // (or the middle).
+
+  // From the keyboard, in a task, a cursor walks the crossings, starting at
+  // the origin (or the middle).
   let cursor = $state<{ i: number; j: number } | null>(null)
   function key(e: KeyboardEvent) {
-    if (!active || !spec) return
+    if (!task || !spec) return
     const dirs: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }
     if (e.key in dirs) {
       e.preventDefault()
@@ -138,30 +204,37 @@
       cursor = cursor ? { i: Math.max(0, Math.min(xs.length - 1, c.i + di)), j: Math.max(0, Math.min(ys.length - 1, c.j + dj)) } : c
     } else if ((e.key === 'Enter' || e.key === ' ') && cursor) {
       e.preventDefault()
-      toggle({ x: spec.x.ticks[cursor.i], y: spec.y.ticks[cursor.j] })
+      const g = { x: spec.x.ticks[cursor.i], y: spec.y.ticks[cursor.j] }
+      choose({ enc: coord(g, xd, yd), x: val(g.x), y: val(g.y) })
     }
   }
-  const send = () => spec && onsend?.(encodeGraph(spec, placed))
   const name = $derived(spec ? `Graph, x from ${fmt(spec.x.from, spec.x.dec)} to ${fmt(spec.x.to, spec.x.dec)}, y from ${fmt(spec.y.from, spec.y.dec)} to ${fmt(spec.y.to, spec.y.dec)}` : '')
+  // A label beside a spot, kept inside the picture; under a finger it sits
+  // higher, where the finger doesn't cover it.
+  const lx = (s: Spot) => Math.min(sx(s) + 8, W - R - 2)
+  const ly = (s: Spot, finger = false) => Math.max(T + 10, sy(s) - (finger ? 24 : 8))
+  const anchor = (s: Spot) => (sx(s) + 8 > W - R - 40 ? 'end' : 'start')
+  let finger = $state(false)
 </script>
 
 {#if !spec}
   <p><code>{body}</code></p>
 {:else}
-  <div class="plot" class:live={active}>
-    {#if active}<p class="hint">{spec.task}</p>{/if}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (focusable only when live, as an application) -->
+  <div class="plot" class:live={task}>
+    {#if task}<p class="hint">{spec.task}</p>{/if}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (focusable only in a task, as an application) -->
     <svg
       bind:this={svg}
       viewBox="0 0 {W} {H}"
-      role={active ? 'application' : 'img'}
-      aria-label={active ? `${spec.task}. ${name}` : name}
-      tabindex={active ? 0 : undefined}
-      class:tappable={active}
-      onpointerdown={down}
+      role={task ? 'application' : 'img'}
+      aria-label={task ? `${spec.task}. ${name}` : name}
+      tabindex={task ? 0 : undefined}
+      class:task
+      onpointerdown={(e) => ((finger = e.pointerType !== 'mouse'), down(e))}
       onpointermove={move}
       onpointerup={up}
       onpointercancel={() => (ghost = null)}
+      onpointerleave={() => (hover = null)}
       onkeydown={key}
       onblur={() => (cursor = null)}
     >
@@ -191,20 +264,28 @@
       {#each spec.points as p, k (k)}
         {#if p.mine}
           <circle class="mine" cx={px(val(p.x))} cy={py(val(p.y))} r="5.5" />
+          {#if p.label}<text class="point-label" x={px(val(p.x)) + 7} y={py(val(p.y)) - 7}>{p.label}</text>{/if}
         {:else}
           <circle class="point" cx={px(val(p.x))} cy={py(val(p.y))} r="4.5" />
-          <text class="point-label" x={px(val(p.x)) + 7} y={py(val(p.y)) - 7}>{p.label ?? coord(p, spec.x.dec, spec.y.dec).replace(/-/g, '−')}</text>
+          <text class="point-label" x={px(val(p.x)) + 7} y={py(val(p.y)) - 7}>{p.label ?? minus(coord(p, spec.x.dec, spec.y.dec))}</text>
         {/if}
       {/each}
-      {#each placed as p (coord(p))}<circle class="mine" cx={px(val(p.x))} cy={py(val(p.y))} r="5.5" />{/each}
-      {#if ghost}<circle class="ghost" cx={px(val(ghost.x))} cy={py(val(ghost.y))} r="10" />{/if}
+      {#each spots as s, k (k)}
+        <circle class="mine" cx={sx(s)} cy={sy(s)} r="5.5" />
+        {#if s.show && !s.point}<text class="spot-label" x={lx(s)} y={ly(s)} text-anchor={anchor(s)}>{minus(s.show)}</text>{/if}
+      {/each}
+      {#if tapped && !ghost}
+        <circle class="mine" cx={sx(tapped)} cy={sy(tapped)} r="5.5" />
+        {#if tapped.show && !tapped.point}<text class="spot-label" x={lx(tapped)} y={ly(tapped)} text-anchor={anchor(tapped)}>{minus(tapped.show)}</text>{/if}
+      {/if}
+      {#each [ghost ?? hover].filter((s): s is Spot => !!s) as s (s.enc)}
+        <circle class="ghost" cx={sx(s)} cy={sy(s)} r="9" />
+        {#if s.show && !s.point}<text class="spot-label" x={lx(s)} y={ly(s, !!ghost && finger)} text-anchor={anchor(s)}>{minus(s.show)}</text>{/if}
+      {/each}
       {#if cursor}<circle class="cursor" cx={px(val(spec.x.ticks[cursor.i]))} cy={py(val(spec.y.ticks[cursor.j]))} r="9" />{/if}
     </svg>
-    {#if active}
-      <div class="send-row">
-        <span class="note">{placed.length ? 'Tap a point to take it off' : 'Tap where two lines cross to place a point'}</span>
-        <button class="send" disabled={!placed.length} onclick={send}>Send</button>
-      </div>
+    {#if task}
+      <p class="note">{spots.length ? 'Tap a point again to take it off, and send with the arrow below.' : 'Tap where grid lines cross, or on a curve, to place a point.'}</p>
     {/if}
   </div>
 {/if}
@@ -216,8 +297,9 @@
   .plot.live { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
   .hint { margin: 0 0 6px; font-size: 0.8rem; color: var(--text-secondary); }
   svg { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; }
-  svg.tappable { touch-action: none; cursor: crosshair; outline: none; }
-  svg.tappable:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; border-radius: 6px; }
+  svg { touch-action: pan-y; cursor: crosshair; }
+  svg.task { touch-action: none; outline: none; }
+  svg.task:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; border-radius: 6px; }
   .grid { stroke: var(--border); stroke-width: 1; }
   .axes { stroke: var(--text-secondary); stroke-width: 1.6; }
   .nums { fill: var(--text-secondary); font-size: 10px; }
@@ -228,8 +310,6 @@
   .mine { fill: var(--accent); stroke: var(--bg-surface); stroke-width: 2; }
   .ghost { fill: var(--accent); opacity: 0.25; }
   .cursor { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-  .send-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; }
-  .note { margin-inline-end: auto; font-size: 0.78rem; color: var(--text-secondary); }
-  .send { padding: 6px 16px; border: none; border-radius: 999px; background: var(--accent); color: var(--bg-surface); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
-  .send:disabled { opacity: 0.4; cursor: default; }
+  .spot-label { fill: var(--accent-text, var(--accent)); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--bg-raised); stroke-width: 3px; pointer-events: none; }
+  .note { margin: 6px 0 0; font-size: 0.78rem; color: var(--text-secondary); }
 </style>

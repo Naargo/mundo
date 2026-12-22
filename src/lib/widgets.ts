@@ -23,6 +23,10 @@ export interface Widget {
   // For the judge and the audit: how the learner's answer reads, when the
   // widget sends one.
   reads?: string
+  // A picture of numbers (lib/plot.ts): the learner's answer comes back as
+  // the same marker, with their spots in stars, and their bubble draws it
+  // again. The other tapping widgets answer with a {{show: ...}} line.
+  plot?: boolean
 }
 
 export const WIDGETS: Record<string, Widget> = {
@@ -81,16 +85,18 @@ export const WIDGETS: Record<string, Widget> = {
   numberline: {
     name: 'numberline',
     place: 'block',
+    plot: true,
     tutor: () =>
-      `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}: a number line from 0 to 2 with a tick every quarter, and points on it. A point shows its value, or its name if you give it one (A: 5/4), so name it to ask what it is. Only whole numbers and the ends are labelled. Put a task first to have them place points on the ticks: {{numberline: Put 3/4 on the line | 0..2 by 1/4}}.`,
-    reads: 'a number line comes back without its task, with the points they placed in stars (*3/4*)',
+      `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}: a number line from 0 to 2 with a tick every quarter, and points on it. A point shows its value, or its name if you give it one (A: 5/4), so name it to ask what it is. Only whole numbers and the ends are labelled, and they can't read a tick's value by tapping it, so finding 3/4 means counting quarters. Put a task first to have them place points: {{numberline: Put 3/4 on the line | 0..2 by 1/4}}. Without a task they can still tap a spot to ask you about it.`,
+    reads: '{{numberline: ...}} comes back with the spots they tapped in stars (*3/4*), then anything they typed: an answer to the task the tutor gave, or a spot they are asking about',
   },
   graph: {
     name: 'graph',
     place: 'block',
+    plot: true,
     tutor: () =>
-      `{{graph: -5..5 | y = 2x + 1; P: (1, 3)}}: a grid from -5 to 5 both ways (x 0..10, y 0..100 by 10 for different axes), with curves (y = ..., or x = 3 for an upright line) and points. A curve shows its equation and a point its coordinates, or their name if you give one (f: y = x^2, P: (1, 3)). Put a task first to have them place points where the grid lines cross: {{graph: Plot (2, -1) | -5..5}}.`,
-    reads: 'a graph comes back without its task, with the points they placed in stars (*(2, -1)*)',
+      `{{graph: -5..5 | y = 2x + 1; P: (1, 3)}}: a grid from -5 to 5 both ways (x 0..10, y 0..100 by 10 for different axes), with curves (y = ..., or x = 3 for an upright line) and points. A curve shows its equation and a point its coordinates, or its name if you give one (f: y = x^2, P: (1, 3)), and then they don't see its values even when they tap it. Put a task first to have them place points: {{graph: Plot (2, -1) | -5..5}}. Their tap lands where grid lines cross, or on a curve, so "tap where it's lowest" works too, and they see no coordinates while they place points. Without a task they can tap any spot to read its value and send it to you with a question ("why is it flat here?"), on this graph or an older one.`,
+    reads: '{{graph: ...}} comes back with the spots they tapped in stars (*(2, -1)*, *P: (1, 3)*), then anything they typed: an answer to the task the tutor gave, or a spot they are asking about',
   },
   show: {
     name: 'show',
@@ -107,6 +113,11 @@ export const BLOCKS = Object.values(WIDGETS)
   .filter((w) => w.place === 'block')
   .map((w) => w.name)
 
+// The pictures of numbers, drawn by NumberLine and Graph.
+export const PLOTS = Object.values(WIDGETS)
+  .filter((w) => w.plot)
+  .map((w) => w.name)
+
 // The tutor's instructions for a course's widgets, one line each.
 export function widgetDocs(names: string[], c: { voice?: string }): string {
   return names
@@ -119,7 +130,7 @@ export function widgetDocs(names: string[], c: { voice?: string }): string {
 // For the judge and the audit: how answers from a course's widgets read.
 export function widgetReads(names: string[]): string {
   const reads = names.map((n) => WIDGETS[n]?.reads).filter(Boolean)
-  return reads.length ? `Answers they gave by tapping come back as a {{show: ...}} line: ${reads.join('; ')}. The tutor's widget just before says what they were asked to do.` : ''
+  return reads.length ? `Answers they gave by tapping come back as a marker on a line of its own, drawn again in their bubble: ${reads.join('; ')}. The tutor's widget just before says what they were asked to do.` : ''
 }
 
 // The app's own messages (session buttons, a {{choose}} tap) match however
