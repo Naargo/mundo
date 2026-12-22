@@ -37,7 +37,8 @@ something needs doing, tell them where to do it, in a line.
   too. Backspace at the start of a fraction or power takes it away and
   keeps what was in it. Autocorrect works while they type text, and is
   off while they type math. On a
-  computer, Enter sends; the box has no new lines.
+  computer, Enter sends and Shift+Enter makes a new line; on a phone,
+  return makes a new line, and in math it steps out of math first.
 
 ## In the conversation
 

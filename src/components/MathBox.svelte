@@ -22,7 +22,7 @@
   let written = value
   let html = $state('')
   let focused = $state(false)
-  let tf = $state<HTMLInputElement>()
+  let tf = $state<HTMLTextAreaElement>()
   let mf = $state<HTMLInputElement>()
   let box = $state<HTMLElement>()
 
@@ -142,7 +142,15 @@
       if (!d.inMath && d.before?.t !== 'math') return
       d.back()
     } else if (e.key === 'Enter') {
-      if (!e.isComposing) onenter?.()
+      if (e.isComposing) return
+      // As in the other courses' box: on a computer Enter sends and
+      // Shift+Enter is a new line; on a phone return is a new line.
+      if (!touch && !e.shiftKey) onenter?.()
+      else if (!d.inMath) return
+      else {
+        d.toggle()
+        d.type('\n')
+      }
     } else return
     e.preventDefault()
     show()
@@ -173,6 +181,7 @@
     focus()
     show()
   }
+  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
   const focus = () => (d.inMath ? mf : tf)?.focus()
 
   // For the ∑ button, and the keys.
@@ -218,8 +227,9 @@
 {/if}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="mbox" class:on class:focused bind:this={box} {onpointerdown} role="textbox" tabindex="-1" aria-label={placeholder}>
-  <input
+  <textarea
     bind:this={tf}
+    rows="1"
     oninput={onText}
     {onkeydown}
     oncompositionstart={() => (composing = true)}
@@ -231,7 +241,7 @@
     autocorrect="on"
     spellcheck="true"
     aria-hidden="true"
-  />
+  ></textarea>
   <input
     bind:this={mf}
     value={SENT}
@@ -281,14 +291,16 @@
     color: var(--text-primary);
     font-size: 16px;
     line-height: 1.5;
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
     cursor: text;
   }
+  .view { white-space: pre-wrap; }
   .mbox.focused { border-color: var(--accent-light); }
   .mbox.on { border-color: var(--accent); }
-  input {
+  input, textarea {
     position: absolute;
+    resize: none;
+    overflow: hidden;
     left: 14px;
     top: 9px;
     width: 2px;
