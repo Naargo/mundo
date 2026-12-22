@@ -18,7 +18,8 @@
 import { type Cell, type Node, formIndex } from './forms'
 import type { Language } from './languages'
 import type { Subject } from './subjects'
-import { widgetReads } from '../src/lib/widgets'
+import { same, widgetReads } from '../src/lib/widgets'
+import { DONE, NEXT } from './prompt'
 import { type Course, courseOf, isLanguage } from './courses'
 import { WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
@@ -338,6 +339,16 @@ ${concepts.map((c) => `${c.id} | ${c.name}`).join('\n')}
 
 Reply with JSON only, one entry per message: [{"n": 1, "concepts": [{"id": "${concepts[0]?.id ?? 'x'}", "v": "built", "form": "...", "fix": "only for wrong"}], "claims": [{"id": "...", "note": "..."}]}]. Leave out any list that would be empty.`
 
+// A message the learner didn't write: a {{choose}} option they tapped, or
+// one of the app's own (Let's start, Done for today, the next session, a
+// topic). It shows nothing, and the judge once filed a tap on "One more" as
+// evidence, quoting the tutor's buttons as the learner's words.
+const APP = ["Hi! Let's start.", DONE, NEXT]
+function said(text: string, tutor: string) {
+  const options = [...tutor.matchAll(/\{\{\s*choose:\s*([^}]*)\}\}/g)].flatMap((m) => m[1].split('|').map((o) => o.trim()))
+  return [...options, ...APP].some((o) => same(o, text)) || /^Let's switch topic: /.test(text)
+}
+
 async function judgeSubject(db: D1Database, sub: string, s: Subject, key: string, max: number): Promise<number> {
   const done = (await db.prepare('SELECT judged_seq FROM graph_progress WHERE user_sub = ? AND lang = ?').bind(sub, s.code).first<number>('judged_seq')) ?? -1
   const msgs = (
@@ -352,7 +363,7 @@ async function judgeSubject(db: D1Database, sub: string, s: Subject, key: string
   let tutor = ''
   for (const m of msgs) {
     if (m.role === 'assistant') tutor = m.content
-    else if (m.seq > done) turns.push({ seq: m.seq, tutor: tutor.slice(-1500), text: m.content, day: localDay(m.created_at, m.tz), at: m.created_at })
+    else if (m.seq > done && !said(m.content, tutor)) turns.push({ seq: m.seq, tutor: tutor.slice(-1500), text: m.content, day: localDay(m.created_at, m.tz), at: m.created_at })
   }
   const rows: Row[] = []
   let cost = 0
