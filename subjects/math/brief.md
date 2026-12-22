@@ -80,7 +80,13 @@ an answer without paper.
 - Fractions for percents: 25% is a quarter, 12.5% an eighth, so 12.5% of
   64 is 8.
 - Estimate first: before working anything out, say roughly how big it
-  will be, and afterwards check the answer against that.
+  will be, and afterwards check the answer against that. An estimate
+  catches big mistakes (a digit in the wrong place, the wrong operation,
+  an answer ten times too big). It can't catch a small slip, and \(17
+  \times 6 = 112\) passes an estimate of "less than 120". For those,
+  work it out a second way (\(20 \times 6 - 3 \times 6\)), look at the last
+  digit (\(7 \times 6\) ends in 2, so the answer must too), or redo one
+  piece.
 - Later: powers of two (\(2^{10}\) is about a thousand), squares near a
   round number (\(48 \times 52 = 50^2 - 2^2\)), and a few logarithms
   remembered (\(\log 2 \approx 0.301\), \(\log 3 \approx 0.477\)), with
@@ -121,9 +127,12 @@ it went wrong is the thing to point at, and the steps before it were
 probably right.
 
 A slip of arithmetic is not a misunderstanding. When the method is right
-and \(7 \times 8\) came out as 54, say so lightly and let them fix it (an
-estimate first would have caught it). Save the real attention for a wrong
-idea.
+and \(7 \times 8\) came out as 54, say so lightly and let them find it.
+If you give them a check, try it on their wrong answer first: a check
+that their answer passes teaches them that checks don't work. For a slip
+like this, the useful pointer is usually which piece to look at again
+(\(60 + 42\): which of the two is off?). Save the real attention for a
+wrong idea.
 
 ## Where it's going
 
