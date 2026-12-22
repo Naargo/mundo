@@ -192,11 +192,15 @@ R2 bucket `course-archive`.
   over `lib/mathedit.ts`, written from scratch: a ∑ button switches math
   on and off at the cursor, so text and math mix in one box; / makes the
   number, letter or bracketed group just typed the top of a fraction, ^
-  starts a power, a space or → steps out, and sqrt, pi, sin and a few
-  Greek names become symbols. A hidden field takes the keyboard (a phone
-  only opens one for a real field) and every change in it becomes typing
-  or backspaces, which also copes with Android's word-at-a-time input; the
-  cost is no autocorrect in that box. A row of keys (← →, fraction, power,
+  starts a power, a space or → steps out, two spaces in a row step out of
+  math (Eli's habit; a keyboard that turns two spaces into ". " or ", "
+  counts too), and sqrt, pi, sin and a few Greek names become symbols.
+  Two hidden fields take the keyboard (a phone only opens one for a real
+  field). In text, one holds the message's text, each run of math as one
+  character, so autocorrect and suggestions work and whatever they change
+  comes back into the message; in math, the other has autocorrect off and
+  every change in it becomes typing or backspaces. The first version had
+  no autocorrect at all, and Eli found text hard to write without it. A row of keys (← →, fraction, power,
   root, brackets, × ÷ − =, π) shows while math is on, since a phone's
   letter keyboard hides / and ^. A draft or a message that failed to send
   comes back into the box from its LaTeX. A MathLive panel over the

@@ -1,9 +1,14 @@
 <script lang="ts">
   // The message box for math courses: text and math in one box (lib/mathedit.ts).
-  // A hidden field takes the keyboard, since a phone only opens its keyboard
-  // for a real field, and whatever changes in it becomes typing or
-  // backspaces. While math is on, a row of keys sits above the box for what a
-  // phone's letter keyboard hides.
+  // Two hidden fields take the keyboard, since a phone only opens one for a
+  // real field. While they type text, the text field holds the message's
+  // text, each run of math as one character, so the phone's autocorrect and
+  // suggestions work on their words; whatever it changes comes back into
+  // the message. While they type math, the math field has autocorrect off,
+  // and whatever changes in it becomes typing or backspaces. Eli found a
+  // box with no autocorrect at all hard to write text in. While math is on,
+  // a row of keys sits above the box for what a phone's letter keyboard
+  // hides.
   import { MathDoc } from '../lib/mathedit'
 
   let {
@@ -17,25 +22,50 @@
   let written = value
   let html = $state('')
   let focused = $state(false)
-  let field = $state<HTMLInputElement>()
+  let tf = $state<HTMLInputElement>()
+  let mf = $state<HTMLInputElement>()
   let box = $state<HTMLElement>()
 
   const CARET = '<span class="caret"></span>'
+  const SENT = '\u200b\u200b'
+  let lastT = ''
+  let lastM = SENT
+  let composing = false
+
   function show() {
     html = d.empty ? (focused ? CARET : '') + `<span class="hint">${placeholder}</span>` : d.draw(CARET)
     on = d.inMath
     written = d.toString()
     value = written
-    // Keep the field at the caret, so the phone scrolls to where we type.
+    sync()
+    // Keep the fields at the caret, so the phone scrolls to where we type.
     requestAnimationFrame(() => {
       const c = box?.querySelector('.caret')
-      if (!c || !box || !field) return
+      if (!c || !box) return
       const r = c.getBoundingClientRect()
       const b = box.getBoundingClientRect()
-      field.style.left = `${r.left - b.left + box.scrollLeft}px`
-      field.style.top = `${r.top - b.top + box.scrollTop}px`
+      for (const f of [tf, mf]) {
+        if (!f) continue
+        f.style.left = `${r.left - b.left + box.scrollLeft}px`
+        f.style.top = `${r.top - b.top + box.scrollTop}px`
+      }
       c.scrollIntoView({ block: 'nearest' })
     })
+  }
+  // The field for the mode we're in has the focus, and the text field
+  // matches the message.
+  function sync() {
+    if (!tf || !mf || composing) return
+    const had = document.activeElement === tf || document.activeElement === mf
+    if (d.inMath) {
+      if (had && document.activeElement !== mf) mf.focus()
+      return
+    }
+    const m = d.mirror()
+    if (tf.value !== m) tf.value = m
+    lastT = m
+    if (tf.selectionStart !== d.cur.i || tf.selectionEnd !== d.cur.i) tf.setSelectionRange(d.cur.i, d.cur.i)
+    if (had && document.activeElement !== tf) tf.focus()
   }
   // A new value from outside (sent and cleared, or put back after a failed
   // send) starts the box again from it.
@@ -45,51 +75,100 @@
       show()
     }
   })
-  show()
+  $effect(() => {
+    if (tf) show()
+  })
 
-  const SENT = '\u200b\u200b'
-  let last = SENT
-  function reset() {
-    if (field) field.value = last = SENT
-  }
-  function oninput(e: Event) {
-    const v = field!.value
+  // Text: whatever changed in the field changes in the message, a typed
+  // letter or a whole word autocorrect replaced.
+  function onText() {
+    const a = lastT
+    const b = tf!.value
     let p = 0
-    while (p < last.length && p < v.length && last[p] === v[p]) p++
-    for (let k = 0; k < last.length - p; k++) d.back()
-    for (const c of v.slice(p)) if (c !== '\u200b') d.type(c)
-    last = v
-    if (!(e as InputEvent).isComposing && (v.length > 24 || v.length < 2)) reset()
+    while (p < a.length && p < b.length && a[p] === b[p]) p++
+    let s = 0
+    while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++
+    const gone = a.slice(p, a.length - s)
+    const added = b.slice(p, b.length - s)
+    if (gone === '\ufffc' && !added) {
+      // A backspace into a run of math goes into the math, as it does on a computer.
+      d.moveTo(p + 1)
+      d.back()
+    } else {
+      d.replace(p, p + gone.length, added)
+      if (!composing) d.moveTo(tf!.selectionStart ?? p + added.length)
+    }
+    lastT = b
+    show()
+  }
+  // Math: the field keeps a little filler and every change is typing.
+  function onMath(e: Event) {
+    const v = mf!.value
+    let p = 0
+    while (p < lastM.length && p < v.length && lastM[p] === v[p]) p++
+    const gone = lastM.slice(p)
+    const added = v.slice(p)
+    if (gone === ' ' && /^[.,،]\s?$/.test(added)) {
+      // The keyboard turned two spaces into ". " or ", ": that's the second
+      // space, which steps out of math.
+      d.type(' ')
+    } else {
+      // A space made nothing in the message, so deleting one deletes nothing.
+      for (const c of gone) if (c !== ' ') d.back()
+      for (const c of added) if (c !== '\u200b') d.type(c)
+    }
+    lastM = v
+    if (!(e as InputEvent).isComposing && (v.length > 24 || v.length < 2)) mf!.value = lastM = SENT
     show()
   }
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'ArrowRight') d.right()
     else if (e.key === 'ArrowLeft') d.left()
-    else if (e.key === 'Backspace') d.back()
-    else if (e.key === 'Enter') {
+    else if (e.key === 'Backspace') {
+      // In text, the field deletes letters itself (so autocorrect can undo);
+      // only a run of math before the caret is ours.
+      if (!d.inMath && d.before?.t !== 'math') return
+      d.back()
+    } else if (e.key === 'Enter') {
       if (!e.isComposing) onenter?.()
     } else return
     e.preventDefault()
     show()
   }
+  // The caret moved inside the text field (a long press, the space bar on
+  // an iPhone): move ours with it.
+  function onselect() {
+    if (d.inMath || composing || document.activeElement !== tf || tf!.selectionStart !== tf!.selectionEnd) return
+    if (tf!.selectionStart !== d.cur.i) {
+      d.moveTo(tf!.selectionStart ?? 0)
+      show()
+    }
+  }
+  $effect(() => {
+    document.addEventListener('selectionchange', onselect)
+    return () => document.removeEventListener('selectionchange', onselect)
+  })
+
   // A tap puts the caret before or after whatever it landed on.
   function onpointerdown(e: PointerEvent) {
-    if (e.target === field) return
+    if (e.target === tf || e.target === mf) return
     e.preventDefault()
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-l]')
     if (a) {
       const r = a.getBoundingClientRect()
       d.place(Number(a.dataset.l), Number(a.dataset.i), e.clientX > r.left + r.width / 2)
     } else d.end()
-    field?.focus()
+    focus()
     show()
   }
+  const focus = () => (d.inMath ? mf : tf)?.focus()
 
   // For the ∑ button, and the keys.
   function act(f: () => void) {
+    d.spaced = false
     f()
+    focus()
     show()
-    field?.focus()
   }
   export function toggle() {
     act(() => d.toggle())
@@ -109,6 +188,12 @@
     ['=', 'Equals', () => d.type('=')],
     ['π', 'Pi', () => d.symbol('pi')],
   ]
+  const onfocus = () => ((focused = true), show())
+  // Moving between the two fields blurs one and focuses the other: only a
+  // blur that leaves both is a blur.
+  const onblur = () => setTimeout(() => {
+    if (document.activeElement !== tf && document.activeElement !== mf) ((focused = false), show())
+  })
 </script>
 
 <div class="wrap">
@@ -122,15 +207,30 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="mbox" class:on class:focused bind:this={box} {onpointerdown} role="textbox" tabindex="-1" aria-label={placeholder}>
   <input
-    bind:this={field}
-    value={SENT}
-    {oninput}
+    bind:this={tf}
+    oninput={onText}
     {onkeydown}
-    oncompositionend={reset}
-    onfocus={() => ((focused = true), show())}
-    onblur={() => ((focused = false), show())}
+    oncompositionstart={() => (composing = true)}
+    oncompositionend={() => ((composing = false), onText())}
+    {onfocus}
+    {onblur}
+    autocomplete="off"
+    autocapitalize="sentences"
+    autocorrect="on"
+    spellcheck="true"
+    aria-hidden="true"
+  />
+  <input
+    bind:this={mf}
+    value={SENT}
+    oninput={onMath}
+    {onkeydown}
+    oncompositionend={() => mf && (mf.value = lastM = SENT)}
+    {onfocus}
+    {onblur}
     autocomplete="off"
     autocapitalize="off"
+    autocorrect="off"
     spellcheck="false"
     aria-hidden="true"
   />

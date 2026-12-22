@@ -16,7 +16,7 @@
           "requires": [
             "place-value"
           ],
-          "note": "Before any calculation, roughly how big? 49 × 21 is about 50 × 20. Have them estimate, then work it out, then compare. An estimate catches the big mistakes (a slipped digit, the wrong operation, ten times too big), not a small slip: for those, a second way of working it out. Use it all through the course."
+          "note": "Before any calculation, roughly how big? 49 × 21 is about 50 × 20. Have them estimate, then work it out, then compare. It catches the big mistakes, not every slip. Use it all through the course."
         },
         {
           "id": "mental-split",

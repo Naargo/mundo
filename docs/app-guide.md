@@ -25,13 +25,15 @@ something needs doing, tell them where to do it, in a line.
   math on and off where they're typing, so words and math mix in one
   message (math shows on a blue patch). In math, / turns what they just
   typed (a number, a letter, or a group in brackets) into the top of a
-  fraction, ^ starts a power, and a space or → steps out of either;
+  fraction, ^ starts a power, and a space or → steps out of either; two
+  spaces in a row step out of math altogether;
   sqrt, pi, sin, cos, tan, log and some Greek letter names become their
   symbols, and <= becomes ≤. While math is on, a row of keys above the
   box has ← →, a fraction, a power, a square root, brackets, × ÷ − =
   and π. Tapping in the box moves the cursor there, inside a fraction
   too. Backspace at the start of a fraction or power takes it away and
-  keeps what was in it. There's no autocorrect in this box. On a
+  keeps what was in it. Autocorrect works while they type text, and is
+  off while they type math. On a
   computer, Enter sends; the box has no new lines.
 
 ## In the conversation

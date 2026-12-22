@@ -42,6 +42,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 export class MathDoc {
   doc: Atom[] = []
+  spaced = false // the last thing typed in math was a space
   cur: { list: Atom[]; i: number } = { list: this.doc, i: 0 }
 
   // Where a list sits: the box that holds it, and that box's list and index.
@@ -204,10 +205,21 @@ export class MathDoc {
     if (!this.inMath) return this.put({ t: 'tx', c })
     if (c === '\n') return
     if (c === ' ') {
-      // A space steps out of a fraction or a power; between atoms it's nothing.
-      if (this.owner(this.cur.list)?.node.t !== 'math') this.out(this.cur.list)
+      // A space steps out of a fraction or a power; between atoms it's
+      // nothing, and a second space in a row steps out of math altogether,
+      // leaving a space in the text.
+      const top = this.owner(this.cur.list)?.node.t === 'math'
+      if (top && this.spaced) {
+        this.toggle()
+        this.put({ t: 'tx', c: ' ' })
+        this.spaced = false
+      } else {
+        if (!top) this.out(this.cur.list)
+        this.spaced = true
+      }
       return
     }
+    this.spaced = false
     if (c === '/') return this.fraction()
     if (c === '^') return this.box('sup')
     const p = this.cur.list[this.cur.i - 1]
@@ -234,6 +246,29 @@ export class MathDoc {
       this.doc.splice(o.j, 1)
       this.cur = { list: this.doc, i: o.j }
     } else this.cur = { list: this.doc, i: o.j + 1 }
+  }
+
+  // The text as a plain field holds it, one character per atom of the
+  // message, with each run of math as one \ufffc. While they type text,
+  // the box mirrors it into a real field so the phone's autocorrect and
+  // suggestions see their words (MathBox.svelte).
+  mirror(): string {
+    return this.doc.map((n) => (n.t === 'tx' ? n.c : '\ufffc')).join('')
+  }
+  // Characters from..to of the mirror become text (a run of math inside
+  // them goes too).
+  replace(from: number, to: number, text: string) {
+    this.doc.splice(from, to - from, ...[...text.replace(/\ufffc/g, '')].map((c): Atom => ({ t: 'tx', c })))
+    this.cur = { list: this.doc, i: from + text.length }
+  }
+  moveTo(i: number) {
+    this.cur = { list: this.doc, i: Math.max(0, Math.min(i, this.doc.length)) }
+  }
+  get before(): Atom | undefined {
+    return this.cur.list[this.cur.i - 1]
+  }
+  get after(): Atom | undefined {
+    return this.cur.list[this.cur.i]
   }
 
   clear() {
