@@ -390,6 +390,8 @@
   }
   :global(.dark) .msg :global(button.say) { color: #5fd08f; }
   .msg :global(button.say .ear) { display: inline; vertical-align: -1px; margin-inline-start: 3px; opacity: 0.7; }
+  .msg :global(button.say.hidden) { padding: 0 6px; border: 1px solid currentColor; }
+  .msg :global(button.say.hidden .ear) { margin: 0; opacity: 1; }
   .msg :global(button.say:active) { background: color-mix(in srgb, #1f8a4c 15%, transparent); }
   .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
   .choice {

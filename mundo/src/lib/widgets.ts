@@ -30,13 +30,13 @@ export const WIDGETS: Record<string, Widget> = {
     name: 'say',
     place: 'inline',
     tutor: ({ voice }) =>
-      `[[economy]]: a button that plays the word or phrase in a ${voice ?? 'native'} voice. Use it whenever the question is how something sounds. Put a whole phrase in one pair of brackets, since a short word alone comes out clipped, and give a word a little context when its stress changes with its job ([[a record]], [[to record]]).`,
+      `[[economy]]: a button that plays the word or phrase in a ${voice ?? 'native'} voice. Use it whenever the question is how something sounds. Put a whole phrase in one pair of brackets, since a short word alone comes out clipped, and give a word a little context when its stress changes with its job ([[a record]], [[to record]]). The button shows the word, so when you're asking how it's spelled, write [[?human]]: it plays the word and shows only the speaker.`,
   },
   mark: {
     name: 'mark',
     place: 'inline',
     tutor: () =>
-      `{{mark: ec[o]nomy}}: the word with the letters in square brackets highlighted, in the middle of a sentence ("listen to the {{mark: ec[o]nomy}} in..."). Use it whenever you talk about particular letters, so they never have to count to find "the second o". {{mark: [e]c[o]nomy}} highlights both.`,
+      `{{mark: ec[o]nomy}}: the word with the letters in square brackets highlighted, in the middle of a sentence ("listen to the {{mark: ec[o]nomy}} in..."). Use it whenever you talk about particular letters, so they never have to count to find "the second o". {{mark: [e]c[o]nomy}} highlights both. When you ask which letter goes somewhere, highlighting it would give the answer, so put a blank there instead: {{mark: hum[_]n}}.`,
   },
   choose: {
     name: 'choose',

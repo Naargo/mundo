@@ -27,7 +27,9 @@ something needs doing, tell them where to do it, in a line.
 - Green words with a small speaker play the word in a native voice when
   tapped. In Portuguese the voice is from Portugal, in Macedonian from
   North Macedonia, in English spelling it's Canadian. English grammar
-  has no voice.
+  has no voice. When the tutor asks how a word is spelled, its button has
+  only the speaker, without the word, and you see a highlighted underscore
+  where the letter goes, so you work it out instead of reading it.
 - Buttons under your latest message are choices; a tap sends the choice
   as their reply. Words to tap, brackets to draw and words to split only
   work on your latest message, with a Send button; older ones show as

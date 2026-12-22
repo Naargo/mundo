@@ -179,5 +179,5 @@ export const reminder = (c: Course, reading: string, map = '') =>
   `${map ? map + '\n' : ''}${reading ? reading + '\n' : ''}<reminder>${
     c.kind === 'language'
       ? `Keep it short. If you're asking something, ask one thing and stop. Don't show the answer you're about to ask for. Put ${c.name} they should hear in [[...]].`
-      : 'A chat-sized reply that leaves them the next move. Let them find what you could have told them.'
+      : "A chat-sized reply that leaves them the next move. Let them find what you could have told them, so don't show the answer you're asking for: not in your words, a highlighted letter or a play button."
   }</reminder>`

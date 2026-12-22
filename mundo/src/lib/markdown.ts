@@ -33,10 +33,20 @@ function inline(s: string): string {
     .replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<i>$2</i>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
   h = h.replace(/\u0001/g, '___')
-  h = h.replace(/\u0002(\d+)\u0002/g, (_, i: string) => `<span class="marked">${esc(marks[Number(i)]).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>')}</span>`)
+  // [_] is a blank where a letter goes, a highlighted underscore (hair spaces
+  // keep two of them from running together), for when the
+  // tutor asks which letter it is: highlighting the letter would answer it.
+  const mark = (m: string) => (/^_+$/.test(m) ? `<mark aria-label="blank">${[...m].join('\u200a')}</mark>` : `<mark>${m}</mark>`)
+  h = h.replace(/\u0002(\d+)\u0002/g, (_, i: string) => `<span class="marked">${esc(marks[Number(i)]).replace(/\[([^\]]+)\]/g, (_m, m: string) => mark(m))}</span>`)
+  // [[?human]] plays the word without showing it, for when the question is
+  // how it's spelled.
   h = h.replace(/\u0000(\d+)\u0000/g, (_, i: string) => {
-    const t = esc(says[Number(i)].replace(/\*/g, ''))
-    return `<button type="button" class="say" data-say="${t}">${t}${SPEAKER}</button>`
+    const raw = says[Number(i)].replace(/\*/g, '')
+    const hidden = raw.startsWith('?')
+    const t = esc(hidden ? raw.slice(1).trim() : raw)
+    return hidden
+      ? `<button type="button" class="say hidden" data-say="${t}" aria-label="Play the word">${SPEAKER}</button>`
+      : `<button type="button" class="say" data-say="${t}">${t}${SPEAKER}</button>`
   })
   return h
 }

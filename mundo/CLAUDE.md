@@ -92,6 +92,13 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   both prompts have a short HOW YOU WRITE, from the writing skill: people
   act, and a name once learned stays the name. `{{mark: ec[o]nomy}}`
   highlights letters in a word, mid-sentence.
+  Don't show the answer: the language tutors' reminder always said so, and
+  the subjects' didn't. In Tom's second spelling lesson (December 2026) the
+  tutor asked which letter goes in *preparation* while highlighting it,
+  prep[a]ration, and its play buttons showed each word whole, so most of
+  his answers were a letter read off the screen. Now the subject reminder
+  says it too, `{{mark: hum[_]n}}` draws a highlighted underscore where a letter goes,
+  and `[[?human]]` plays a word with only the speaker on the button.
   Why learn it: Eli and Tom came to understand the system under what they
   already do (the grammar stage of a classical education), not to fix a
   spelling problem, so "How it all works" is the first choice in both
@@ -318,7 +325,8 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
   app has to be running.
 - Models run on each learner's own OpenRouter key (connect or paste in
   Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
-  for it, and the model choice in Settings was dropped. Haiku does the
+  for it, and the model choice in Settings was dropped. It's Sonnet 5.6 at
+  its default effort, medium (5.5's default was high). Haiku does the
   cheap background work (summaries, words, the judge), Opus the weekly
   audit.
 - `POST /api/prompt` returns the request the tutor would get, without

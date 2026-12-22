@@ -5,7 +5,7 @@
 // in/out/cached: dollars per million tokens (OpenRouter's prices), for
 // estimates only. What's charged is what OpenRouter reports per call.
 export const MODELS: Record<string, { label: string; id: string; in: number; out: number; cached: number }> = {
-  sonnet: { label: 'Sonnet 5.5', id: 'anthropic/claude-sonnet-5.5', in: 2, out: 10, cached: 0.1 },
+  sonnet: { label: 'Sonnet 5.6', id: 'anthropic/claude-sonnet-5.6', in: 2, out: 10, cached: 0.1 },
   haiku: { label: 'Haiku 5.5', id: 'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5, cached: 0.01 },
   opus: { label: 'Opus 5.5', id: 'anthropic/claude-opus-5.5', in: 4, out: 20, cached: 0.2 },
 }
