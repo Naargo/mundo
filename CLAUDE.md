@@ -409,19 +409,32 @@ those ten.
   added. The contractions (*do, no, ao* and the rest) are in the overlay.
   Eli wants accents written: the tutor mentions a missing one in passing,
   and `<map>` lists the recent slips. Each judgement is a row in
-  `evidence`, and levels are worked out when read (seen, echoed, built,
-  solid on three separate days, fading after three weeks, shaky when one
-  of the last three uses was wrong), so the rules can change without
-  losing data. `GET /api/graph` judges anything pending and returns the
+  `evidence`, and levels are worked out when read, so the rules can change
+  without losing data. How well they hold each idea comes from the model
+  spaced repetition uses (`worker/memory.ts`): a stability in days, a
+  day after the first build, multiplied by up to three by each right use
+  on a later day (more the closer they were to forgetting), halved by a
+  mistake, and the chance they'd recall it now, which falls as the days
+  pass. From that: built, solid (it holds three weeks), fading (it held a
+  week or more and has probably gone), shaky (one of the last three uses
+  was wrong). An idea opens the ideas that need it once it holds two days,
+  in practice once it's built on two separate days, and it's due when the
+  chance they'd recall it drops below 85%. Until December 2026 one right
+  use opened the next ideas, and a learner built ten in a day that didn't
+  settle (Why it should work, above). `GET /api/graph` judges anything pending and returns the
   learner's map. After each message the tutor gets `<map>` (`mapBlock`):
-  what's next on the map, what's shaky (with the fixes), what's fading,
+  what's next on the map, what's due (least held first, so after a gap
+  the newest ideas come first), a note to hold back new ideas when four or
+  more are built only once, what's shaky (with the fixes), what's fading,
   what they say they know but haven't shown, and notes on what's around
   for other languages they know, with how each relates (shared, divergent,
   false friend, absent), since we can't tell how well they know them:
   Brazilian Portuguese for Portuguese (`graph/parallels.json`, in the
   course apps' cross-language shape), and Russian, Hebrew and Bulgarian
   for Macedonian (the course's own `cross-language.ts`). The prompt calls it a machine's hint and tells
-  the tutor to trust the conversation over it. The judge records claims
+  the tutor to trust the conversation over it, and sets the pace as an
+  intent (`PACE` in `worker/prompt.ts`): a sitting is mostly old ideas in
+  new combinations, two or three new ones at most, built out of what's due. The judge records claims
   ("I know the past tense", level claimed) and languages. Once they've
   reached 80% of the trackable grammar (sounds, stress and cognates can't
   be seen in typing), `<map>` says the map ends there for now, and Eli

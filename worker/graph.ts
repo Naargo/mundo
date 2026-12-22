@@ -23,6 +23,7 @@ import { DONE, NEXT } from './prompt'
 import { type Course, courseOf, isLanguage } from './courses'
 import { MODELS, WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
+import { REACH, SOLID, TARGET, memory } from './memory'
 
 export type { Node }
 const langOf = courseOf
@@ -400,14 +401,19 @@ async function judgeSubject(db: D1Database, sub: string, s: Subject, key: string
   return cost
 }
 
-// Levels, from the evidence:
+// Levels, from the evidence, with how well they hold each idea
+// (worker/memory.ts: its stability in days, and the chance they'd recall it
+// now):
 // - claimed: they said they know it, and haven't shown it yet
 // - seen: the tutor gave it to hear, they haven't written it
 // - echoed: they've only said it back
 // - built: they made it themselves
-// - solid: built right on three separate days (the floor rule), lately
-// - fading: was solid, unused for three weeks
+// - solid: it holds for three weeks or more
+// - fading: it held for a week or more, and they've probably lost it by now
 // - shaky: wrong in one of their last three uses
+// An idea counts as reached, and opens the ideas that need it, once its
+// stability reaches REACH: in practice, built on two separate days. It's due
+// for practice when the chance they'd recall it drops below TARGET.
 export type Level = 'claimed' | 'seen' | 'echoed' | 'built' | 'solid' | 'fading' | 'shaky'
 export interface Familiarity {
   concept: string
@@ -420,41 +426,47 @@ export interface Familiarity {
   days: number
   last: number
   fixes: string[]
+  stability: number
+  recall: number
 }
-
-const FADE = 21 * 86400_000
 
 function level(ev: Row[], now: number): Omit<Familiarity, 'concept' | 'key'> {
   const uses = ev.filter((e) => e.kind !== 'shown' && e.kind !== 'claim').sort((a, b) => a.created_at - b.created_at)
   const built = uses.filter((e) => e.kind === 'built')
-  const days = new Set(built.map((e) => e.day)).size
   const last = Math.max(0, ...ev.map((e) => e.created_at))
+  const mem = memory(uses.map((e) => ({ kind: e.kind, at: e.created_at })), now)
   const base = {
     built: built.length,
     echoed: uses.filter((e) => e.kind === 'echo').length,
     wrong: uses.filter((e) => e.kind === 'wrong').length,
     shown: ev.filter((e) => e.kind === 'shown').length,
-    days,
+    days: new Set(built.map((e) => e.day)).size,
     last,
     fixes: [...new Set(uses.filter((e) => e.kind === 'wrong' && e.form).map((e) => `${e.form}${e.fix ? ` → ${e.fix}` : ''}`))].slice(-3),
+    ...mem,
   }
   const l: Level = uses.slice(-3).some((e) => e.kind === 'wrong')
     ? 'shaky'
-    : days >= 3
-      ? now - Math.max(...built.map((e) => e.created_at)) > FADE
-        ? 'fading'
-        : 'solid'
-      : built.length
-        ? 'built'
-        : uses.length
-          ? 'echoed'
-          : ev.some((e) => e.kind === 'claim')
-            ? 'claimed'
-            : 'seen'
+    : mem.stability >= 7 && mem.recall < 0.5
+      ? 'fading'
+      : mem.stability >= SOLID
+        ? 'solid'
+        : built.length
+          ? 'built'
+          : uses.length
+            ? 'echoed'
+            : ev.some((e) => e.kind === 'claim')
+              ? 'claimed'
+              : 'seen'
   return { ...base, level: l }
 }
 
-const REACHED: Level[] = ['built', 'solid', 'fading', 'shaky']
+// Reached: it holds long enough to build on. Due: they've used it, it
+// isn't shaky (that has its own line), and they're starting to lose it.
+const reached = (f: Familiarity) => f.stability >= REACH
+const due = (f: Familiarity) => f.stability > 0 && f.level !== 'shaky' && f.recall < TARGET
+
+
 
 export interface LearnerMap {
   cells: Familiarity[] // word × grammar
@@ -494,7 +506,7 @@ export async function map(db: D1Database, sub: string, lang: string, now = Date.
       const n = g.byId.get(id)!
       return { concept: id, key: '', name: n.name, kind: n.kind, words: new Set(rows.filter((r) => r.kind === 'built' && r.key === id).map((r) => r.concept)).size, ...level(rows, now) }
     })
-  const reachedIds = new Set(concepts.filter((c) => REACHED.includes(c.level)).map((c) => c.concept))
+  const reachedIds = new Set(concepts.filter(reached).map((c) => c.concept))
   const isTracked = tracked(g.lang)
   const goal = g.nodes.filter(isTracked)
   const ready = (n: Node) => n.requires.every((r) => reachedIds.has(r) || !isTracked(g.byId.get(r) ?? ({ kind: 'word', id: r } as Node)))
@@ -535,7 +547,13 @@ export function mapBlock(m: LearnerMap, code: string): string {
   const shaky = pick('shaky')
   if (shaky.length) lines.push(`Shaky lately: ${shaky.map((c) => `${name(c)}${c.fixes.length ? ` (${c.fixes.join(', ')})` : ''}`).join('; ')}.`)
   const fading = pick('fading')
-  if (fading.length) lines.push(`Solid once, not used for three weeks: ${fading.map(name).join('; ')}.`)
+  if (fading.length) lines.push(`Held once, probably lost by now: ${fading.map(name).join('; ')}.`)
+  // Due: they're starting to lose it. Least held first, so a gap of a few
+  // days brings the newest ideas to the front.
+  const dueNow = m.concepts.filter((c) => due(c) && c.level !== 'fading').sort((a, b) => a.recall - b.recall).slice(0, 6)
+  if (dueNow.length) lines.push(`Due, starting to slip: ${dueNow.map(name).join('; ')}.`)
+  const fresh = m.concepts.filter((c) => c.stability > 0 && !reached(c)).length
+  if (fresh >= 4) lines.push(`${fresh} ideas built only once, not settled yet: hold back the next one until some of these have come back on another day.`)
   if (m.accents.length) lines.push(`Accents they got wrong lately: ${m.accents.join(', ')}.`)
   const claimed = pick('claimed')
   if (claimed.length) lines.push(`They say they know, not shown yet: ${claimed.map(name).join('; ')}.`)
@@ -543,7 +561,7 @@ export function mapBlock(m: LearnerMap, code: string): string {
   for (const l of isLanguage(course) ? m.languages : []) {
     const p = (course as Language).parallels[l]
     if (!p) continue
-    const near = new Set([...next.map((c) => c.id), ...shaky.map((c) => c.concept), ...fading.map((c) => c.concept), ...m.recent])
+    const near = new Set([...next.map((c) => c.id), ...shaky.map((c) => c.concept), ...fading.map((c) => c.concept), ...dueNow.map((c) => c.concept), ...m.recent])
     const notes = Object.entries(p.concepts)
       .filter(([id]) => near.has(id))
       .map(([, n]) => `(${n.relation}) ${n.note}`)
