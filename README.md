@@ -8,7 +8,7 @@ from the very beginning), the experiment in `docs/ideas.md`, built in
 December 2026 after the Portuguese course app (since retired) felt like it wasn't making
 Eli think. Since then it also teaches subjects that aren't languages,
 anything a learner can work out by thinking and that we can lay out as a
-graph of concepts: English spelling and English grammar so far.
+graph of concepts: English spelling, English grammar and math so far.
 
 Svelte 5 PWA on the pwa kit (shell, login, settings, updates in
 `shared/`, copied from Slow Reader with their `pwa-kit` headers), and a
@@ -16,6 +16,66 @@ Worker for `/api/*`. Open source under MIT (`LICENSE`). This repo used
 to hold the course apps Mundo replaced, as `finereli/languages`; they
 were retired in December 2026, and their data is archived in the private
 R2 bucket `course-archive`.
+
+## Why it should work
+
+People forget. Ebbinghaus measured it in the 1880s, and every spaced
+repetition system since (SuperMemo, the FSRS scheduler in Anki) models it
+the same way: each idea has a stability, about how long until you're
+likely to lose it, and each recall just before that point multiplies the
+stability by two or three, while a lapse knocks it back. So an idea needs
+five or six well-timed reviews to hold for months, and reviews, not new
+material, fill most of a learner's time. In a session of T minutes, with
+a minutes to learn a new idea, k reviews per idea and b minutes per
+review, the number of new ideas a session can carry is about
+
+    n = T / (a + k·b)
+
+With flashcards b is fixed, since every review is a card of its own: at
+20 minutes a session, 4 minutes to learn an idea and six reviews of 45
+seconds, that's about two new ideas a day. Aiming to remember more of
+them costs more: at 95% you review all the time, at 70%
+you relearn what you forgot, and the cost per idea kept is lowest
+somewhere around 85%.
+
+When the ideas form a graph, a review doesn't need a card of its own.
+Using an idea uses what it rests on: a sentence in the Portuguese past
+tense also uses the verb, the dropped pronoun and the article, and
+solving \(3x + 2 = 11\) also uses inverse operations and arithmetic. If
+the tutor builds the day's new material out of the ideas that are due,
+most reviews happen inside it, b falls toward zero, and n grows toward
+T / a. The more connected an idea is, the more of its reviews come for
+free, so the gain grows with the size and density of what a learner
+knows: a third language reviews the ideas of the first two, and physics
+reviews algebra. Since given enough subjects nearly everything connects
+to something, the gain should keep growing.
+
+The idea isn't new in itself. Language Transfer's Thinking Method builds
+every sentence from what came before. In knowledge space theory (Doignon
+and Falmagne, 1985), the basis of ALEKS, a subject is a graph of what
+rests on what, and Math Academy credits a topic's prerequisites when a
+learner practises the topic, which they call fractional implicit
+repetition. What kept it rare is the graph: someone had to understand a
+subject well enough to lay out its ideas and how they depend on each
+other, and doing that by hand takes years for school math alone, and
+lifetimes for everything. A language model has those relations for most
+of what people know, well enough to draft a brief and a graph for a new
+subject in an afternoon, and a tutor that writes the material as it
+goes can weave in whatever is due. Mundo is a bet that the two together
+make learning by thinking much faster than memorizing, for anything that
+can be laid out as a graph of ideas.
+
+Nobody has measured it yet, and two things could break it. A review
+inside new material still has to make the learner retrieve the idea: building a
+sentence that needs it counts, reading it in the tutor's sentence
+doesn't. And the graphs a model drafts have mistakes nobody has
+reviewed. Mundo records every use of every idea (the evidence below), so
+it can check both: whether ideas reviewed only inside new material last
+as long as ideas practised on their own, and how many new ideas a
+session carries before they stop settling. In December 2026 they stopped
+settling at ten in a day: a learner built ten grammar ideas for the first
+time on one day, and three days later most of their mistakes were on
+those ten.
 
 ## How it works
 
@@ -74,12 +134,17 @@ R2 bucket `course-archive`.
   a brief and a staged graph in `subjects/<code>/` (`brief.md`,
   `graph.json`): the stages with a teaching note on each concept, rendered
   into the prompt as the map. The judge (`SUBJECT_JUDGE` in
-  `worker/graph.ts`) has no forms to find: Haiku reads each message against
+  `worker/graph.ts`) has no forms to find: Sonnet reads each message against
   the concept list and files built, echo or wrong per concept, with a quote
   and a fix. Every sentence a learner writes uses grammar, so it counts only
   what they do on purpose, and it's told that a wrong "built" is worse than
   a missing row. In a simulated session it was still a little generous
   (credit for a vague remark); the Monday audit has a subject version too.
+  It was Haiku until the first math lesson (December 2026), where 5 of its
+  14 rows were wrong: a right 8 × 50 filed as wrong, slips under the wrong
+  concept, a tapped button taken as an answer. Now it's Sonnet, and it
+  skips messages the learner didn't write (a tapped choice, Done for
+  today and the app's other messages).
   A subject can have a voice (English spelling has a Canadian one,
   en-CA-LiamNeural, on the same Azure key): native speakers often can't
   hear stress or a weakened vowel in their own heads, so the tutor plays
@@ -169,6 +234,89 @@ R2 bucket `course-archive`.
   punctuation and writing) were written by Opus for a home-schooled learner's language arts
   (The Core's grammar stage), and the learners correct them by using
   them: nobody reviewed them first.
+- Math (`math`, 64 concepts in ten stages, `subjects/math/`): from
+  fractions to algebra, functions and logarithms, for learners who know
+  the four operations. Earlier math comes alongside learning to read, and
+  a chat doesn't suit it. Geometry and trigonometry rest on other ideas
+  and will be a course of their own. The brief's choices, from Eli: every
+  rule is derived from a situation (two omelets for three people before
+  \(\frac{2}{3}\), "how many halves fit in 3?" before dividing
+  fractions); mental math runs through every stage instead of the long
+  paper methods (splitting, rounding and fixing, estimating first, later
+  squares and a few logarithms, as in Feynman's book); nothing is skipped,
+  since a learner who knows something gets through it in a few answers;
+  and most ideas arrive inside a problem about money, cooking or physics,
+  with the bit of physics or economics a problem needs explained on the
+  spot. Recall of times tables past ten is practice spread over days,
+  which a chat isn't good at, so the tutor teaches ways to work them out
+  and recall is practised elsewhere. Math is written in LaTeX between
+  `\(` and `\)` (inline) or `\[` and `\]` (on its own line), never `$`,
+  which is money; the `math` widget tells the tutor, and KaTeX draws it in
+  both sides' bubbles (`lib/markdown.ts`, loaded only for a course with
+  `math: true`). The learner's box for such a course is `MathBox.svelte`
+  over `lib/mathedit.ts`, written from scratch: a ∑ button switches math
+  on and off at the cursor, so text and math mix in one box; / makes the
+  number, letter or bracketed group just typed the top of a fraction, ^
+  starts a power, a space or → steps out, two spaces in a row step out of
+  math (Eli's habit; a keyboard that turns two spaces into ". " or ", "
+  counts too), and sqrt, pi, sin and a few Greek names become symbols.
+  Only ∑ starts math. It stops by itself: a space then a word, after
+  something that ends an expression (a number, a letter, a bracket, a
+  fraction), goes back to text, and after an operator it stays math, so
+  "x + y" works with spaces. Math that started by itself (a number, or
+  x^) was tried and dropped: it covered only some cases, and the rest
+  meant turning text already typed into a formula after the fact.
+  Two hidden fields take the keyboard (a phone only opens one for a real
+  field). In text, one holds the message's text, each run of math as one
+  character, so autocorrect and suggestions work and whatever they change
+  comes back into the message; in math, the other has autocorrect off and
+  every change in it becomes typing or backspaces. The first version had
+  no autocorrect at all, and Eli found text hard to write without it. A row of keys (← →, fraction, power,
+  root, brackets, × ÷ − =, π) shows while math is on, since a phone's
+  letter keyboard hides / and ^. A draft or a message that failed to send
+  comes back into the box from its LaTeX. A MathLive panel over the
+  keyboard was tried first, and Eli found it clunky: he wanted the math in
+  the box itself, and one line, not several. The judge files an
+  arithmetic slip inside a right method as built for the idea and wrong
+  on the arithmetic, and doesn't count a right answer that could be a
+  guess.
+- Pictures of numbers for math (`src/lib/plot.ts`, `NumberLine.svelte`,
+  `Graph.svelte`): `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}` draws a
+  number line with a tick every quarter and its points, and `{{graph:
+  -5..5 | y = 2x + 1; P: (1, 3)}}` a grid with curves and points (`x
+  0..10, y 0..100 by 10` for different axes, `x = 3` for an upright
+  line). A point shows its value and a curve its equation, unless the
+  tutor gives it a name to ask what it is. The number line labels only
+  whole numbers and its ends, so a learner finds 3/4 by counting
+  quarters. Fractions are exact (`Q`), so 0..2 by 1/4 lands on 3/4 and
+  not 0.7500001, and they're drawn stacked. Graphs are read by hover and
+  tap, since a phone has no hover: on a computer, pointing at a spot
+  shows its value (a point, a spot on a curve, or where grid lines
+  cross); on a phone, a tap shows it, and a finger sliding sideways runs
+  along the curve (`touch-action: pan-y`, so the chat still scrolls). A
+  tap also drops the spot into the box as a chip
+  (`lib/picked.svelte.ts`), on any graph in the conversation: a bare
+  send is an answer, and anything typed with it is a question ("why is
+  it flat here?"). The app never has to know which, and a small screen
+  needs no extra buttons. The message is the marker without its task,
+  the learner's spots in stars, then their words (`{{graph: -2..4 | y =
+  x^2 - 2x; *(1, -1)*}}` and "why is it flat here?"), and their bubble
+  draws it again. A task in front (`Plot (2, -1)`) makes the latest one
+  a place to put points, and then the points they place show no
+  coordinates, since reading them off is the task; when the tutor names
+  a point or a curve (A, f), its value stays hidden, and a number line
+  shows a tick's value only where it's labelled. Spots on a curve snap
+  to a grid line when they're close, and round to a tenth of a step
+  otherwise. A pinned graph, kept on screen as the conversation moves
+  on, may come later: a graph lasts longer than other widgets. Curves
+  are plain expressions (2x + 1, x^2 - 3, (x+1)(x-2), 1/x, sqrt(x), 2^x,
+  3sin(x)), which a small parser turns into functions; the app never
+  runs the tutor's text as code. Both are in the widget registry (`plot:
+  true`, which tells the app's parser to draw the learner's answer again
+  and the judge that it comes back as its own marker, not a `{{show}}`
+  line) and the math course's `widgets`. A contributor wrote the
+  pictures (PR #1); the hover, the tap and the chips came after, in
+  December 2026.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to
@@ -341,8 +489,8 @@ R2 bucket `course-archive`.
   Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
   for it, and the model choice in Settings was dropped. It's Sonnet 5.6 at
   its default effort, medium (5.5's default was high). Haiku does the
-  cheap background work (summaries, words, the judge), Opus the weekly
-  audit.
+  cheap background work (summaries, words, the languages' judge), Sonnet
+  judges the subjects, and Opus does the weekly audit.
 - `POST /api/prompt` returns the request the tutor would get, without
   sending it.
 - `GET /api/translate?story=&n=` returns the English for a passage.
@@ -350,14 +498,29 @@ R2 bucket `course-archive`.
 ## Roadmap
 
 - More subjects, the ones that can be worked out from a few principles:
-  math above all (nearly all of it can be derived, and it's the subject
-  our youngest learner most needs), physics (mechanics first: predict, get it wrong, fix the model),
+  physics (mechanics first: predict, get it wrong, fix the model),
   chemistry (from an element's place in the periodic table you can predict
   how it behaves), physical geography (from latitude, winds, rain shadows
   and rivers you can work out most of a map), the fundamentals of history (causes, with dates and names hanging
   off them), music theory (the major scale from its step pattern, then
   keys and chords), botany by plant families, and logic and rhetoric. Facts
   that have to be remembered (capitals, anatomy) don't fit the method.
+- Math as a hub for the subjects that use it. Physics and economics
+  (personal finance, macro) give a reason to learn math, and a learner can
+  meet a physics problem that needs math they don't have yet. It works the
+  other way too: the best problem for a math idea may need physics or
+  economics they haven't met. Each course keeps its own graph, with
+  links between graphs in both directions (speed in physics requires
+  rate in math; a math idea taught through a rocket can point to the
+  physics it borrows), and with one tutor and one memory across courses
+  (below), a detour into another course's idea becomes natural. Whether
+  they stay separate courses at all is open. For now the math tutor
+  explains the bit of physics or economics a problem needs.
+- Geometry and trigonometry, as a course of their own.
+- Math: a photo of working on paper, read by the tutor; a drill for
+  recall (times tables past ten), spread over days; the fraction bar as
+  a widget, if fractions need a picture to tap; jumps on the number line
+  (3 + 4 as two hops) and lines a learner draws on the graph.
 - The tutor acting in the app, not only describing it: starting the next
   session, changing a setting, adding a course, as tools like
   `app_guide`, each confirmed by the learner.
@@ -454,6 +617,9 @@ lists who may sign in. `AZURE_SPEECH_KEY` is the voices (Azure Speech, eastus).
   docs or commit messages. Say "a learner".
 
 ## Wording
+
+`README.md` is a copy of this file: change both, or copy one over the
+other.
 
 Run the writing skill (`.claude/skills/writing/SKILL.md`) over the
 prompt, any app copy you change, and docs like this one, before you

@@ -17,6 +17,66 @@ to hold the course apps Mundo replaced, as `finereli/languages`; they
 were retired in December 2026, and their data is archived in the private
 R2 bucket `course-archive`.
 
+## Why it should work
+
+People forget. Ebbinghaus measured it in the 1880s, and every spaced
+repetition system since (SuperMemo, the FSRS scheduler in Anki) models it
+the same way: each idea has a stability, about how long until you're
+likely to lose it, and each recall just before that point multiplies the
+stability by two or three, while a lapse knocks it back. So an idea needs
+five or six well-timed reviews to hold for months, and reviews, not new
+material, fill most of a learner's time. In a session of T minutes, with
+a minutes to learn a new idea, k reviews per idea and b minutes per
+review, the number of new ideas a session can carry is about
+
+    n = T / (a + k·b)
+
+With flashcards b is fixed, since every review is a card of its own: at
+20 minutes a session, 4 minutes to learn an idea and six reviews of 45
+seconds, that's about two new ideas a day. Aiming to remember more of
+them costs more: at 95% you review all the time, at 70%
+you relearn what you forgot, and the cost per idea kept is lowest
+somewhere around 85%.
+
+When the ideas form a graph, a review doesn't need a card of its own.
+Using an idea uses what it rests on: a sentence in the Portuguese past
+tense also uses the verb, the dropped pronoun and the article, and
+solving \(3x + 2 = 11\) also uses inverse operations and arithmetic. If
+the tutor builds the day's new material out of the ideas that are due,
+most reviews happen inside it, b falls toward zero, and n grows toward
+T / a. The more connected an idea is, the more of its reviews come for
+free, so the gain grows with the size and density of what a learner
+knows: a third language reviews the ideas of the first two, and physics
+reviews algebra. Since given enough subjects nearly everything connects
+to something, the gain should keep growing.
+
+The idea isn't new in itself. Language Transfer's Thinking Method builds
+every sentence from what came before. In knowledge space theory (Doignon
+and Falmagne, 1985), the basis of ALEKS, a subject is a graph of what
+rests on what, and Math Academy credits a topic's prerequisites when a
+learner practises the topic, which they call fractional implicit
+repetition. What kept it rare is the graph: someone had to understand a
+subject well enough to lay out its ideas and how they depend on each
+other, and doing that by hand takes years for school math alone, and
+lifetimes for everything. A language model has those relations for most
+of what people know, well enough to draft a brief and a graph for a new
+subject in an afternoon, and a tutor that writes the material as it
+goes can weave in whatever is due. Mundo is a bet that the two together
+make learning by thinking much faster than memorizing, for anything that
+can be laid out as a graph of ideas.
+
+Nobody has measured it yet, and two things could break it. A review
+inside new material still has to make the learner retrieve the idea: building a
+sentence that needs it counts, reading it in the tutor's sentence
+doesn't. And the graphs a model drafts have mistakes nobody has
+reviewed. Mundo records every use of every idea (the evidence below), so
+it can check both: whether ideas reviewed only inside new material last
+as long as ideas practised on their own, and how many new ideas a
+session carries before they stop settling. In December 2026 they stopped
+settling at ten in a day: a learner built ten grammar ideas for the first
+time on one day, and three days later most of their mistakes were on
+those ten.
+
 ## How it works
 
 - The prompt is `worker/prompt.ts`, written the way you'd brief a human
@@ -557,6 +617,9 @@ lists who may sign in. `AZURE_SPEECH_KEY` is the voices (Azure Speech, eastus).
   docs or commit messages. Say "a learner".
 
 ## Wording
+
+`README.md` is a copy of this file: change both, or copy one over the
+other.
 
 Run the writing skill (`.claude/skills/writing/SKILL.md`) over the
 prompt, any app copy you change, and docs like this one, before you
