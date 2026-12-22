@@ -42,7 +42,7 @@ export const WIDGETS: Record<string, Widget> = {
     name: 'choose',
     place: 'block',
     tutor: () =>
-      `{{choose: First option | Second option}}, as the last line of a message: buttons under it, and a tap sends the option as their reply; they can still type something else. Keep each option short and in the words they'd say ("Reading a story"). Use them for real choices, like what to work on next, never for the answers to a question you're asking.`,
+      `{{choose: First option | Second option}}, as the last line of a message: buttons under it, and a tap sends the option as their reply; they can still type something else. The buttons are the list, so ask the question in the text and leave the options to them, rather than listing them twice. Keep each option short and in the words they'd say ("Reading a story"). Use them for real choices, like what to work on next, never for the answers to a question you're asking.`,
   },
   pick: {
     name: 'pick',
