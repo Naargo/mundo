@@ -8,6 +8,33 @@ import { BLOCKS } from './widgets'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+// Math, for the math courses: \( inline \) and \[ display \] LaTeX, drawn by
+// KaTeX. KaTeX is loaded only for a course that has math (loadMath, from the
+// chat); until it's there, the LaTeX shows as code.
+type Katex = { renderToString: (tex: string, o: { displayMode: boolean; throwOnError: boolean }) => string }
+let katex: Katex | null = null
+export async function loadMath() {
+  if (katex) return
+  const [k] = await Promise.all([import('katex'), import('katex/dist/katex.min.css')])
+  katex = k.default
+}
+const tex = (s: string, display: boolean) => (katex ? katex.renderToString(s.trim(), { displayMode: display, throwOnError: false }) : `<code>${esc(s.trim())}</code>`)
+const MATH = /\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g
+let maths: string[] = []
+// Math comes out before anything else, so * and _ inside it stay LaTeX.
+const takeMath = (s: string) =>
+  s.replace(MATH, (_, d: string | undefined, i: string | undefined) => {
+    maths.push(tex(d ?? i!, d !== undefined))
+    return `\u0004${maths.length - 1}\u0004`
+  })
+const putMath = (h: string) => h.replace(/\u0004(\d+)\u0004/g, (_, i: string) => maths[Number(i)])
+
+// The learner's own words with their math drawn: escaped, nothing else.
+export const withMath = (s: string) => {
+  maths = []
+  return putMath(esc(takeMath(s)))
+}
+
 const SPEAKER = '<svg class="ear" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>'
 
 function inline(s: string): string {
@@ -48,10 +75,12 @@ function inline(s: string): string {
       ? `<button type="button" class="say hidden" data-say="${t}" aria-label="Play the word">${SPEAKER}</button>`
       : `<button type="button" class="say" data-say="${t}">${t}${SPEAKER}</button>`
   })
-  return h
+  return putMath(h)
 }
 
 export function markdown(src: string): string {
+  maths = []
+  src = takeMath(src)
   const out: string[] = []
   let list: { tag: 'ul' | 'ol'; items: string[] } | null = null
   let para: string[] = []
@@ -70,7 +99,7 @@ export function markdown(src: string): string {
     const line = raw.trimEnd()
     if (/^\s*```/.test(line)) {
       if (pre) {
-        out.push(`<pre>${esc(pre.join('\n'))}</pre>`)
+        out.push(`<pre>${putMath(esc(pre.join('\n')))}</pre>`)
         pre = null
       } else {
         flushPara()

@@ -8,6 +8,8 @@ import wordsBrief from '../subjects/en-words/brief.md'
 import wordsGraph from '../subjects/en-words/graph.json'
 import sentencesBrief from '../subjects/en-sentences/brief.md'
 import sentencesGraph from '../subjects/en-sentences/graph.json'
+import mathBrief from '../subjects/math/brief.md'
+import mathGraph from '../subjects/math/graph.json'
 import type { Node } from './forms'
 
 export interface Topic {
@@ -33,6 +35,7 @@ export interface Subject {
   brings: string // what the learner already has that settles the answers
   example: string // one turn of the method, for the prompt
   widgets: string[] // what the tutor can draw (src/lib/widgets.ts)
+  math?: boolean // the learner's box mixes text and math (src/components/MathBox.svelte)
   writing: string // this course's conventions: when to use which widget, how to set words out
   map: string
   nodes: Node[]
@@ -126,5 +129,41 @@ In your own writing, bold the word you're asking about (*The **old** dog barked*
         "Every sentence they write uses grammar. A correct sentence written while talking about something else isn't evidence, and neither is a slip in a casual message. What counts is what they do when the question is about the sentence.",
     },
     fallback: 'A sentence or two today?',
+  },
+  math: {
+    kind: 'subject',
+    code: 'math',
+    name: 'Math',
+    about: 'math, from fractions to algebra and beyond, with mental math all the way',
+    learner: (name) =>
+      `${name} knows the four operations and has done some math at school or at home; the conversation will show how much, and where it stops making sense. They may be young or an adult.`,
+    brings:
+      "They can count, and they live among quantities: sharing food, money, distances, time, speed. Any claim here can be checked by counting, drawing a picture, trying small numbers, or asking whether the answer is about the right size, and those are what they check their answers against.",
+    example:
+      'Tutor: "Two omelets, three people, everyone gets the same amount. How much does each person get?" They say less than a whole one, maybe a half. Tutor: "Try it: cut each omelet into three. How many pieces is that, and how many does each person get?" They say six pieces, two each, so two thirds. Tutor: "So 2 shared by 3 is \\(\\frac{2}{3}\\). What do 3 pizzas shared by 4 people give each?"',
+    widgets: ['math', 'choose'],
+    math: true,
+    writing: `Write plain arithmetic as plain text when it reads easily (17 × 6), and use \\( \\) for fractions, powers, roots and anything with a letter in it. When you want them to look at a whole calculation, set it out with \\[ \\], one step to a line. Ask for answers in the head often, and say when you want working instead.`,
+    map: map(mathBrief, mathGraph as Graph),
+    nodes: nodes(mathGraph as Graph),
+    topics: [
+      { label: 'How it all works', hint: 'The ideas in order, from fractions up' },
+      { label: 'Math in my head', hint: 'Working things out without paper' },
+      { label: 'Problems from the world', hint: 'Physics, money and everyday puzzles' },
+      { label: "Something I'm stuck on", hint: 'A problem or an idea from your own work' },
+    ],
+    intro: {
+      title: 'Hello!',
+      body: "Here we'll work math out rather than memorize it: fractions, percent, powers, algebra, and how to do much of it in your head. Your tutor gives you a problem and asks how you'd go about it. You'll guess, get some wrong, and work it out.",
+      small: 'To write math, tap ∑ next to the box: / makes a fraction from what you just typed, ^ a power, and a space steps out of either.',
+    },
+    judge: {
+      built: 'they worked out that 2 omelets for 3 people is \\(\\frac{2}{3}\\) each, found how many halves fit in 3 by counting, or explained why the pieces have to be the same size before you add',
+      echo: 'saying "so it\'s two thirds" right after the tutor cut the omelets into thirds and counted the pieces, or a yes to "so we flip it and multiply?"',
+      wrong: 'they added \\(\\frac{1}{2} + \\frac{1}{3}\\) and got \\(\\frac{2}{5}\\), or said \\(2^3\\) is 6',
+      incidental:
+        "A slip of arithmetic inside a right method (7 × 8 = 54 in the middle of a fraction problem) doesn't make the idea wrong: the idea is built, and the slip is wrong on the arithmetic it was. A bare right answer counts only when it couldn't easily be a guess: picking one of two options shows nothing, and neither does an answer the tutor's question all but gave. Numbers in a message about something else aren't evidence.",
+    },
+    fallback: 'A problem or two today?',
   },
 }

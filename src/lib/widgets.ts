@@ -71,6 +71,13 @@ export const WIDGETS: Record<string, Widget> = {
     tutor: () => `{{stress: rab|bit e|con|o|my}}: the words come already split, and they tap the stressed syllable.`,
     reads: '^ marks the syllable they said is stressed (e|^con|o|my)',
   },
+  math: {
+    name: 'math',
+    place: 'inline',
+    tutor: () =>
+      `\\(\\frac{2}{3}\\): math, written in LaTeX between \\( and \\), and the app draws it. Use it for anything with a fraction, a power, a root or a symbol, even mid-sentence ("each gets \\(\\frac{2}{3}\\)"); plain numbers can stay plain. \\[ ... \\] sets a line of math on its own, for working you want them to look at. Keep the LaTeX simple (\\frac, ^{}, \\sqrt, \\times, \\div, \\le), and never use $ for math, since $ is money here. Their box mixes text and math too, with ∑ to switch, so their answers come back the same way.`,
+    reads: 'math they typed comes as LaTeX between \\( and \\) (\\frac{2}{3} is two thirds)',
+  },
   show: {
     name: 'show',
     place: 'block',

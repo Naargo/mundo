@@ -8,7 +8,7 @@ from the very beginning), the experiment in `docs/ideas.md`, built in
 December 2026 after the Portuguese course app (since retired) felt like it wasn't making
 Eli think. Since then it also teaches subjects that aren't languages,
 anything a learner can work out by thinking and that we can lay out as a
-graph of concepts: English spelling and English grammar so far.
+graph of concepts: English spelling, English grammar and math so far.
 
 Svelte 5 PWA on the pwa kit (shell, login, settings, updates in
 `shared/`, copied from Slow Reader with their `pwa-kit` headers), and a
@@ -169,6 +169,42 @@ R2 bucket `course-archive`.
   punctuation and writing) were written by Opus for a home-schooled learner's language arts
   (The Core's grammar stage), and the learners correct them by using
   them: nobody reviewed them first.
+- Math (`math`, 64 concepts in ten stages, `subjects/math/`): from
+  fractions to algebra, functions and logarithms, for learners who know
+  the four operations. Earlier math comes alongside learning to read, and
+  a chat doesn't suit it. Geometry and trigonometry rest on other ideas
+  and will be a course of their own. The brief's choices, from Eli: every
+  rule is derived from a situation (two omelets for three people before
+  \(\frac{2}{3}\), "how many halves fit in 3?" before dividing
+  fractions); mental math runs through every stage instead of the long
+  paper methods (splitting, rounding and fixing, estimating first, later
+  squares and a few logarithms, as in Feynman's book); nothing is skipped,
+  since a learner who knows something gets through it in a few answers;
+  and most ideas arrive inside a problem about money, cooking or physics,
+  with the bit of physics or economics a problem needs explained on the
+  spot. Recall of times tables past ten is practice spread over days,
+  which a chat isn't good at, so the tutor teaches ways to work them out
+  and recall is practised elsewhere. Math is written in LaTeX between
+  `\(` and `\)` (inline) or `\[` and `\]` (on its own line), never `$`,
+  which is money; the `math` widget tells the tutor, and KaTeX draws it in
+  both sides' bubbles (`lib/markdown.ts`, loaded only for a course with
+  `math: true`). The learner's box for such a course is `MathBox.svelte`
+  over `lib/mathedit.ts`, written from scratch: a ∑ button switches math
+  on and off at the cursor, so text and math mix in one box; / makes the
+  number, letter or bracketed group just typed the top of a fraction, ^
+  starts a power, a space or → steps out, and sqrt, pi, sin and a few
+  Greek names become symbols. A hidden field takes the keyboard (a phone
+  only opens one for a real field) and every change in it becomes typing
+  or backspaces, which also copes with Android's word-at-a-time input; the
+  cost is no autocorrect in that box. A row of keys (← →, fraction, power,
+  root, brackets, × ÷ − =, π) shows while math is on, since a phone's
+  letter keyboard hides / and ^. A draft or a message that failed to send
+  comes back into the box from its LaTeX. A MathLive panel over the
+  keyboard was tried first, and Eli found it clunky: he wanted the math in
+  the box itself, and one line, not several. The judge files an
+  arithmetic slip inside a right method as built for the idea and wrong
+  on the arithmetic, and doesn't count a right answer that could be a
+  guess.
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to
@@ -350,14 +386,28 @@ R2 bucket `course-archive`.
 ## Roadmap
 
 - More subjects, the ones that can be worked out from a few principles:
-  math above all (nearly all of it can be derived, and it's the subject
-  our youngest learner most needs), physics (mechanics first: predict, get it wrong, fix the model),
+  physics (mechanics first: predict, get it wrong, fix the model),
   chemistry (from an element's place in the periodic table you can predict
   how it behaves), physical geography (from latitude, winds, rain shadows
   and rivers you can work out most of a map), the fundamentals of history (causes, with dates and names hanging
   off them), music theory (the major scale from its step pattern, then
   keys and chords), botany by plant families, and logic and rhetoric. Facts
   that have to be remembered (capitals, anatomy) don't fit the method.
+- Math as a hub for the subjects that use it. Physics and economics
+  (personal finance, macro) give a reason to learn math, and a learner can
+  meet a physics problem that needs math they don't have yet. It works the
+  other way too: the best problem for a math idea may need physics or
+  economics they haven't met. Each course keeps its own graph, with
+  links between graphs in both directions (speed in physics requires
+  rate in math; a math idea taught through a rocket can point to the
+  physics it borrows), and with one tutor and one memory across courses
+  (below), a detour into another course's idea becomes natural. Whether
+  they stay separate courses at all is open. For now the math tutor
+  explains the bit of physics or economics a problem needs.
+- Geometry and trigonometry, as a course of their own.
+- Math: a photo of working on paper, read by the tutor; a drill for
+  recall (times tables past ten), spread over days; the number line and
+  the fraction bar as widgets, if fractions need a picture to tap.
 - The tutor acting in the app, not only describing it: starting the next
   session, changing a setting, adding a course, as tools like
   `app_guide`, each confirmed by the learner.

@@ -5,11 +5,12 @@
   import { tick } from 'svelte'
   import { account, login } from '../lib/account.svelte'
   import { tutor } from '../lib/tutor.svelte'
-  import { mine, parts } from '../lib/markdown'
+  import { loadMath, mine, parts, withMath } from '../lib/markdown'
   import Passage from './Passage.svelte'
   import Sentence from './Sentence.svelte'
   import { same } from '../lib/widgets'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
+  import MathBox from './MathBox.svelte'
   import { translit } from '../lib/translit'
 
   let draft = $state(localStorage.getItem('mundo.draft') ?? '')
@@ -47,6 +48,17 @@
   const lang = $derived(tutor.course)
   const typing = $derived(lang?.translit && tutor.typing[lang.code] !== false ? translit(lang.translit) : null)
   let box = $state<HTMLElement>()
+
+  // A course with math writes it in \( \) and \[ \], drawn by KaTeX, which
+  // loads only for such a course; until then the messages show the LaTeX.
+  // Their box mixes text and math (MathBox), with ∑ to switch.
+  const math = $derived(!!lang?.math)
+  let mathReady = $state(false)
+  let mathOn = $state(false)
+  let mbox = $state<MathBox>()
+  $effect(() => {
+    if (math && !mathReady) loadMath().then(() => (mathReady = true))
+  })
   $effect(() => {
     const raw = draft
     if (!typing) return
@@ -164,7 +176,7 @@
 
 {#snippet theirs(content: string)}
   {#each mine(content) as p, k (k)}
-    {#if p.kind === 'show'}<Sentence show={p.text} />{:else}<p>{p.text}</p>{/if}
+    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
   {/each}
 {/snippet}
 
@@ -212,6 +224,7 @@
       <div class="loading" role="status" aria-label="Loading"><span class="dots"><i></i><i></i><i></i></span></div>
     {/if}
 
+    {#key mathReady}
     {#each msgs as m, i (m.seq)}
       {#if newSession(i)}<div class="session"><span>{sessionLabel(m.created_at)}</span></div>{/if}
       {#if m.role === 'user'}
@@ -221,6 +234,7 @@
         {#if ended(i)}<div class="session end"><span>End of session · {sessionLabel(m.created_at)}</span></div>{/if}
       {/if}
     {/each}
+    {/key}
     {#if pending}
       <div class="msg user">{@render theirs(pending.mine)}</div>
       <div class="msg assistant">
@@ -241,6 +255,9 @@
   {#if account.user && st?.connected}
     <div class="composer">
       <div class="box" bind:this={box}>
+        {#if math}
+        <MathBox bind:this={mbox} bind:value={draft} bind:on={mathOn} placeholder="Your answer…" onenter={() => !touch && send()} />
+        {:else}
         <AutoTextarea
           bind:value={draft}
           onkeydown={onKey}
@@ -252,6 +269,7 @@
           autocapitalize="sentences"
           spellcheck="false"
         />
+        {/if}
       </div>
       <div class="actions">
         <div class="more">
@@ -271,6 +289,10 @@
           <button class="script-btn" class:on={!!typing} onclick={() => tutor.setTyping(lang.code, !typing)} aria-pressed={!!typing} title={typing ? 'Typing Latin letters as Cyrillic' : 'Typing as is'}>
             {typing ? 'абв' : 'abc'}
           </button>
+        {/if}
+        {#if math}
+          <!-- Math on and off at the caret, in the same box. -->
+          <button class="script-btn sigma" class:on={mathOn} onpointerdown={(e) => e.preventDefault()} onclick={() => mbox?.toggle()} aria-pressed={mathOn} title={mathOn ? 'Typing math' : 'Typing text'}>∑</button>
         {/if}
         <button class="send" onclick={() => send()} disabled={!draft.trim() || tutor.busy} aria-label="Send">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -441,6 +463,10 @@
   .dots-btn:disabled { opacity: 0.4; }
   .script-btn { margin-inline-start: auto; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--border); color: var(--text-secondary); font-size: 0.9rem; }
   .script-btn.on { color: var(--accent-text); border-color: var(--accent); }
+  .sigma { font: 600 18px/1 Georgia, serif; min-width: 44px; }
+  .sigma.on { background: var(--accent); color: var(--bg-surface); }
+  .msg :global(.katex) { font-size: 1.08em; }
+  .msg :global(.katex-display) { margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
   .scrim { position: fixed; inset: 0; z-index: 10; cursor: default; }
   .menu {
     position: absolute;
