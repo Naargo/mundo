@@ -147,8 +147,13 @@
       if (e.isComposing) return
       // As in the other courses' box: on a computer Enter sends and
       // Shift+Enter is a new line; on a phone return is a new line.
-      if (!touch && !e.shiftKey) onenter?.()
-      else if (!d.inMath) return
+      if (!touch && !e.shiftKey) {
+        // Sending clears the value from outside; drawing now would write
+        // the old message straight back into it.
+        e.preventDefault()
+        onenter?.()
+        return
+      } else if (!d.inMath) return
       else {
         d.toggle()
         d.type('\n')
