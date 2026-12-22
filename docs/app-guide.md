@@ -23,7 +23,10 @@ something needs doing, tell them where to do it, in a line.
   English.
 - In Math, a ∑ button under the box, next to the send arrow, switches
   math on and off where they're typing, so words and math mix in one
-  message (math shows on a blue patch). In math, / turns what they just
+  message (math shows on a blue patch). A number starts math by itself,
+  and so does a letter on its own followed by ^ (x^2). A space and then a
+  word, after a number, a letter or a fraction, goes back to text, so "2
+  omelets" and "2/3 each" need no ∑ at all. In math, / turns what they just
   typed (a number, a letter, or a group in brackets) into the top of a
   fraction, ^ starts a power, and a space or → steps out of either; two
   spaces in a row step out of math altogether;

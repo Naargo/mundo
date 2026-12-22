@@ -38,6 +38,9 @@ const SPACED = '=+−×÷<>≤≥≠'
 const ch = (c: string): Atom => ({ t: 'ch', c, k: /[0-9.]/.test(c) ? 'num' : /\p{L}/u.test(c) ? 'var' : 'op' })
 const sym = (w: string): Atom => ({ t: 'ch', k: 'sym', c: GREEK[w][0], tex: GREEK[w][1] })
 
+// Whether an atom can end an expression, so a word after it is prose.
+const ended = (n?: Atom) => !!n && (n.t !== 'ch' ? n.t !== 'tx' && n.t !== 'math' : n.k === 'num' || n.k === 'var' || n.k === 'sym' || n.c === ')')
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 export class MathDoc {
@@ -217,6 +220,16 @@ export class MathDoc {
         if (!top) this.out(this.cur.list)
         this.spaced = true
       }
+      return
+    }
+    // A word after a space, when what came before the space finished an
+    // expression (a number, a letter, a bracket, a fraction), is text
+    // again: "2 omelets", "\frac{2}{3} each". After an operator it's still
+    // math: "x + y".
+    if (this.spaced && /\p{L}/u.test(c) && this.owner(this.cur.list)?.node.t === 'math' && ended(this.cur.list[this.cur.i - 1])) {
+      this.toggle()
+      this.put({ t: 'tx', c: ' ' }, { t: 'tx', c })
+      this.spaced = false
       return
     }
     this.spaced = false
