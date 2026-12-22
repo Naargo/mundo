@@ -170,13 +170,16 @@ Worker for `/api/*`. Not part of the root npm workspaces: it has its own
 - Languages: `worker/languages.ts` has everything that differs between
   them: the map, the concept graph, the parallels, the learner line, the
   examples in the tutor's and the judge's prompts, the voice, and Latin to
-  Cyrillic typing. Each comes from its course in `../courses/`, imported
-  as is, so the course stays the one source. Bulgarian
-  isn't in yet: its course has a graph but no brief, and the brief is the
-  tutor's map.
+  Cyrillic typing. Each language's own material is in `languages/<code>/`:
+  its brief, its concept graph (`concepts.ts`) and, for Macedonian and
+  Bulgarian, its notes on other languages (`cross-language.ts`). They came
+  from the course apps that Mundo replaced (December 2026), which used to
+  sit in this repo. Bulgarian isn't in yet: it has a graph but no brief,
+  and the brief is the tutor's map. `docs/course-writing-principles.md`
+  and `docs/concept-graph-design.md` came from the same apps' kit: how
+  those courses were written, and how their graphs were designed.
 - The language map in the prompt is sections 1 and 2 of the course
-  brief (`../courses/portuguese/docs/portuguese-brief.md`,
-  `../courses/macedonian/docs/macedonian-brief.md`), imported as text
+  brief (`languages/pt/brief.md`, `languages/mk/brief.md`), imported as text
   (wrangler `rules`). Editing a brief changes the tutor at the next deploy.
   The Macedonian brief describes Macedonian against Bulgarian, since that
   course was adapted from the Bulgarian one, so the prompt says the

@@ -12,7 +12,7 @@ nodes = idx['nodes']
 grammar = {k: v for k, v in nodes.items() if v['kind'] in ('grammar', 'pattern')}
 fwords = {k: v for k, v in nodes.items() if v['kind'] == 'function-word'}
 
-conc = open(os.path.join(os.path.dirname(__file__), '../../../courses/portuguese/src/content/concepts.ts')).read()
+conc = open(os.path.join(os.path.dirname(__file__), '../../languages/pt/concepts.ts')).read()
 examples = [l.strip().rstrip(',') for l in conc.splitlines() if re.search(r'id: "(pão|comer|falar|obrigado|cerveja)"', l)]
 
 SYSTEM = """You extend a concept graph for a European Portuguese (Portugal, not Brazil) course. Every learnable thing is a node. Word nodes list their forms, keyed by the grammar concept that makes each form available: "base" is the dictionary form, and every other key must be one of the grammar concept ids given. A noun's plural goes under "plural-s"; an adjective's feminine under "adj-gender"; a verb's present under its conjugation's present concept (verb-ar-present...), its past under past-ar or past-er-ir, and so on, only for keys that exist. Forms are European Portuguese spelling (1990 agreement), Portugal's words and conjugations (tu forms included, no você forms needed). requires lists ids of concepts a learner needs first (usually [] for a plain word; a grammar id when the word only makes sense with it). frequency and complexity are 1-5. Add a "topic" field. If a word is really a grammar point the graph lacks, you may add a node of kind "grammar" or "pattern" instead, with requires. Never add a concept the graph already has under another id. Reply with a JSON array of nodes only."""

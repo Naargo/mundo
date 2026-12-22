@@ -1,5 +1,5 @@
 // Familiarity on the concept graph. The plan is the language's course graph
-// (courses/<language>/src/content/concepts.ts, with Mundo's overlay for
+// (languages/<code>/concepts.ts, with Mundo's overlay for
 // Portuguese, graph/overlay.json; worker/languages.ts) plus words Haiku adds
 // as learners meet them (graph_nodes). After each reply the judge reads the learner's new
 // messages: the form index finds the cells in them for free, and Haiku says

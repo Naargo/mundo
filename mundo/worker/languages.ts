@@ -2,11 +2,11 @@
 // course brief we wrote for its app), its concept graph and the parallels
 // with other languages (from the same course), a line about the learner,
 // the examples the tutor and the judge are given, and its voice.
-import portugueseBrief from '../../courses/portuguese/docs/portuguese-brief.md'
-import macedonianBrief from '../../courses/macedonian/docs/macedonian-brief.md'
-import { concepts as ptConcepts } from '../../courses/portuguese/src/content/concepts'
-import { concepts as mkConcepts } from '../../courses/macedonian/src/content/concepts'
-import { crossLanguage as mkCross } from '../../courses/macedonian/src/content/cross-language'
+import portugueseBrief from '../languages/pt/brief.md'
+import macedonianBrief from '../languages/mk/brief.md'
+import { concepts as ptConcepts } from '../languages/pt/concepts'
+import { concepts as mkConcepts } from '../languages/mk/concepts'
+import { crossLanguage as mkCross } from '../languages/mk/cross-language'
 import ptOverlay from '../graph/overlay.json'
 import ptParallels from '../graph/parallels.json'
 import { type Node, type Overlay, withOverlay } from './forms'
