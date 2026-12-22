@@ -21,7 +21,7 @@ import type { Subject } from './subjects'
 import { same, widgetReads } from '../src/lib/widgets'
 import { DONE, NEXT } from './prompt'
 import { type Course, courseOf, isLanguage } from './courses'
-import { WORKHORSE, complete } from './model'
+import { MODELS, WORKHORSE, complete } from './model'
 import { type NotifyEnv, notify } from './notify'
 
 export type { Node }
@@ -371,7 +371,9 @@ async function judgeSubject(db: D1Database, sub: string, s: Subject, key: string
     const concepts = s.nodes.filter(isGrammar)
     const ids = new Set(concepts.map((c) => c.id))
     const user = turns.map((t, n) => `## ${n + 1}\nTutor before: ${t.tutor || '(nothing)'}\nLearner: ${t.text}`).join('\n\n')
-    const r = await complete(key, WORKHORSE, SUBJECT_JUDGE(s, concepts), user, 4000)
+    // Sonnet, not Haiku: in the first math lesson Haiku filed a right 8 × 50
+    // as wrong and put a third of its rows under the wrong concept.
+    const r = await complete(key, MODELS.sonnet.id, SUBJECT_JUDGE(s, concepts), user, 4000)
     cost += r.cost
     const out = json<Array<{ n: number; concepts?: Array<{ id: string; v: Verdict; form?: string; fix?: string }>; claims?: Array<{ id: string; note?: string }> }>>(r.text)
     if (!out) throw new Error('judge: no JSON')

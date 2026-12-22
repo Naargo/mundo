@@ -74,12 +74,17 @@ R2 bucket `course-archive`.
   a brief and a staged graph in `subjects/<code>/` (`brief.md`,
   `graph.json`): the stages with a teaching note on each concept, rendered
   into the prompt as the map. The judge (`SUBJECT_JUDGE` in
-  `worker/graph.ts`) has no forms to find: Haiku reads each message against
+  `worker/graph.ts`) has no forms to find: Sonnet reads each message against
   the concept list and files built, echo or wrong per concept, with a quote
   and a fix. Every sentence a learner writes uses grammar, so it counts only
   what they do on purpose, and it's told that a wrong "built" is worse than
   a missing row. In a simulated session it was still a little generous
   (credit for a vague remark); the Monday audit has a subject version too.
+  It was Haiku until the first math lesson (December 2026), where 5 of its
+  14 rows were wrong: a right 8 × 50 filed as wrong, slips under the wrong
+  concept, a tapped button taken as an answer. Now it's Sonnet, and it
+  skips messages the learner didn't write (a tapped choice, Done for
+  today and the app's other messages).
   A subject can have a voice (English spelling has a Canadian one,
   en-CA-LiamNeural, on the same Azure key): native speakers often can't
   hear stress or a weakened vowel in their own heads, so the tutor plays
@@ -386,8 +391,8 @@ R2 bucket `course-archive`.
   Settings), like Slow Reader. The tutor is Sonnet: the prompt is written
   for it, and the model choice in Settings was dropped. It's Sonnet 5.6 at
   its default effort, medium (5.5's default was high). Haiku does the
-  cheap background work (summaries, words, the judge), Opus the weekly
-  audit.
+  cheap background work (summaries, words, the languages' judge), Sonnet
+  judges the subjects, and Opus does the weekly audit.
 - `POST /api/prompt` returns the request the tutor would get, without
   sending it.
 - `GET /api/translate?story=&n=` returns the English for a passage.
