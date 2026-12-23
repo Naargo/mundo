@@ -263,6 +263,14 @@ those ten.
   unprompted (*rabbit* against *robot* to split) and handled a wrong pick
   well (one word off, one missing, a test to run, the sentence again).
   Brackets don't nest yet, and there's no mode for labelling every word.
+  `{{blanks: I ___ this music. | It was an ___ concert.}}` (`Blanks.svelte`)
+  puts a box in each gap, so a learner types only the missing words: in a
+  spelling lesson (December 2026) the tutor wrote gaps as underscores and
+  a learner had to type three sentences on a phone to give three words.
+  It answers with the same marker and their words in stars, like the
+  graphs, and the boxes have autocorrect off, since in a spelling lesson
+  it would answer for them. The language courses don't use it: there,
+  building the whole sentence is the practice.
   Other pictures go in ``` blocks, which the app sets in a fixed-width font,
   and a run of three underscores is a blank (*the ___ dog*), not italics.
   English spelling (`en-words`, 45 concepts: syllables, stress, spelling

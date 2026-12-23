@@ -27,6 +27,9 @@ export interface Widget {
   // the same marker, with their spots in stars, and their bubble draws it
   // again. The other tapping widgets answer with a {{show: ...}} line.
   plot?: boolean
+  // Like a plot, the answer comes back as the same marker, filled in, and
+  // their bubble draws it again (blanks).
+  echo?: boolean
 }
 
 export const WIDGETS: Record<string, Widget> = {
@@ -98,6 +101,14 @@ export const WIDGETS: Record<string, Widget> = {
       `{{graph: -5..5 | y = 2x + 1; P: (1, 3)}}: a grid from -5 to 5 both ways (x 0..10, y 0..100 by 10 for different axes), with curves (y = ..., or x = 3 for an upright line) and points. A curve shows its equation and a point its coordinates, or its name if you give one (f: y = x^2, P: (1, 3)), and then they don't see its values even when they tap it. Put a task first to have them place points: {{graph: Plot (2, -1) | -5..5}}. Their tap lands where grid lines cross, or on a curve, so "tap where it's lowest" works too, and they see no coordinates while they place points. Without a task they can tap any spot to read its value and send it to you with a question ("why is it flat here?"), on this graph or an older one. Their spots come back to you as the same graph with the spots in stars (*(1, -1)*), with anything they typed after it.`,
     reads: '{{graph: ...}} comes back with the spots they tapped in stars (*(2, -1)*, *P: (1, 3)*), then anything they typed: an answer to the task the tutor gave, or a spot they are asking about',
   },
+  blanks: {
+    name: 'blanks',
+    place: 'block',
+    echo: true,
+    tutor: () =>
+      `{{blanks: I ___ this music. | It was an ___ concert. | Her ___ was obvious.}}: sentences with a box for each ___, one sentence per |, so they type only the missing words and send them together, instead of typing every sentence out. Use it when the question is a word's form or spelling in a sentence; when the question is building the sentence, have them write it.`,
+    reads: '{{blanks: ...}} comes back with what they typed in each box in stars (I *enjoy* this music.), then anything they typed after it',
+  },
   show: {
     name: 'show',
     place: 'block',
@@ -111,6 +122,11 @@ export const WIDGETS: Record<string, Widget> = {
 // the reply streams (worker/books.ts).
 export const BLOCKS = Object.values(WIDGETS)
   .filter((w) => w.place === 'block')
+  .map((w) => w.name)
+
+// The widgets whose answer comes back as their own marker, filled in.
+export const ECHOES = Object.values(WIDGETS)
+  .filter((w) => w.plot || w.echo)
   .map((w) => w.name)
 
 // The pictures of numbers, drawn by NumberLine and Graph.
@@ -132,11 +148,11 @@ export function widgetDocs(names: string[], c: { voice?: string }): string {
 // numbers answer with their own marker.
 export function widgetReads(names: string[]): string {
   const ws = names.map((n) => WIDGETS[n]).filter((w) => w?.reads)
-  const shows = ws.filter((w) => !w.plot).map((w) => w.reads)
-  const plots = ws.filter((w) => w.plot).map((w) => w.reads)
+  const shows = ws.filter((w) => !w.plot && !w.echo).map((w) => w.reads)
+  const plots = ws.filter((w) => w.plot || w.echo).map((w) => w.reads)
   const out = [
     shows.length ? `Answers they gave by tapping come back as a {{show: ...}} line: ${shows.join('; ')}.` : '',
-    plots.length ? `Spots they tapped on a picture come back as its marker on a line of its own: ${plots.join('; ')}.` : '',
+    plots.length ? `Answers on a picture or in boxes come back as the widget's own marker on a line of its own: ${plots.join('; ')}.` : '',
   ].filter(Boolean)
   return out.length ? `${out.join(' ')} The tutor's widget just before says what they were asked to do.` : ''
 }

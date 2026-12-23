@@ -10,6 +10,7 @@
   import Sentence from './Sentence.svelte'
   import NumberLine from './NumberLine.svelte'
   import Graph from './Graph.svelte'
+  import Blanks from './Blanks.svelte'
   import { same } from '../lib/widgets'
   import { picked } from '../lib/picked.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
@@ -220,7 +221,7 @@
 
 {#snippet theirs(content: string)}
   {#each mine(content) as p, k (k)}
-    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if p.kind === 'numberline'}<NumberLine body={p.text} />{:else if p.kind === 'graph'}<Graph body={p.text} />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
+    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if p.kind === 'numberline'}<NumberLine body={p.text} />{:else if p.kind === 'graph'}<Graph body={p.text} />{:else if p.kind === 'blanks'}<Blanks body={p.text} answer />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
   {/each}
 {/snippet}
 
@@ -230,9 +231,10 @@
     {:else if p.kind === 'passage'}<Passage {p} />
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
+    {:else if p.kind === 'blanks'}<Blanks body={p.body} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
-    {:else if choose}
+    {:else if choose && p.kind === 'choices'}
       <div class="choices">
         {#each p.options as o (o)}<button class="choice" onclick={() => send(o)}>{o}</button>{/each}
       </div>
@@ -411,7 +413,7 @@
     padding: 20px 6px;
     text-align: center;
   }
-  .intro h2 { font-family: var(--font-title); font-weight: 600; font-size: 1.6rem; color: var(--accent-text); margin: 0 0 10px; }
+  .intro h2 { font-weight: 600; font-size: 1.6rem; color: var(--accent-text); margin: 0 0 10px; }
   .intro p { color: var(--text-secondary); line-height: 1.5; margin: 0 0 18px; }
   .intro .small { font-size: 0.88rem; }
   .primary {
