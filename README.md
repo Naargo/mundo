@@ -154,7 +154,10 @@ those ten.
   several in the menu at once (`users.active`, migration 0007); each is a
   drawer entry that opens `#/c/<code>`, with when they last wrote in it
   underneath (3 hours ago, yesterday; the kit Drawer's `note`), since
-  learners keep several going at once and pick the one that has waited. Settings > Courses lists the
+  learners keep several going at once and pick the one that has waited.
+  A green check (`done`) marks a course studied today: ten minutes of it,
+  first message to last, or Done for today, so a hello doesn't earn it
+  (`studiedToday` in `src/lib/ago.ts`). Settings > Courses lists the
   installed ones, each with its own page (open it, notes for its tutor, in
   the menu or not, start over), and an Add a course button for the rest.
   Starting over lives there on purpose: it's rare, close to a debugging

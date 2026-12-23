@@ -11,7 +11,7 @@
   import InstallBanner from '$shared/ui/InstallBanner.svelte'
   import PushBanner from '$shared/ui/PushBanner.svelte'
   import Toast from '$shared/ui/Toast.svelte'
-  import { ago } from './lib/ago'
+  import { ago, studiedToday } from './lib/ago'
   import { reminder, refreshPush } from './lib/reminder.svelte'
   import { push } from './lib/push'
   import { tutor } from './lib/tutor.svelte'
@@ -55,7 +55,7 @@
         .filter((c) => tutor.state?.active.includes(c.code))
         .map((c) => {
           const last = tutor.state?.last?.[c.code]
-          return { label: c.name, hash: `/c/${c.code}`, current: view === 'chat' && c.code === tutor.state?.lang, note: last ? ago(last, now) : undefined }
+          return { label: c.name, hash: `/c/${c.code}`, current: view === 'chat' && c.code === tutor.state?.lang, note: last ? ago(last, now) : undefined, done: studiedToday((tutor.state?.recent ?? []).filter((m) => m.lang === c.code), now) }
         }),
     },
     { entries: [{ label: 'Settings', hash: '/settings', current: view === 'settings' }] },

@@ -1,4 +1,4 @@
-<!-- pwa-kit: shell/ui/Drawer.svelte v19 -->
+<!-- pwa-kit: shell/ui/Drawer.svelte v20 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -15,12 +15,12 @@
   //
   // Props: open, onclose, entries [{ label, hash, current, count? }] for a
   // flat list, or groups [{ title?, entries }] for titled sections (an admin
-  // with פרסום / תוכן / אנשים); `count` draws a small badge, and `note` a small line under the label (when it was last opened: "yesterday"). brand snippet
+  // with פרסום / תוכן / אנשים); `count` draws a small badge, `note` a small line under the label (when it was last opened: "yesterday"), and `done` a check at the end (done for today). brand snippet
   // (logo + name), footer snippet: one row, the same height as the brand band -
   // AccountMenu (avatar + name, opens Sign out and friends) on the start side,
   // icon buttons on the end (ResetButton, light/dark, settings). Seams:
   // closeLabel, width.
-  export interface DrawerEntry { label: string; hash: string; current?: boolean; count?: number; note?: string }
+  export interface DrawerEntry { label: string; hash: string; current?: boolean; count?: number; note?: string; done?: boolean }
   export interface DrawerGroup { title?: string; entries: DrawerEntry[] }
   // `list` replaces the generated entries, for a list that needs its own rows
   // (labels with actions, per-row menus).
@@ -60,6 +60,7 @@
             <button class:current={e.current} class:noted={!!e.note} onclick={() => go(e.hash)}>
               {#if e.note}<span class="entry"><span>{e.label}</span><span class="note">{e.note}</span></span>{:else}{e.label}{/if}
               {#if e.count}<span class="count">{e.count}</span>{/if}
+              {#if e.done}<svg class="done" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Done today"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{/if}
             </button>
           </li>
         {/each}
@@ -180,6 +181,7 @@
   ul button.noted { padding-block: 8px; }
   .entry { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .note { font-size: 0.75rem; font-weight: 400; color: var(--text-secondary); }
+  .done { flex: none; color: var(--ok, #16a34a); }
   .count {
     font-size: 0.7rem;
     font-weight: 600;

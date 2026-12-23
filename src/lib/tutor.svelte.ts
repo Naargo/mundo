@@ -4,6 +4,10 @@
 // come from Slow Reader's lib/companion.svelte.ts.
 import { api, apiJson } from './api'
 import type { Translit } from './translit'
+import { same } from './widgets'
+
+// Done for today, as Chat.svelte and worker/prompt.ts send it.
+const DONE = 'Done for today.'
 
 export interface Word {
   text: string
@@ -36,6 +40,7 @@ interface State {
   remindAt: string | null
   totalCost: number
   last: Record<string, number> // when they last wrote, per course
+  recent: Array<{ lang: string; at: number; done: number }> // their messages of the last two days
 }
 
 export class TutorError extends Error {
@@ -184,7 +189,10 @@ class Tutor {
   async send(text: string, onPiece: (t: string) => void): Promise<Message[]> {
     this.busy = true
     const code = this.state?.lang ?? ''
-    if (this.state) this.state.last = { ...this.state.last, [code]: Date.now() }
+    if (this.state) {
+      this.state.last = { ...this.state.last, [code]: Date.now() }
+      this.state.recent = [...(this.state.recent ?? []), { lang: code, at: Date.now(), done: same(text, DONE) ? 1 : 0 }]
+    }
     const before = this.messages?.at(-1)?.seq ?? -1
     try {
       return this.append(code, await this.read(text, onPiece, code))
