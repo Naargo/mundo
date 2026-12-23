@@ -110,6 +110,30 @@ those ten.
   adjusts it as he goes. Change a reason before adding a rule. The
   learner's own notes for each course (Settings > Courses > the course,
   table `course_notes`, migration 0008) go at the end and override it.
+- Briefs are stance only (December 2026). A course's brief
+  (`subjects/<code>/brief.md`) holds what the course is for, its angle
+  and what's in and out, each with its reason: the opinions a strong
+  model wouldn't hold on its own. The test for every line is whether
+  Sonnet would do it anyway; if so, it goes. So no subject knowledge
+  (Sonnet knows phonics and Latin roots better than we wrote them up),
+  nothing about particular learners (that's for the conversation to find
+  out, and later for memory), and no method: how to teach is said once,
+  in the prompt, and a method line in a brief turns its default into a
+  rule. The spelling brief had three such lines ("we show them a few
+  words they know, and they find it", "let them find the exception"),
+  and in December 2026 its tutor kept asking a learner questions after
+  they said they were lost, until they asked it to stop. A replay of
+  that session with the old brief, a stance-only one and none found the
+  brief changed little (the stance one answered "which comes first?"
+  where the others set another puzzle), so the briefs were cut: spelling
+  from 990 words to 330, grammar from 745 to 430, math lightly, since
+  it was already mostly stance and working. The language briefs are
+  next: they're the old apps' course designs, five thousand words for
+  Portuguese, and they wait until the new pace has had a few sessions,
+  so the two changes can be told apart. To test a prompt or brief change,
+  replay a real conversation: cut it at the turns that went wrong, build
+  the tutor's request with each version (`subjectPrompt`, `reminder`),
+  and read the replies side by side (`scripts/replay/`).
 - Courses: everything Mundo teaches is a course (`worker/courses.ts`),
   either a language (`worker/languages.ts`) or a subject
   (`worker/subjects.ts`). Each has its own conversation, map and evidence,
@@ -178,12 +202,7 @@ those ten.
   grammar, the classical names; the codes `en-words` and `en-sentences`
   stay, since every table is keyed by them) and the tutor treats a particular problem as a way in.
   The briefs say why it pays off, for when a learner asks (one did: they
-  learn words from reading). The English spelling brief has three kinds of
-  learner, by how they met words: by ear (spelling is hard), by the page
-  (a reader says words wrong for years: stress is hard), and over another
-  language (stress, weakened vowels and borrowed words like *entrepreneur*
-  are hard), with parallels from Russian, Hebrew and Spanish offered as
-  questions.
+  learn words from reading).
 - Widgets: everything the tutor can put in a message that the app draws as
   more than text has one entry in `src/lib/widgets.ts`, read by both sides:
   its marker, its instructions for the tutor, and how the judge reads the
