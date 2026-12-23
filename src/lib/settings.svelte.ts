@@ -28,5 +28,5 @@ export const settings = new Store()
 
 export function applyTheme() {
   document.documentElement.classList.toggle('dark', settings.dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.dark ? '#14181c' : '#f4f1ea')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.dark ? '#14181c' : '#e3eaf5')
 }

@@ -1,10 +1,13 @@
-<!-- pwa-kit: shell/ui/TopBar.svelte v16 -->
+<!-- pwa-kit: shell/ui/TopBar.svelte v17 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'
   // The one bar at the top of every screen. `leading` decides whether it opens
   // the menu or goes back; everything else stays put, which is what makes it
   // read as an app rather than a page. Colours come from the host app's
   // tokens, so the same bar is sage in one app and amber in its sibling.
+  // It's the soft accent with a border, not the deep one: a frame that
+  // names the screen without pulling the eye (Mundo, Dec 2026, where the
+  // deep bar felt too bright next to the content).
   // `trailing` is an optional action on the far side (a snippet rendering
   // the icon, with `trailingLabel` + `ontrailing`), used sparingly - most
   // screens have none. Seams: the aria labels.
@@ -42,8 +45,9 @@
     gap: 4px;
     height: calc(var(--safe-top) + var(--topbar-h));
     padding: var(--safe-top) 8px 0;
-    background: var(--accent-deep);
-    color: #fff;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-bottom: 1px solid var(--border);
     flex: none;
     z-index: 20;
   }
@@ -62,7 +66,7 @@
     opacity: 0.9;
     transition: background 0.15s, opacity 0.15s;
   }
-  @media (hover: hover) { .lead:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; } }
+  @media (hover: hover) { .lead:hover { background: var(--bg-hover); opacity: 1; } }
   @media (min-width: 768px) {
     .lead.menu-btn { visibility: hidden; }
   }
@@ -75,7 +79,7 @@
     text-align: center;
     font-size: 1.1rem;
     font-weight: 500;
-    color: #fff;
+    color: var(--accent-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -1,4 +1,4 @@
-// pwa-kit: login/functions/verify-login.ts v1
+// pwa-kit: login/functions/verify-login.ts v2
 // Server side of login.finereli.com: check a request's Bearer token in the
 // app's Worker or Pages Function.
 //

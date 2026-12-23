@@ -123,11 +123,6 @@
   @media (min-width: 768px) {
     .shell { margin-inline-start: min(78vw, 300px); }
   }
-  /* The kit's bar is the deep accent with white text; Mundo's is the soft
-     accent with a border, so it frames the screen without pulling the eye. */
-  :global(.topbar) { background: var(--accent-soft) !important; color: var(--accent-text) !important; border-bottom: 1px solid var(--border); }
-  :global(.topbar h1) { color: var(--accent-text) !important; }
-  @media (hover: hover) { :global(.topbar .lead:hover) { background: var(--bg-hover) !important; } }
   .brand { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
   .brand img { border-radius: 6px; }
   .footer-row { display: flex; align-items: center; gap: 4px; }
