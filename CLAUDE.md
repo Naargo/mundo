@@ -528,7 +528,12 @@ those ten.
   `push_subs`. Secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
   `VAPID_SUBJECT`: never regenerate them, or every subscription stops.
 - The asks, one at a time, after the learner's third message: the kit's
-  InstallBanner in a browser, then PushBanner for the reminder.
+  InstallBanner in a phone's browser, then PushBanner for the reminder.
+  A computer gets only the reminder, in the tab, since web apps live in a
+  tab there. Closing either never brings it back in that browser, and a
+  toast says where to find it (the browser's menu, Settings): on a
+  computer the install card kept coming back every session (December
+  2026).
 - The word list (icon at the top right): every `[[...]]` the tutor wrote,
   in the order it first came up, by day, with English that Haiku writes in
   batches from the message each came from (`worker/words.ts`, table

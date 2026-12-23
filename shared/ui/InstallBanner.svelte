@@ -1,4 +1,4 @@
-<!-- pwa-kit: install/ui/InstallBanner.svelte v5 -->
+<!-- pwa-kit: install/ui/InstallBanner.svelte v6 -->
 <script lang="ts">
   // Install nudge: a small card that drops in from the top, just under the
   // top bar, not a modal. The top is free in most layouts (a composer, a
@@ -7,10 +7,11 @@
   // seconds of playback, a first message sent), never in standalone mode.
   // One tap installs directly where the browser supports it (Android and
   // desktop Chromium: the captured beforeinstallprompt), otherwise reveals the
-  // manual steps for the platform. With a mouse and no prompt (Safari on a
-  // Mac, Firefox) it stays away: the manual steps are a phone's, and there
-  // was nothing to click. Dismiss is session-only on purpose: the lasting "stop
-  // showing this" is having installed.
+  // manual steps for the platform. Never with a mouse: on a computer people
+  // use web apps in a tab, notifications included, and the browser has its
+  // own install button. Closed, it never comes back in this browser
+  // (`storageKey`), and `hint` says in a toast where to install it later
+  // (needs kit toast/: toasts, and <Toast /> mounted at the app root).
   //
   // Needs the inline capture in index.html (window.__pwaInstallPrompt) and
   // the icons kit (install_mobile, close, ios_share, more_vert).
@@ -27,6 +28,7 @@
   import { cubicOut } from 'svelte/easing'
   import Icon from './Icon.svelte'
   import { installed, markInstalled } from '../lib/installed'
+  import { toasts } from '../lib/toast.svelte'
 
   let {
     when = false,
@@ -37,15 +39,22 @@
     androidSteps = 'Tap',
     androidThen = 'then "Install app"',
     top = 'calc(var(--safe-top) + var(--topbar-h) + 10px)',
+    storageKey = 'pwa.installask.v1',
+    hint = '',
     ondismiss,
     visible = $bindable(false),
   }: {
     when?: boolean; text?: string; closeLabel?: string; iosSteps?: string; iosThen?: string
     androidSteps?: string; androidThen?: string; top?: string; ondismiss?: () => void
+    storageKey?: string // remembers a close, per browser
+    hint?: string // toast after a close: where to install it later ("From the browser's menu, any time")
     visible?: boolean // bindable: the host reads it to hold other asks back
   } = $props()
 
-  let dismissed = $state(false)
+  const closedBefore = () => {
+    try { return localStorage.getItem(storageKey) === '1' } catch { return false }
+  }
+  let dismissed = $state(closedBefore())
   let expanded = $state(false)
   let installPrompt = $state<BeforeInstallPromptEvent | null>(typeof window !== 'undefined' ? window.__pwaInstallPrompt ?? null : null)
 
@@ -57,7 +66,7 @@
     // Installed (here, or seen installed from this browser): nothing to ask.
     if (installed() || dismissed) return
     // installPrompt is read here, so a prompt that arrives later shows it.
-    if (when && (installPrompt || !desktop)) visible = true
+    if (when && !desktop) visible = true
   })
 
   function onBeforeInstall(e: Event) {
@@ -102,6 +111,12 @@
     dismissed = true
     ondismiss?.()
   }
+  // The person said no: remember it, and say where the option lives.
+  function close() {
+    try { localStorage.setItem(storageKey, '1') } catch {}
+    if (hint) toasts.info(hint)
+    dismiss()
+  }
 </script>
 
 {#if visible}
@@ -111,7 +126,7 @@
       <span class="text">{text}</span>
     </button>
 
-    <button class="close" onclick={dismiss} aria-label={closeLabel}>
+    <button class="close" onclick={close} aria-label={closeLabel}>
       <Icon name="close" size={18} />
     </button>
 

@@ -1,4 +1,4 @@
-// pwa-kit: install/lib/installed.ts v5
+// pwa-kit: install/lib/installed.ts v6
 // Whether the app is installed on this device, remembered so a browser tab
 // can know it. Browsers don't tell a tab that its app is installed, but they
 // do tell it at the moments that matter:

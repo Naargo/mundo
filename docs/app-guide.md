@@ -100,9 +100,12 @@ something needs doing, tell them where to do it, in a line.
 
 ## Installing it
 
-After a few messages a banner offers to install the app. On Android,
-Chrome's menu also has Install app or Add to Home screen; on an iPhone,
-Safari's Share button, then Add to Home Screen.
+After a few messages a phone's browser shows a banner offering to
+install the app (a computer doesn't: the app works in a tab there,
+reminders included). Closed, it doesn't come back. On Android, Chrome's
+menu has Install app or Add to Home screen; on an iPhone, Safari's Share
+button, then Add to Home Screen. The banner offering the daily reminder
+doesn't come back either once closed: the reminder is in Settings.
 
 ## What you remember
 

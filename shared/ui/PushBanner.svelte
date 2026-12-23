@@ -1,4 +1,4 @@
-<!-- pwa-kit: push/ui/PushBanner.svelte v7 -->
+<!-- pwa-kit: push/ui/PushBanner.svelte v8 -->
 <script lang="ts">
   // The notifications ask: the same card as InstallBanner (kit install/),
   // dropping in from the top. A tap on it is the user gesture the permission
@@ -11,20 +11,23 @@
   // On top of that it shows only while push is 'off' here: not when it's on,
   // denied (only browser settings can undo that), unsupported, or an iPhone
   // outside the home screen (push needs the install there; InstallBanner
-  // asks first). Nor in a browser tab once the app is installed
+  // asks first). Nor in a phone's browser tab once the app is installed
   // (install/lib/installed.ts): the order is try, install, use, then
-  // notifications, so it asks the first time the installed app opens.
-  // Dismissed, it comes back once after `again` ms, then never: Settings
-  // keeps the toggle.
+  // notifications, so it asks the first time the installed app opens. On a
+  // computer it asks in the tab: people use web apps there without
+  // installing them, notifications included.
+  // Closed, it never comes back in this browser, and `hint` says in a
+  // toast where the setting lives ("Turn it on any time in Settings").
   //
-  // Needs the icons kit (notifications, close), makePush (lib/push.ts) and
-  // install's lib/installed.ts.
-  // Seams: the strings, `top`, `again`, the storage key (from makePush's).
+  // Needs the icons kit (notifications, close), makePush (lib/push.ts),
+  // install's lib/installed.ts and kit toast/ (with <Toast /> mounted).
+  // Seams: the strings, `top`, the storage key (from makePush's).
   import { fly } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
   import Icon from './Icon.svelte'
   import type { makePush, PushState } from '../lib/push'
   import { tabWithAppInstalled } from '../lib/installed'
+  import { toasts } from '../lib/toast.svelte'
 
   let {
     push,
@@ -32,14 +35,15 @@
     when = false,
     text = 'Turn on notifications?',
     closeLabel = 'Not now',
-    again = 7 * 86400_000,
+    hint = '',
     top = 'calc(var(--safe-top) + var(--topbar-h) + 10px)',
     ondone,
     visible = $bindable(false),
   }: {
     push: ReturnType<typeof makePush>
     storageKey: string // e.g. 'myapp.pushask.v1'
-    when?: boolean; text?: string; closeLabel?: string; again?: number; top?: string
+    when?: boolean; text?: string; closeLabel?: string; top?: string
+    hint?: string // toast after a close: where the setting lives
     ondone?: (state: PushState) => void
     visible?: boolean
   } = $props()
@@ -54,13 +58,12 @@
   function remember(n: number) {
     try { localStorage.setItem(storageKey, JSON.stringify({ n, at: Date.now() })) } catch {}
   }
-  const due = () => {
-    const a = asked()
-    return a.n === 0 || (a.n === 1 && Date.now() - a.at > again)
-  }
+  const due = () => asked().n === 0
+  // A mouse, by the primary pointer (reference/shell.md, "Room and input").
+  const desktop = typeof matchMedia !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches
 
   $effect(() => {
-    if (!when || tabWithAppInstalled()) { visible = false; return }
+    if (!when || (!desktop && tabWithAppInstalled())) { visible = false; return }
     push.pushState().then((s) => {
       current = s
       visible = when && s === 'off' && due()
@@ -86,6 +89,7 @@
 
   function dismiss() {
     remember(asked().n + 1)
+    if (hint) toasts.info(hint)
     visible = false
     ondone?.(current ?? 'off')
   }

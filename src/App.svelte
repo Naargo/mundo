@@ -10,6 +10,7 @@
   import Words from './components/Words.svelte'
   import InstallBanner from '$shared/ui/InstallBanner.svelte'
   import PushBanner from '$shared/ui/PushBanner.svelte'
+  import Toast from '$shared/ui/Toast.svelte'
   import { reminder, refreshPush } from './lib/reminder.svelte'
   import { push } from './lib/push'
   import { tutor } from './lib/tutor.svelte'
@@ -74,8 +75,10 @@
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11M4 10h11M4 15h7" /><path d="M17 13v6l2.5-1.5L22 19v-6" /></svg>
 {/snippet}
 
-<InstallBanner when={engaged} text="Install Mundo on this phone" bind:visible={installShowing} />
-<PushBanner {push} storageKey="mundo.pushask.v1" when={engaged && !installShowing && !!tutor.state?.remindAt} text="Get a short reminder to practice each day?" ondone={(st) => (reminder.push = st)} />
+<InstallBanner when={engaged} text="Install Mundo on this phone" hint="You can install Mundo any time from your browser's menu." bind:visible={installShowing} />
+<PushBanner {push} storageKey="mundo.pushask.v1" when={engaged && !installShowing && !!tutor.state?.remindAt} text="Get a short reminder to practice each day?" hint="You can turn on the daily reminder any time, in Settings." ondone={(st) => (reminder.push = st)} />
+
+<Toast />
 
 <Drawer open={menuOpen} onclose={() => (menuOpen = false)} {groups}>
   {#snippet brand()}
