@@ -5,7 +5,34 @@
   // tool is live; an older one, or a {{show: ...}}, is drawn as it is.
   import { type Group, type Shown, type Task, encodeBracket, encodePick, shown, splitAt, words } from '../lib/sentence'
 
-  let { task, show, live = false, onsend }: { task?: Task; show?: string; live?: boolean; onsend?: (text: string) => void } = $props()
+  import { tick } from 'svelte'
+
+  let { task, show, live = false, id, onsend }: { task?: Task; show?: string; live?: boolean; id?: string; onsend?: (text: string) => void } = $props()
+
+  // ---- keys: on a computer, → and ← go from one thing to tap to the next
+  // (a bar between letters, a word, a syllable, a label, then Next or Send),
+  // and Enter taps it. The latest tool takes the cursor once, when the reply
+  // is done, and again after Next or a new label list, which redraw it.
+  let box = $state<HTMLDivElement>()
+  const buttons = () => [...(box?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
+  async function focusFirst() {
+    await tick()
+    buttons()[0]?.focus()
+  }
+  $effect(() => {
+    if (!live || !task || !id || focused.has(id)) return
+    focused.add(id)
+    focusFirst()
+  })
+  function onkeydown(e: KeyboardEvent) {
+    if (!live || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return
+    const bs = buttons()
+    const i = bs.indexOf(document.activeElement as HTMLButtonElement)
+    const next = bs[i < 0 ? 0 : Math.min(bs.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)))]
+    if (!next) return
+    e.preventDefault()
+    next.focus()
+  }
 
   const ws = $derived(task ? words(task.text) : [])
 
@@ -39,12 +66,16 @@
     groups = groups.filter((x) => x.to < from || x.from > to)
     const labels = task?.labels ?? []
     if (labels.length <= 1) groups = [...groups, { from, to, label: labels[0] ?? '' }].sort((a, b) => a.from - b.from)
-    else naming = { from, to, label: '' }
+    else {
+      naming = { from, to, label: '' }
+      focusFirst()
+    }
   }
   function label(l: string) {
     if (!naming) return
     groups = [...groups, { ...naming, label: l }].sort((a, b) => a.from - b.from)
     naming = null
+    focusFirst()
   }
   // The words in order, each alone or inside its group.
   const segments = $derived.by(() => {
@@ -118,6 +149,11 @@
   const word = (w: { pre: string; core: string; post: string }) => `${w.pre}${w.core}${w.post}`
 </script>
 
+<script lang="ts" module>
+  // Tools already given the cursor, so a redraw doesn't take it back.
+  const focused = new Set<string>()
+</script>
+
 {#snippet readOnly(items: Shown[])}
   {#each items as it, k (k)}
     {#if it.kind === 'group'}
@@ -130,7 +166,8 @@
   {/each}
 {/snippet}
 
-<div class="sentence" class:live>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="sentence" class:live bind:this={box} {onkeydown}>
   {#if show}
     <div class="line">{@render readOnly(shownItems)}</div>
   {:else if task && !live}
@@ -171,7 +208,7 @@
     {#if naming}
       <div class="labels">
         {#each task.labels as l (l)}<button class="chip" onclick={() => label(l)}>{l}</button>{/each}
-        <button class="chip quiet" onclick={() => (naming = null)}>Cancel</button>
+        <button class="chip quiet" onclick={() => ((naming = null), focusFirst())}>Cancel</button>
       </div>
     {/if}
   {:else if stressing}
@@ -196,9 +233,9 @@
   {/if}
   {#if task && live}
     <div class="send-row">
-      {#if wizard && step === 'stress'}<button class="back" onclick={() => ((step = 'split'), (stress = {}))}>Back</button>{/if}
+      {#if wizard && step === 'stress'}<button class="back" onclick={() => ((step = 'split'), (stress = {}), focusFirst())}>Back</button>{/if}
       {#if wizard && step === 'split'}
-        <button class="send" onclick={() => (step = 'stress')}>Next</button>
+        <button class="send" onclick={() => ((step = 'stress'), focusFirst())}>Next</button>
       {:else}
         <button class="send" disabled={!ready} onclick={send}>Send</button>
       {/if}
@@ -232,6 +269,12 @@
   .gap { width: 20px; min-height: 44px; padding: 0; border: none; background: none; cursor: pointer; position: relative; }
   .gap::after { content: ''; position: absolute; left: 9px; top: 25%; bottom: 25%; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text-secondary) 40%, transparent); }
   .gap.cut::after { width: 3px; left: 8px; top: 4px; bottom: 4px; background: var(--accent); }
+  /* Where the keys are, on a computer: a ring, and the bar between letters
+     drawn in full. */
+  .gap:focus-visible { outline: none; }
+  .gap:focus-visible::after { top: 4px; bottom: 4px; background: var(--accent); opacity: 0.55; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .gap.cut:focus-visible::after { opacity: 1; }
+  .tap:focus-visible, .syl:focus-visible, .chip:focus-visible, .send:focus-visible, .back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* A long word stays on one phone-width line. */
   .past { opacity: 0.6; }
   .past .gap { cursor: default; }
