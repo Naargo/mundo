@@ -12,6 +12,8 @@ export type Atom =
   | { t: 'frac'; num: Atom[]; den: Atom[] }
   | { t: 'sup' | 'sqrt' | 'math'; body: Atom[] }
 
+type Pos = { list: Atom[]; i: number }
+
 const kids = (n: Atom): Atom[][] => (n.t === 'frac' ? [n.num, n.den] : n.t === 'sup' || n.t === 'sqrt' || n.t === 'math' ? [n.body] : [])
 
 const GREEK: Record<string, [string, string]> = {
@@ -41,12 +43,16 @@ const sym = (w: string): Atom => ({ t: 'ch', k: 'sym', c: GREEK[w][0], tex: GREE
 // Whether an atom can end an expression, so a word after it is prose.
 const ended = (n?: Atom) => !!n && (n.t !== 'ch' ? n.t !== 'tx' && n.t !== 'math' : n.k === 'num' || n.k === 'var' || n.k === 'sym' || n.c === ')')
 
+// Letters and digits make words, for moving and selecting by word.
+const kind = (n: Atom) => ((n.t === 'tx' || n.t === 'ch') && /[\p{L}\p{M}\p{N}.'’]/u.test(n.c) ? 'word' : 'other')
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 export class MathDoc {
   doc: Atom[] = []
   spaced = false // the last thing typed in math was a space
-  cur: { list: Atom[]; i: number } = { list: this.doc, i: 0 }
+  cur: Pos = { list: this.doc, i: 0 }
+  anchor: Pos | null = null // where a selection started; the caret is its other end
 
   // Where a list sits: the box that holds it, and that box's list and index.
   owner(target: Atom[], list = this.doc): { node: Atom; list: Atom[]; j: number } | null {
@@ -67,6 +73,7 @@ export class MathDoc {
   }
 
   private put(...nodes: Atom[]) {
+    this.anchor = null
     this.cur.list.splice(this.cur.i, 0, ...nodes)
     this.cur.i += nodes.length
   }
@@ -74,7 +81,111 @@ export class MathDoc {
     this.cur = { list, i: end ? list.length : 0 }
   }
 
+  // What's selected, as a stretch of one list. When the two ends are in
+  // different boxes, it's the stretch that holds both, with whole boxes.
+  get sel(): { list: Atom[]; from: number; to: number } | null {
+    if (!this.anchor) return null
+    const a = this.chain(this.anchor)
+    const b = this.chain(this.cur)
+    let k = 0
+    while (a[k + 1] && b[k + 1] && a[k + 1].list === b[k + 1].list) k++
+    const end = (c: Pos[]) => c[k].i + (k < c.length - 1 ? 1 : 0)
+    const from = Math.min(a[k].i, b[k].i)
+    const to = Math.max(end(a), end(b))
+    return from < to ? { list: a[k].list, from, to } : null
+  }
+  // The way down to a place, from the message to the box it's in.
+  private chain(p: Pos): Pos[] {
+    const c = [p]
+    for (let o = this.owner(p.list); o; o = this.owner(o.list)) c.unshift({ list: o.list, i: o.j })
+    return c
+  }
+  select(from: Pos, to: Pos) {
+    this.anchor = { ...from }
+    this.cur = { ...to }
+  }
+  selectAll() {
+    this.select({ list: this.doc, i: 0 }, { list: this.doc, i: this.doc.length })
+  }
+  // The word or number around the caret, for a double click.
+  selectWord() {
+    const { list, i } = this.cur
+    if (!list.length) return
+    let from = Math.min(i, list.length - 1)
+    if (from === i && i > 0 && kind(list[i]) !== 'word' && kind(list[i - 1]) === 'word') from--
+    let to = from + 1
+    if (kind(list[from]) === 'word') {
+      while (from > 0 && kind(list[from - 1]) === 'word') from--
+      while (to < list.length && kind(list[to]) === 'word') to++
+    }
+    this.select({ list, i: from }, { list, i: to })
+  }
+  // Move the caret, by a step, a word or to the end of the line; with
+  // extend, the selection grows from where the caret was.
+  move(dir: -1 | 1, by: 'step' | 'word' | 'line' | 'all', extend: boolean) {
+    if (!extend && by === 'step') return dir < 0 ? this.left() : this.right()
+    const from = this.anchor ?? { ...this.cur }
+    if (by === 'step' || by === 'word') this.skip(dir, by === 'word')
+    else {
+      let { i } = this.chain(this.cur)[0]
+      if (this.inMath && dir > 0) i++
+      const more = () => (dir < 0 ? i > 0 : i < this.doc.length)
+      const stop = () => {
+        const n = this.doc[dir < 0 ? i - 1 : i]
+        return by === 'line' && n.t === 'tx' && n.c === '\n'
+      }
+      while (more() && !stop()) i += dir
+      this.cur = { list: this.doc, i }
+    }
+    this.anchor = extend ? from : null
+  }
+  // Past what's next to the caret, a whole box or word at a time, or out of
+  // the box when there's nothing left in it.
+  private skip(dir: -1 | 1, word: boolean) {
+    const { list } = this.cur
+    const next = () => list[dir < 0 ? this.cur.i - 1 : this.cur.i]
+    const n = next()
+    if (!n) {
+      const o = this.owner(list)
+      if (o) this.cur = { list: o.list, i: dir < 0 ? o.j : o.j + 1 }
+      return
+    }
+    this.cur = { list, i: this.cur.i + dir }
+    if (word && kind(n) === 'word') while (next() && kind(next()) === 'word') this.cur.i += dir
+  }
+  // Take out what's selected. True if there was something.
+  remove(): boolean {
+    const r = this.sel
+    this.anchor = null
+    if (!r) return false
+    r.list.splice(r.from, r.to - r.from)
+    this.cur = { list: r.list, i: r.from }
+    return true
+  }
+  // Drop the selection and leave the caret at one end of it.
+  private collapse(dir: -1 | 1): boolean {
+    const r = this.sel
+    this.anchor = null
+    if (r) this.cur = { list: r.list, i: dir < 0 ? r.from : r.to }
+    return !!r
+  }
+  // What's selected, as the text the message would hold.
+  copy(): string {
+    const r = this.sel
+    if (!r) return ''
+    const part = r.list.slice(r.from, r.to)
+    return r.list === this.doc ? written(part) : `\\(${latex(part)}\\)`
+  }
+  // Text with \( \) in it, put in at the caret as math.
+  paste(text: string) {
+    this.remove()
+    const nodes = MathDoc.parse(text).doc
+    if (!this.inMath) this.put(...nodes)
+    else this.put(...nodes.flatMap((n) => (n.t === 'math' ? n.body : n.t === 'tx' && n.c.trim() ? [ch(n.c)] : [])))
+  }
+
   right() {
+    if (this.collapse(1)) return
     const { list, i } = this.cur
     if (i < list.length) {
       const k = kids(list[i])
@@ -93,6 +204,7 @@ export class MathDoc {
     else this.cur = { list: o.list, i: o.j + 1 }
   }
   left() {
+    if (this.collapse(-1)) return
     const { list, i } = this.cur
     if (i > 0) {
       const k = kids(list[i - 1])
@@ -108,6 +220,7 @@ export class MathDoc {
     else this.cur = { list: o.list, i: o.j }
   }
   back() {
+    if (this.remove()) return
     const { list, i } = this.cur
     if (i > 0) {
       const p = list[i - 1]
@@ -147,6 +260,12 @@ export class MathDoc {
   // (with its power), a box, or a group in brackets, whose brackets go.
   fraction() {
     if (!this.inMath) this.toggle()
+    const r = this.sel
+    if (r) {
+      const f: Atom = { t: 'frac', num: this.lift(r), den: [] }
+      this.put(f)
+      return this.enter(f.den)
+    }
     const { list, i } = this.cur
     let j = i
     let num: Atom[] = []
@@ -175,14 +294,23 @@ export class MathDoc {
     this.put(f)
     this.enter(num.length ? f.den : f.num)
   }
+  // A root goes around what's selected; a power goes after it.
   box(t: 'sup' | 'sqrt') {
     if (!this.inMath) this.toggle()
-    const b: Atom = { t, body: [] }
+    const r = t === 'sqrt' ? this.sel : null
+    const b: Atom = { t, body: r ? this.lift(r) : [] }
+    this.collapse(1)
     this.put(b)
-    this.enter(b.body)
+    this.enter(b.body, true)
+  }
+  private lift(r: { list: Atom[]; from: number; to: number }): Atom[] {
+    const part = r.list.slice(r.from, r.to)
+    this.remove()
+    return part
   }
   symbol(w: string) {
     if (!this.inMath) this.toggle()
+    this.remove()
     this.put(sym(w))
   }
 
@@ -205,8 +333,12 @@ export class MathDoc {
   }
 
   type(c: string) {
-    if (!this.inMath) return this.put({ t: 'tx', c })
+    if (!this.inMath) {
+      this.remove()
+      return this.put({ t: 'tx', c })
+    }
     if (c === '\n') return
+    if (c !== '/' && c !== '^') this.remove()
     if (c === ' ') {
       // A space steps out of a fraction or a power; between atoms it's
       // nothing, and a second space in a row steps out of math altogether,
@@ -246,6 +378,7 @@ export class MathDoc {
 
   // ∑: start a run of math at the caret, or step out of the one we're in.
   toggle() {
+    this.collapse(1)
     if (!this.inMath) {
       const m: Atom = { t: 'math', body: [] }
       this.put(m)
@@ -273,8 +406,10 @@ export class MathDoc {
   replace(from: number, to: number, text: string) {
     this.doc.splice(from, to - from, ...[...text.replace(/\ufffc/g, '')].map((c): Atom => ({ t: 'tx', c })))
     this.cur = { list: this.doc, i: from + text.length }
+    this.anchor = null
   }
   moveTo(i: number) {
+    this.anchor = null
     this.cur = { list: this.doc, i: Math.max(0, Math.min(i, this.doc.length)) }
   }
   get before(): Atom | undefined {
@@ -286,20 +421,25 @@ export class MathDoc {
 
   clear() {
     this.doc = []
+    this.anchor = null
     this.cur = { list: this.doc, i: 0 }
   }
 
   // Drawing, as HTML. Every atom knows its list and index, so a tap can put
   // the caret next to it (place()).
   #ids = new Map<Atom[], number>()
+  #sel: MathDoc['sel'] = null
   draw(caret: string): string {
     this.#ids = new Map()
+    this.#sel = this.sel
+    if (this.#sel) caret = ''
     return this.list(this.doc, caret)
   }
   private at(l: Atom[], i: number) {
     let n = this.#ids.get(l)
     if (n === undefined) this.#ids.set(l, (n = this.#ids.size))
-    return `data-l="${n}" data-i="${i}"`
+    const r = this.#sel
+    return `data-l="${n}" data-i="${i}"${r?.list === l && i >= r.from && i < r.to ? ' data-sel' : ''}`
   }
   private list(list: Atom[], caret: string): string {
     const here = (i: number) => (this.cur.list === list && this.cur.i === i ? caret : '')
@@ -339,9 +479,7 @@ export class MathDoc {
 
   // What the tutor reads: text, with each run of math in \( \).
   toString(): string {
-    return this.doc
-      .map((n) => (n.t === 'tx' ? n.c : n.t === 'math' && n.body.length ? `\\(${latex(n.body)}\\)` : ''))
-      .join('')
+    return written(this.doc)
   }
 
   // And back: a saved draft, or a message that didn't send.
@@ -358,6 +496,8 @@ export class MathDoc {
     return d
   }
 }
+
+const written = (list: Atom[]) => list.map((n) => (n.t === 'tx' ? n.c : n.t === 'math' && n.body.length ? `\\(${latex(n.body)}\\)` : '')).join('')
 
 function latex(list: Atom[]): string {
   let s = ''

@@ -320,7 +320,11 @@ those ten.
   every change in it becomes typing or backspaces. The first version had
   no autocorrect at all, and Eli found text hard to write without it. A row of keys (← →, fraction, power,
   root, brackets, × ÷ − =, π) shows while math is on, since a phone's
-  letter keyboard hides / and ^. A draft or a message that failed to send
+  letter keyboard hides / and ^. On a computer the box moves and selects
+  like any other: in text the hidden field does it, with the computer's own
+  keys, and ours follows its selection (so the field mustn't wrap: at 2px
+  wide, Home went back one letter); in math we do it (`move`, `sel` in
+  `mathedit.ts`). Copying takes math along as `\(` `\)`. A draft or a message that failed to send
   comes back into the box from its LaTeX. A MathLive panel over the
   keyboard was tried first, and Eli found it clunky: he wanted the math in
   the box itself, and one line, not several. The judge files an
