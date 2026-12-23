@@ -156,6 +156,7 @@ export type Part =
   | { kind: 'text'; html: string }
   | { kind: 'tool'; task: Task }
   | { kind: 'show'; text: string }
+  | { kind: 'fix'; body: string }
   | { kind: 'passage'; story: string; n: number; of: number; title: string; en: string; lines: string[][] }
   | { kind: 'choices'; options: string[] }
   | { kind: 'plot'; widget: Plot; body: string }
@@ -204,6 +205,7 @@ export function parts(src: string, streaming = false): Part[] {
         const options = m[2].split('|').map((o) => o.trim()).filter(Boolean)
         if (options.length) out.push({ kind: 'choices', options })
       } else if (m[1] === 'show') out.push({ kind: 'show', text: m[2].trim() })
+      else if (m[1] === 'fix') out.push({ kind: 'fix', body: m[2].trim() })
       else if (PLOTS.includes(m[1])) out.push({ kind: 'plot', widget: m[1] as Plot, body: m[2].trim() })
       else out.push({ kind: 'tool', task: task(m[1] as Tool, m[2]) })
       last = m.index! + m[0].length

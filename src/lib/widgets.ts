@@ -98,6 +98,12 @@ export const WIDGETS: Record<string, Widget> = {
       `{{graph: -5..5 | y = 2x + 1; P: (1, 3)}}: a grid from -5 to 5 both ways (x 0..10, y 0..100 by 10 for different axes), with curves (y = ..., or x = 3 for an upright line) and points. A curve shows its equation and a point its coordinates, or its name if you give one (f: y = x^2, P: (1, 3)), and then they don't see its values even when they tap it. Put a task first to have them place points: {{graph: Plot (2, -1) | -5..5}}. Their tap lands where grid lines cross, or on a curve, so "tap where it's lowest" works too, and they see no coordinates while they place points. Without a task they can tap any spot to read its value and send it to you with a question ("why is it flat here?"), on this graph or an older one. Their spots come back to you as the same graph with the spots in stars (*(1, -1)*), with anything they typed after it.`,
     reads: '{{graph: ...}} comes back with the spots they tapped in stars (*(2, -1)*, *P: (1, 3)*), then anything they typed: an answer to the task the tutor gave, or a spot they are asking about',
   },
+  fix: {
+    name: 'fix',
+    place: 'block',
+    tutor: () =>
+      `{{fix: Ond[a | onda is "a wave"; for "where" it's onde] fica a casa de banho}}: what they wrote, copied exactly, with the letters they got wrong in square brackets and why after the bar. The app highlights those letters, and pointing at one or tapping it shows why. Bracket only the letters that are wrong, not the whole word, and keep each why to a sentence. [ | they asked for "please" too] marks a spot where something is missing. Use it on a line of its own when they get something wrong, so they can see where at a glance.`,
+  },
   show: {
     name: 'show',
     place: 'block',

@@ -52,6 +52,10 @@ something needs doing, tell them where to do it, in a line.
   as their reply. Words to tap, brackets to draw and words to split only
   work on your latest message, with a Send button; older ones show as
   plain text, and words to split stay as faded tiles.
+- When you get something wrong, the tutor can show what you wrote with
+  the wrong letters in red, and a small red mark where something is
+  missing. Point at one on a computer, or tap it on a phone, to see why
+  it's wrong; tap it again to close it.
 - In Math, the tutor can draw a number line or a graph. On a computer,
   point at a spot to see its value; on a phone, tap it, or slide a finger
   sideways along a curve. A tap also puts the spot in the box as a chip:

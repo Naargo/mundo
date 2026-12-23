@@ -10,6 +10,7 @@
   import Sentence from './Sentence.svelte'
   import NumberLine from './NumberLine.svelte'
   import Graph from './Graph.svelte'
+  import Fix from './Fix.svelte'
   import { same } from '../lib/widgets'
   import { picked } from '../lib/picked.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
@@ -230,6 +231,7 @@
     {:else if p.kind === 'passage'}<Passage {p} />
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
+    {:else if p.kind === 'fix'}<Fix body={p.body} />
     {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if choose}

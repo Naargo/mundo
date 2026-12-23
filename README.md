@@ -201,6 +201,17 @@ those ten.
   (Done for today, a {{choose}} tap) match however they're punctuated
   (`same`): the tutor's own Done for today button once sent it without
   the full stop, and the session didn't end.
+- Mistakes, shown where they are (`src/lib/fix.ts`, `Fix.svelte`):
+  `{{fix: Ond[a | onda is "a wave"; for "where" it's onde] fica a casa
+  de banho}}` shows what the learner wrote, with the wrong letters in red
+  and `[ | ...]` as a small red mark where something is missing. On a
+  computer they point at one to see why; on a phone they tap it, and a
+  second tap closes it. A learner in Portuguese (December 2026) typed
+  *onda* for *onde* twice and missed both corrections, because each one
+  sat in the middle of a long reply. The tutor brackets only the wrong
+  letters, so the rest of the line shows what they got right. It's in
+  the registry, but no course lists it yet, and the language prompt
+  shows its tutor only `choose` (`BUTTONS` in `worker/prompt.ts`).
 - The app guide (`docs/app-guide.md`): what the learner sees and can do,
   written for the tutor, which reads it with the `app_guide` tool when
   they ask about the app (`worker/guide.ts`, the pwa kit's `guide` item,
