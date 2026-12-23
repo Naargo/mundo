@@ -52,6 +52,11 @@ something needs doing, tell them where to do it, in a line.
   as their reply. Words to tap, brackets to draw and words to split only
   work on your latest message, with a Send button; older ones show as
   plain text, and words to split stay as faded tiles.
+- Sentences with blanks: when the tutor's reply has blanks to fill in,
+  your cursor goes into the first one. Enter takes you to the next blank,
+  and from the last one back to your message box, where you answer
+  anything else the tutor asked. Send sends it all together, and your
+  message shows the sentences with your words in them.
 - In Math, the tutor can draw a number line or a graph. On a computer,
   point at a spot to see its value; on a phone, tap it, or slide a finger
   sideways along a curve. A tap also puts the spot in the box as a chip:

@@ -4,7 +4,7 @@
 // only these come back as markup, and only http(s) links. Adapted from Slow
 // Reader's lib/markdown.ts.
 import { type Task, type Tool, task } from './sentence'
-import { BLOCKS, PLOTS } from './widgets'
+import { BLOCKS, ECHOES, PLOTS } from './widgets'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -156,6 +156,7 @@ export type Part =
   | { kind: 'text'; html: string }
   | { kind: 'tool'; task: Task }
   | { kind: 'show'; text: string }
+  | { kind: 'fill'; body: string }
   | { kind: 'passage'; story: string; n: number; of: number; title: string; en: string; lines: string[][] }
   | { kind: 'choices'; options: string[] }
   | { kind: 'plot'; widget: Plot; body: string }
@@ -163,7 +164,7 @@ export type Part =
 // The pictures of numbers (lib/plot.ts), from the registry.
 export type Plot = 'numberline' | 'graph'
 // The learner's bubble draws their answers again: a {{show}} line, or a plot.
-const ECHO = new RegExp(`^\\{\\{\\s*(${['show', ...PLOTS].join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
+const ECHO = new RegExp(`^\\{\\{\\s*(${['show', ...ECHOES].join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
 // The block widgets, from the registry (lib/widgets.ts).
@@ -204,6 +205,7 @@ export function parts(src: string, streaming = false): Part[] {
         const options = m[2].split('|').map((o) => o.trim()).filter(Boolean)
         if (options.length) out.push({ kind: 'choices', options })
       } else if (m[1] === 'show') out.push({ kind: 'show', text: m[2].trim() })
+      else if (m[1] === 'fill') out.push({ kind: 'fill', body: m[2].trim() })
       else if (PLOTS.includes(m[1])) out.push({ kind: 'plot', widget: m[1] as Plot, body: m[2].trim() })
       else out.push({ kind: 'tool', task: task(m[1] as Tool, m[2]) })
       last = m.index! + m[0].length
@@ -229,12 +231,12 @@ export const bookText = (s: string) => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>
 
 // The learner's own message: plain text, and any answer they sent from a
 // sentence to tap, a number line or a graph, drawn again.
-export function mine(src: string): Array<{ kind: 'plain' | 'show' | Plot; text: string }> {
-  const out: Array<{ kind: 'plain' | 'show' | Plot; text: string }> = []
+export function mine(src: string): Array<{ kind: 'plain' | 'show' | 'fill' | Plot; text: string }> {
+  const out: Array<{ kind: 'plain' | 'show' | 'fill' | Plot; text: string }> = []
   let last = 0
   for (const m of src.matchAll(ECHO)) {
     if (src.slice(last, m.index).trim()) out.push({ kind: 'plain', text: src.slice(last, m.index).trim() })
-    out.push({ kind: m[1] as 'show' | Plot, text: m[2].trim() })
+    out.push({ kind: m[1] as 'show' | 'fill' | Plot, text: m[2].trim() })
     last = m.index! + m[0].length
   }
   if (src.slice(last).trim()) out.push({ kind: 'plain', text: src.slice(last).trim() })

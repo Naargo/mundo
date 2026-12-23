@@ -10,6 +10,8 @@
   import Sentence from './Sentence.svelte'
   import NumberLine from './NumberLine.svelte'
   import Graph from './Graph.svelte'
+  import Fill from './Fill.svelte'
+  import { fills } from '../lib/fill.svelte'
   import { same } from '../lib/widgets'
   import { picked } from '../lib/picked.svelte'
   import AutoTextarea from '$shared/ui/AutoTextarea.svelte'
@@ -41,8 +43,8 @@
   $effect(() => {
     const code = tutor.messagesFor
     if (code && code !== shownFor) {
-      // Spots tapped in one course don't follow them to another.
-      if (shownFor) picked.clear()
+      // Spots tapped and blanks filled in one course don't follow them to another.
+      if (shownFor) (picked.clear(), fills.clear())
       shownFor = code
       scrollDown(true)
     }
@@ -123,14 +125,18 @@
     const typed = given ?? (typing ? typing.final(draft.trim()) : draft.trim())
     // Spots tapped on a graph go first, as the graph's marker (lib/picked.svelte.ts).
     const spots = given === undefined ? picked.text() : ''
-    const text = [spots, typed].filter(Boolean).join('\n')
+    // So do the blanks they filled in (lib/fill.svelte.ts).
+    const filled = given === undefined ? fills.text() : ''
+    const text = [spots, filled, typed].filter(Boolean).join('\n')
     if (!text || sending || tutor.busy) return
     sending = true
     error = null
     const keep = draft
     const keepSpots = picked.cur
+    const keepFills = fills.cur
     draft = ''
     if (spots) picked.clear()
+    if (filled) fills.clear()
     pending = { mine: text, reply: '' }
     scrollDown(true)
     try {
@@ -146,9 +152,16 @@
       // Never eat a message: what they wrote goes back in the box.
       if (!draft) draft = keep || typed
       if (spots && !picked.cur) picked.cur = keepSpots
+      if (filled && !fills.cur) fills.cur = keepFills
     } finally {
       sending = false
     }
+  }
+
+  // From the last blank to fill, back to the box.
+  function focusBox() {
+    if (mbox) mbox.focusBox()
+    else box?.querySelector('textarea')?.focus()
   }
 
   function onKey(e: KeyboardEvent) {
@@ -220,7 +233,7 @@
 
 {#snippet theirs(content: string)}
   {#each mine(content) as p, k (k)}
-    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if p.kind === 'numberline'}<NumberLine body={p.text} />{:else if p.kind === 'graph'}<Graph body={p.text} />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
+    {#if p.kind === 'show'}<Sentence show={p.text} />{:else if p.kind === 'fill'}<Fill body={p.text} answered />{:else if p.kind === 'numberline'}<NumberLine body={p.text} />{:else if p.kind === 'graph'}<Graph body={p.text} />{:else if math}<p>{@html withMath(p.text)}</p>{:else}<p>{p.text}</p>{/if}
   {/each}
 {/snippet}
 
@@ -230,6 +243,7 @@
     {:else if p.kind === 'passage'}<Passage {p} />
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
+    {:else if p.kind === 'fill'}<Fill body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} ondone={focusBox} />
     {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if choose}
@@ -348,7 +362,7 @@
           <!-- Math on and off at the caret, in the same box. -->
           <button class="script-btn sigma" class:on={mathOn} onpointerdown={(e) => e.preventDefault()} onclick={() => mbox?.toggle()} aria-pressed={mathOn} title={mathOn ? 'Typing math' : 'Typing text'}>∑</button>
         {/if}
-        <button class="send" onclick={() => send()} disabled={(!draft.trim() && !picked.cur) || tutor.busy} aria-label="Send">
+        <button class="send" onclick={() => send()} disabled={(!draft.trim() && !picked.cur && !fills.any()) || tutor.busy} aria-label="Send">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>

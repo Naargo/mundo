@@ -186,6 +186,11 @@
     focus()
     show()
   }
+  // For the chat, to bring the cursor back to the box.
+  export function focusBox() {
+    focus()
+  }
+
   export function toggle() {
     act(() => d.toggle())
   }

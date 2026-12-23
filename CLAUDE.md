@@ -229,6 +229,17 @@ those ten.
   (Done for today, a {{choose}} tap) match however they're punctuated
   (`same`): the tutor's own Done for today button once sent it without
   the full stop, and the session didn't end.
+- Blanks to type into (`src/lib/fill.svelte.ts`, `Fill.svelte`):
+  `{{fill: I ___ your patience. | I have great ___ for your patience.}}`
+  draws each sentence with a box in each blank. A learner found the
+  tutor's ___ awkward: they had to copy the sentences out to answer. On
+  the latest reply the cursor goes to the first blank once the reply is
+  done, Enter goes to the next blank, and from the last one to the
+  message box, so a question that comes with the blanks ("which one is
+  the noun?") is answered there and sent with them. The message is the
+  marker with what they typed in stars (`I *admire* your patience.`),
+  then their words, and their bubble draws it again (`echo` in the
+  registry). It's in the registry, but no course lists it yet.
 - The app guide (`docs/app-guide.md`): what the learner sees and can do,
   written for the tutor, which reads it with the `app_guide` tool when
   they ask about the app (`worker/guide.ts`, the pwa kit's `guide` item,
