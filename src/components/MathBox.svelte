@@ -66,7 +66,10 @@
     const m = d.mirror()
     if (tf.value !== m) tf.value = m
     lastT = m
-    if (tf.selectionStart !== d.cur.i || tf.selectionEnd !== d.cur.i) tf.setSelectionRange(d.cur.i, d.cur.i)
+    const r = d.sel
+    const from = r ? r.from : d.cur.i
+    const to = r ? r.to : d.cur.i
+    if (tf.selectionStart !== from || tf.selectionEnd !== to) tf.setSelectionRange(from, to, d.cur.i === from ? 'backward' : 'forward')
     if (had && document.activeElement !== tf) tf.focus()
   }
   // A new value from outside (sent and cleared, or put back after a failed
@@ -92,7 +95,7 @@
     while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++
     const gone = a.slice(p, a.length - s)
     const added = b.slice(p, b.length - s)
-    if (gone === '\ufffc' && !added) {
+    if (gone === '\ufffc' && !added && !d.sel) {
       // A backspace into a run of math goes into the math, as it does on a computer.
       d.moveTo(p + 1)
       d.back()
@@ -123,13 +126,29 @@
     if (!(e as InputEvent).isComposing && (v.length > 24 || v.length < 2)) mf!.value = lastM = SENT
     show()
   }
+  // In text, the field moves and selects by itself, with whatever keys the
+  // computer has for it, and onselect follows; only a step into a run of
+  // math is ours. In math the field holds nothing, so every move is ours:
+  // Ctrl (Option on a Mac) goes by word, Home and End (Cmd) by line.
   function onkeydown(e: KeyboardEvent) {
-    if (e.key === 'ArrowRight') d.right()
-    else if (e.key === 'ArrowLeft') d.left()
+    onselect()
+    const dir = e.key === 'ArrowLeft' || e.key === 'Home' ? -1 : e.key === 'ArrowRight' || e.key === 'End' ? 1 : 0
+    const mod = e.ctrlKey || e.metaKey
+    if (dir) {
+      const arrow = e.key.startsWith('Arrow')
+      if (!d.inMath) {
+        if (!arrow || mod || e.altKey || e.shiftKey || d.sel || (dir < 0 ? d.before : d.after)?.t !== 'math') return
+        d.move(dir, 'step', false)
+      } else {
+        const by = arrow ? (e.metaKey ? 'line' : e.ctrlKey || e.altKey ? 'word' : 'step') : mod ? 'all' : 'line'
+        d.move(dir, by, e.shiftKey)
+      }
+    } else if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') d.selectAll()
+    else if (e.key === 'Delete' && d.inMath && d.sel) d.remove()
     else if (e.key === 'Backspace') {
       // In text, the field deletes letters itself (so autocorrect can undo);
       // only a run of math before the caret is ours.
-      if (!d.inMath && d.before?.t !== 'math') return
+      if (!d.inMath && (d.sel || d.before?.t !== 'math')) return
       d.back()
     } else if (e.key === 'Enter') {
       if (e.isComposing) return
@@ -150,32 +169,97 @@
     e.preventDefault()
     show()
   }
-  // The caret moved inside the text field (a long press, the space bar on
-  // an iPhone): move ours with it.
+  // The caret or the selection moved inside the text field (the arrow keys,
+  // a long press, the space bar on an iPhone): move ours with it.
   function onselect() {
-    if (d.inMath || composing || document.activeElement !== tf || tf!.selectionStart !== tf!.selectionEnd) return
-    if (tf!.selectionStart !== d.cur.i) {
-      d.moveTo(tf!.selectionStart ?? 0)
-      show()
+    if (!tf || d.inMath || composing || document.activeElement !== tf || tf.value !== lastT) return
+    const { selectionStart: from, selectionEnd: to } = tf
+    const r = d.sel
+    if (from === (r ? r.from : d.cur.i) && to === (r ? r.to : d.cur.i)) return
+    if (from === to) d.moveTo(from)
+    else {
+      const ends = [from, to].map((i) => ({ list: d.doc, i }))
+      if (tf.selectionDirection === 'backward') ends.reverse()
+      d.select(ends[0], ends[1])
     }
+    show()
   }
   $effect(() => {
     document.addEventListener('selectionchange', onselect)
     return () => document.removeEventListener('selectionchange', onselect)
   })
 
-  // A tap puts the caret before or after whatever it landed on.
-  function onpointerdown(e: PointerEvent) {
-    if (e.target === tf || e.target === mf) return
+  // Copying takes the math along as \( \), and pasting that brings it back.
+  function oncopy(e: ClipboardEvent) {
+    const text = d.copy()
+    if (!text) return
     e.preventDefault()
+    e.clipboardData?.setData('text/plain', text)
+    if (e.type !== 'cut') return
+    d.remove()
+    show()
+  }
+  function onpaste(e: ClipboardEvent) {
+    const text = e.clipboardData?.getData('text/plain') ?? ''
+    if (!text.includes('\\(')) return
+    e.preventDefault()
+    d.paste(text)
+    show()
+  }
+
+  // A tap puts the caret before or after whatever it landed on. With a
+  // mouse, a drag or a Shift+click selects from there, a double click takes
+  // the word and a triple click everything.
+  let dragging = false
+  // We count the presses ourselves: drawing the box again between a press
+  // and its release makes the browser drop the click.
+  let press = { n: 0, at: 0, x: 0, y: 0 }
+  function placeBy(a: HTMLElement, x: number) {
+    const r = a.getBoundingClientRect()
+    d.place(Number(a.dataset.l), Number(a.dataset.i), x > r.left + r.width / 2)
+  }
+  function onpointerdown(e: PointerEvent) {
+    if (e.target === tf || e.target === mf || e.button) return
+    e.preventDefault()
+    const from = e.shiftKey ? (d.anchor ?? { ...d.cur }) : null
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-l]')
-    if (a) {
-      const r = a.getBoundingClientRect()
-      d.place(Number(a.dataset.l), Number(a.dataset.i), e.clientX > r.left + r.width / 2)
-    } else d.end()
+    if (a) placeBy(a, e.clientX)
+    else d.end()
+    d.anchor = from
+    if (e.pointerType === 'mouse') {
+      const again = !e.shiftKey && e.timeStamp - press.at < 500 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5
+      press = { n: again ? press.n + 1 : 1, at: e.timeStamp, x: e.clientX, y: e.clientY }
+      if (press.n === 2) d.selectWord()
+      else if (press.n > 2) d.selectAll()
+      else {
+        dragging = true
+        box?.setPointerCapture(e.pointerId)
+      }
+    }
     focus()
     show()
   }
+  function onpointermove(e: PointerEvent) {
+    if (!dragging || !box) return
+    // The closest character, so a drag past the end of a line still counts.
+    let near: HTMLElement | null = null
+    let best = Infinity
+    for (const a of box.querySelectorAll<HTMLElement>('[data-l]')) {
+      if (a.querySelector('[data-l]')) continue
+      const r = a.getBoundingClientRect()
+      const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right)
+      const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)
+      const far = dy * 1000 + dx
+      if (far < best) ((best = far), (near = a))
+    }
+    if (!near) return
+    const from = d.anchor ?? { ...d.cur }
+    placeBy(near, e.clientX)
+    d.anchor = from
+    focus()
+    show()
+  }
+  const onpointerup = () => (dragging = false)
   const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
   const focus = () => (d.inMath ? mf : tf)?.focus()
 
@@ -221,12 +305,15 @@
   </div>
 {/if}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="mbox" class:on class:focused bind:this={box} {onpointerdown} role="textbox" tabindex="-1" aria-label={placeholder}>
+<div class="mbox" class:on class:focused bind:this={box} {onpointerdown} {onpointermove} {onpointerup} onpointercancel={onpointerup} role="textbox" tabindex="-1" aria-label={placeholder}>
   <textarea
     bind:this={tf}
     rows="1"
     oninput={onText}
     {onkeydown}
+    {oncopy}
+    oncut={oncopy}
+    {onpaste}
     oncompositionstart={() => (composing = true)}
     oncompositionend={() => ((composing = false), onText())}
     {onfocus}
@@ -242,6 +329,9 @@
     value={SENT}
     oninput={onMath}
     {onkeydown}
+    {oncopy}
+    oncut={oncopy}
+    {onpaste}
     oncompositionend={() => mf && (mf.value = lastM = SENT)}
     {onfocus}
     {onblur}
@@ -296,6 +386,9 @@
     position: absolute;
     resize: none;
     overflow: hidden;
+    /* 2px wide, so wrapped it would break after every letter, and Home would
+       go back one letter. */
+    white-space: pre;
     left: 14px;
     top: 9px;
     width: 2px;
@@ -332,6 +425,7 @@
   .view :global(.sqrt > .und) { border-top: 1.5px solid currentColor; padding: 0 0.1em; }
   .view :global(.ph) { display: inline-block; min-width: 0.7em; height: 1em; vertical-align: -0.1em; border: 1px dashed var(--accent-light); border-radius: 3px; }
   .view :global(.caret) { display: inline-block; width: 0; height: 1.15em; vertical-align: -0.2em; border-left: 2px solid var(--accent); margin-right: -2px; visibility: hidden; }
+  .focused .view :global([data-sel]) { background: color-mix(in srgb, var(--accent) 35%, transparent); }
   .focused .view :global(.caret) { visibility: visible; animation: caret 1.06s steps(1) infinite; }
   @keyframes caret { 50% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .focused .view :global(.caret) { animation: none; } }
