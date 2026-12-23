@@ -40,7 +40,7 @@ interface State {
   remindAt: string | null
   totalCost: number
   last: Record<string, number> // when they last wrote, per course
-  recent: Array<{ lang: string; at: number; done: number }> // their messages of the last two days
+  recent: Array<{ lang: string; at: number; done: number }> // their Done for today of the last two days
 }
 
 export class TutorError extends Error {
@@ -191,7 +191,7 @@ class Tutor {
     const code = this.state?.lang ?? ''
     if (this.state) {
       this.state.last = { ...this.state.last, [code]: Date.now() }
-      this.state.recent = [...(this.state.recent ?? []), { lang: code, at: Date.now(), done: same(text, DONE) ? 1 : 0 }]
+      if (same(text, DONE)) this.state.recent = [...(this.state.recent ?? []), { lang: code, at: Date.now(), done: 1 }]
     }
     const before = this.messages?.at(-1)?.seq ?? -1
     try {

@@ -17,13 +17,10 @@ export function ago(t: number, now = Date.now()): string {
   return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-// Whether a course counts as studied today, for the menu's check: ten
-// minutes of it today, from their first message to their last, or Done for
-// today. One hello doesn't earn it.
+// Whether a course counts as studied today, for the menu's check: they
+// finished a session in it today with Done for today. Ten minutes of
+// messages was tried first, and a session marked done is the plainer sign.
 export function studiedToday(msgs: Array<{ at: number; done: number }>, now = Date.now()): boolean {
-  const today = msgs.filter((m) => m.at >= new Date(now).setHours(0, 0, 0, 0))
-  if (today.some((m) => m.done)) return true
-  if (!today.length) return false
-  const ats = today.map((m) => m.at)
-  return Math.max(...ats) - Math.min(...ats) >= 10 * 60_000
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  return msgs.some((m) => m.done && m.at >= midnight)
 }
