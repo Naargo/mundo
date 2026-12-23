@@ -34,7 +34,7 @@ export const WIDGETS: Record<string, Widget> = {
     name: 'say',
     place: 'inline',
     tutor: ({ voice }) =>
-      `[[economy]]: a button that plays the word or phrase in a ${voice ?? 'native'} voice. Use it whenever the question is how something sounds. Put a whole phrase in one pair of brackets, since a short word alone comes out clipped, and give a word a little context when its stress changes with its job ([[a record]], [[to record]]). The button shows the word, so when you're asking how it's spelled, write [[?human]]: it plays the word and shows only the speaker.`,
+      `[[economy]]: a button that plays the word or phrase in a ${voice ?? 'native'} voice. Use it whenever the question is how something sounds. Put a whole phrase in one pair of brackets, since a short word alone comes out clipped, and give a word a little context when its stress changes with its job ([[a record]], [[to record]]). The button shows the word, so when you're asking how it's spelled, write [[?human]]: it plays the word without showing it, on a button that says *the word*. With several on screen, name each so they can tell them apart: [[?cabin | first word]], [[?paper | second word]].`,
   },
   mark: {
     name: 'mark',

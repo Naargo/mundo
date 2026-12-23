@@ -239,7 +239,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
       tutor = text
       if (m.seq <= done) continue
       // Capitalized words are names (Maria, João), not vocabulary.
-      for (const [, s] of text.matchAll(/\[\[([^\[\]\n]{1,300})\]\]/g)) said.push(...(s.match(TOKEN) ?? []).filter((t) => t === t.toLowerCase()))
+      for (const [, s] of text.matchAll(/\[\[([^\[\]\n]{1,300})\]\]/g)) said.push(...(s.split('|')[0].match(TOKEN) ?? []).filter((t) => t === t.toLowerCase()))
       continue
     }
     if (m.seq <= done) continue
@@ -253,7 +253,7 @@ export async function judge(db: D1Database, sub: string, lang: string, key: stri
     if (m.role !== 'assistant' || m.seq <= done) continue
     const day = localDay(m.created_at, m.tz)
     for (const [, s] of m.content.replace(PASSAGE, ' ').matchAll(/\[\[([^\[\]\n]{1,300})\]\]/g))
-      for (const f of find(g, s)) for (const c of f.cells) rows.push({ seq: m.seq, concept: c.concept, key: c.key, kind: 'shown', form: f.form, fix: null, day, created_at: m.created_at })
+      for (const f of find(g, s.split('|')[0])) for (const c of f.cells) rows.push({ seq: m.seq, concept: c.concept, key: c.key, kind: 'shown', form: f.form, fix: null, day, created_at: m.created_at })
   }
   for (const t of turns) t.found = find(g, t.text)
   if (turns.length) {

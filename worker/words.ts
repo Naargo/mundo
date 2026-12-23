@@ -41,7 +41,8 @@ export async function collect(db: D1Database, sub: string, lang: string, key: st
   for (const m of msgs) {
     let ord = 0
     for (const hit of m.content.matchAll(SAY)) {
-      const text = hit[1].replace(/\*/g, '').trim()
+      // [[?cabin | first word]]: the word, without the button's label.
+      const text = hit[1].split('|')[0].replace(/[*?]/g, '').trim()
       const k = wordKey(text)
       if (!k || have.has(k)) continue
       have.add(k)

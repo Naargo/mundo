@@ -438,7 +438,10 @@
   .msg :global(blockquote) { margin: 0 0 0.6em; padding-inline-start: 10px; border-inline-start: 3px solid var(--border); color: var(--text-secondary); }
   .msg :global(pre) { margin: 0 0 0.6em; padding: 8px 10px; border-radius: 8px; background: var(--bg-hover); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.4; overflow-x: auto; white-space: pre; }
   .msg :global(.marked) { font-style: italic; white-space: nowrap; }
-  .msg :global(.marked mark) { font-style: inherit; font-weight: 600; padding: 0 1px; border-radius: 3px; background: var(--accent); color: var(--bg-surface); }
+  /* Marked letters: green, like a word to hear, with a line under them.
+     Enough to find them, not so much they shout. Blue is for controls. */
+  .msg :global(.marked mark) { font-style: inherit; font-weight: 600; padding: 0; background: none; color: #1f8a4c; text-decoration: underline 2px; text-underline-offset: 3px; }
+  :global(.dark) .msg :global(.marked mark) { color: #5fd08f; }
   .msg :global(.h) { font-weight: 600; }
   .assistant { align-self: flex-start; color: var(--text-primary); }
   .user {

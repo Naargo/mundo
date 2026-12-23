@@ -67,27 +67,19 @@ function inline(s: string): string {
   h = h.replace(/\u0002(\d+)\u0002/g, (_, i: string) => `<span class="marked">${esc(marks[Number(i)]).replace(/\[([^\]]+)\]/g, (_m, m: string) => mark(m))}</span>`)
   // [[?human]] plays the word without showing it, for when the question is
   // how it's spelled.
-  // A bare speaker looked lost, so the button says which word it is: "the
-  // word", or "first word", "second word" when there are several.
-  const hiddenCount = says.filter((s) => s.replace(/\*/g, '').startsWith('?')).length
-  let nth = 0
+  // A bare speaker looked lost, so the button says which word it is, in
+  // the tutor's words: [[?cabin | first word]]. Without one it's "the word".
   h = h.replace(/\u0000(\d+)\u0000/g, (_, i: string) => {
     const raw = says[Number(i)].replace(/\*/g, '')
     const hidden = raw.startsWith('?')
-    const t = esc(hidden ? raw.slice(1).trim() : raw)
-    let label = 'the word'
-    if (hidden && hiddenCount > 1) {
-      label = nth < ORDINALS.length ? `${ORDINALS[nth]} word` : `word ${nth + 1}`
-      nth++
-    }
+    const [word, label] = (hidden ? raw.slice(1) : raw).split('|').map((x) => x.trim())
+    const t = esc(word)
     return hidden
-      ? `<button type="button" class="say hidden" data-say="${t}">${label}${SPEAKER}</button>`
+      ? `<button type="button" class="say hidden" data-say="${t}">${esc(label || 'the word')}${SPEAKER}</button>`
       : `<button type="button" class="say" data-say="${t}">${t}${SPEAKER}</button>`
   })
   return putMath(h)
 }
-
-const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
 
 export function markdown(src: string): string {
   maths = []

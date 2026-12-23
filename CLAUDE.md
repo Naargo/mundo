@@ -166,8 +166,9 @@ those ten.
   their answers were a letter read off the screen. Now the subject reminder
   says it too, `{{mark: hum[_]n}}` draws a highlighted underscore where a letter goes,
   and `[[?human]]` plays a word without showing it: the button says *the
-  word*, or *first word*, *second word* when there are several (a bare
-  speaker looked lost). An answered split stays as faded tiles.
+  word*, or the tutor's own label (`[[?cabin | first word]]`), since a
+  bare speaker looked lost. Marked letters are green and underlined:
+  blue is for controls. An answered split stays as faded tiles.
   Why learn it: our first learners came to understand the system under what they
   already do (the grammar stage of a classical education), not to fix a
   spelling problem, so "How it all works" is the first choice in both
