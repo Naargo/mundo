@@ -213,11 +213,13 @@
   .labels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip { padding: 5px 12px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent-text); font: inherit; font-size: 0.9rem; cursor: pointer; }
   .chip.quiet { border-color: var(--border); color: var(--text-secondary); }
-  .split { display: flex; flex-wrap: wrap; gap: 10px 18px; }
-  .sw { display: inline-flex; align-items: stretch; }
+  /* Each word is a tile of its own: the gaps between letters are as wide
+     as a space, so without one a row of words read as a single word. */
+  .split { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sw { display: inline-flex; align-items: stretch; padding: 0 10px; border-radius: 10px; background: var(--bg-hover); }
   .letter { padding: 8px 0; color: var(--text-primary); font-size: 1.35rem; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: none; }
   .gap { width: 20px; min-height: 44px; padding: 0; border: none; background: none; cursor: pointer; position: relative; }
-  .gap::after { content: ''; position: absolute; left: 9px; top: 25%; bottom: 25%; width: 2px; border-radius: 1px; background: var(--border); }
+  .gap::after { content: ''; position: absolute; left: 9px; top: 25%; bottom: 25%; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text-secondary) 40%, transparent); }
   .gap.cut::after { width: 3px; left: 8px; top: 4px; bottom: 4px; background: var(--accent); }
   /* A long word stays on one phone-width line. */
   .tight .letter { font-size: 1.1rem; }
