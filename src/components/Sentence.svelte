@@ -134,7 +134,18 @@
   {#if show}
     <div class="line">{@render readOnly(shownItems)}</div>
   {:else if task && !live}
-    <div class="line">{#if task.tool === 'split'}{task.text}{:else if task.tool === 'stress'}{task.text.replace(/\|/g, '-')}{:else}{#each ws as w, i (i)}<span class="w">{word(w)}</span>{/each}{/if}</div>
+    {#if task.tool === 'split' || task.tool === 'stress'}
+      <!-- Once answered, the tiles stay as they were, still. -->
+      <div class="split past">
+        {#each task.text.split(task.tool === 'split' ? /[\s,]+/ : /\s+/).filter(Boolean) as w, wi (wi)}
+          <span class="sw" class:tight={w.length >= 10}>
+            {#each task.tool === 'split' ? [...w] : w.split('|').filter(Boolean) as ch, li (li)}{#if li}<span class="gap"></span>{/if}<span class="letter">{ch}</span>{/each}
+          </span>
+        {/each}
+      </div>
+    {:else}
+      <div class="line">{#each ws as w, i (i)}<span class="w">{word(w)}</span>{/each}</div>
+    {/if}
   {:else if task?.tool === 'pick'}
     <p class="hint">{hint}</p>
     <div class="line">
@@ -222,6 +233,8 @@
   .gap::after { content: ''; position: absolute; left: 9px; top: 25%; bottom: 25%; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text-secondary) 40%, transparent); }
   .gap.cut::after { width: 3px; left: 8px; top: 4px; bottom: 4px; background: var(--accent); }
   /* A long word stays on one phone-width line. */
+  .past { opacity: 0.6; }
+  .past .gap { cursor: default; }
   .tight .letter { font-size: 1.1rem; }
   .tight .gap { width: 13px; }
   .tight .gap::after { left: 6px; }
