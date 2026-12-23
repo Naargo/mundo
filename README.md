@@ -105,7 +105,11 @@ those ten.
   want it agreeing its way out of the plan. Learners who know some already
   get a few sentences that need several pieces at once, rather than
   lesson one. A missing accent gets a word in passing (Eli doesn't want
-  sloppy spelling to set in); other typos are let go.
+  sloppy spelling to set in); other typos are let go. After a mistake
+  the tutor asks for the whole sentence again, since saying it whole puts
+  the fix among the other pieces and uses each once more, and it says so
+  until it has told them once: a learner found retyping a sentence that
+  was nearly right annoying when nobody said why (December 2026).
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
   method itself carries its reason (December 2026): what a learner works
