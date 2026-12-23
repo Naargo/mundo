@@ -558,12 +558,13 @@ those ten.
   judges the subjects, and Opus does the weekly audit.
 - `POST /api/prompt` returns the request the tutor would get, without
   sending it.
-- A blank screen on a learner's phone is invisible from here, so a plain
-  script in `index.html`, ahead of the bundle, sends every error to
-  `/api/client-error`, a `client-error` line in Workers Logs, and if the
-  app hasn't drawn anything after ten seconds it shows a link to the
-  kit's reset page (December 2026, after the installed app went blank for
-  Eli after a deploy).
+- A blank screen on a learner's phone is invisible from here, so the
+  kit's boot guard (shell `index.html`, a plain script ahead of the
+  bundle) sends every error to `/api/client-log`, the kit's remote-log
+  sink, as `[boot]` lines in Workers Logs (`client-log`), and if the app
+  hasn't drawn anything after ten seconds it shows a link to the kit's
+  reset page. Written here in December 2026, after the installed app went
+  blank for Eli after a deploy, and promoted to the kit.
 - `GET /api/translate?story=&n=` returns the English for a passage.
 
 ## Roadmap

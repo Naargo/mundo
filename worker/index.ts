@@ -102,10 +102,19 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
-    // From the page itself, before anyone is signed in (index.html): a line in
-    // Workers Logs is how we hear about a blank screen on a learner's phone.
-    if (url.pathname === '/api/client-error' && request.method === 'POST') {
-      console.log('client-error', (await request.text()).slice(0, 4000))
+    // The kit's log sink (remote-log/), before anyone is signed in: the boot
+    // guard in index.html reports a blank screen on a learner's phone here,
+    // as [boot] lines in Workers Logs. client-error is the older path, still
+    // posted to by pages cached before the switch.
+    if ((url.pathname === '/api/client-log' || url.pathname === '/api/client-error') && request.method === 'POST') {
+      const text = (await request.text()).slice(0, 20000)
+      try {
+        const { logs } = JSON.parse(text)
+        if (!Array.isArray(logs)) throw 0
+        for (const l of logs) console.log('client-log', l.level, String(l.msg).slice(0, 4000))
+      } catch {
+        console.log('client-log', 'error', text.slice(0, 4000))
+      }
       return new Response(null, { status: 204 })
     }
     const pushed = await pushRoutes(request, url, env.DB, env, async () => {

@@ -29,15 +29,18 @@
     <!-- Captured here, before the bundle: the event fires before Svelte mounts
          and a component listener misses it. InstallBanner picks it up. -->
     <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaInstallPrompt=e})</script>
-    <!-- A blank screen on someone else's phone is invisible to us, so errors
-         before and after the app starts go to the server's logs, and an app
+    <!-- The boot guard. A blank screen on someone else's phone is invisible
+         to us, so errors before and after the app starts (a bundle that
+         didn't load, a crash while mounting) go to the server's log sink
+         (kit remote-log/: POST /api/client-log, tagged [boot]), and an app
          that hasn't drawn anything after ten seconds offers the reset page
-         (which forgets the service worker and caches, and keeps the login).
-         Plain script, so it works when the bundle doesn't. -->
-    <script>(function(){var n=0;function report(m){if(n++>5)return;try{navigator.sendBeacon('/api/client-error',JSON.stringify({m:String(m).slice(0,3000),u:location.href,s:[].map.call(document.scripts,function(x){return x.src}).join(' '),a:navigator.userAgent}))}catch(e){}}
+         (kit updates/: forgets the service worker and caches, keeps the
+         login). Plain script ahead of the bundle, so it works when the
+         bundle doesn't. Seams: the endpoint, the line and link text. -->
+    <script>(function(){var n=0;function report(m){if(n++>5)return;try{navigator.sendBeacon('/api/client-log',JSON.stringify({logs:[{level:'error',msg:'[boot] '+String(m).slice(0,3000)+' | '+location.href+' | '+[].map.call(document.scripts,function(x){return x.src}).join(' ')+' | '+navigator.userAgent,ts:Date.now()}]}))}catch(e){}}
 window.addEventListener('error',function(e){var t=e.target;report(t&&t!==window?'failed to load '+(t.src||t.href):(e.message||'error')+' at '+e.filename+':'+e.lineno+' '+(e.error&&e.error.stack||''))},true);
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;report('unhandled '+(r&&r.stack||r))});
-setTimeout(function(){var a=document.getElementById('app');if(a&&!a.children.length){report('blank after 10s');a.innerHTML='<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#14181c;color:#e6e3dc;font:1.05rem/1.5 system-ui,sans-serif">Mundo didn\'t start. <a href="/reset.html" style="color:#8fb5ea">Reload it</a></div>'}},10000)})()</script>
+setTimeout(function(){var a=document.getElementById('app');if(a&&!a.children.length){report('blank after 10s');a.innerHTML='<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:Canvas;color:CanvasText;font:1.05rem/1.5 system-ui,sans-serif">Mundo didn\'t start. <a href="/reset.html">Reload it</a></div>'}},10000)})()</script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
