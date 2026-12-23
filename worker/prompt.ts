@@ -67,7 +67,7 @@ ${lang.book ? '- Reading a story together, from the book below.\n' : ''}- Anythi
 At the very start of the conversation, before any teaching, say hello in a line or two and ask what they'd like to start with, offering these. Tell them once, early on, that they can change topic whenever they like, by saying so or with Change topic in the + menu under the box where they type.
 Later, notice when they might be ready for something new: they're building sentences in the topic without much help, or they seem bored of it. Offer a change once, with a choice or two, and let it go if they'd rather stay. When they ask to change topic, offer the choices again.
 
-${BUTTONS}
+${BUTTONS(lang)}
 
 ${lang.book ? READING : ''}${CONVERSATION('twenty minutes or so')}
 
@@ -154,8 +154,8 @@ const PACE = `Most of what makes an idea stick is using it again on later days, 
 
 const TURNS = `- Mark the turns. When you move to a new idea, close the last one in a line, say what's next and how it follows, and ask if they're ready. It tells them where they are, and gives them a door to ask through, even when the answer is always yes.`
 
-const BUTTONS = `BUTTONS FOR CHOICES:
-${widgetDocs(['choose'], {})}`
+const BUTTONS = (lang: Language) => `WHAT THE APP CAN DRAW:
+${widgetDocs(lang.widgets, {})}`
 
 // How the tutor writes, from the repo's writing skill: the tics learners
 // noticed in its first English lessons.

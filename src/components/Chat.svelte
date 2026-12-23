@@ -231,7 +231,7 @@
     {:else if p.kind === 'passage'}<Passage {p} />
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
-    {:else if p.kind === 'blanks'}<Blanks body={p.body} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
+    {:else if p.kind === 'blanks'}<Blanks body={p.body} live={choose} {typing} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'plot' && p.widget === 'numberline'}<NumberLine body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if p.kind === 'plot'}<Graph body={p.body} live={choose} id={seq === undefined ? undefined : `${seq}:${k}`} />
     {:else if choose && p.kind === 'choices'}

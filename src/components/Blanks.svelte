@@ -4,8 +4,9 @@
   // posts the same marker with their words in stars (I *enjoy* this music.),
   // and their bubble draws it again (`answer`). Only the latest reply's
   // boxes take typing; an older one shows its sentences with empty gaps.
-  // No autocorrect: in a spelling lesson it would answer for them.
-  let { body, live = false, answer = false, onsend }: { body: string; live?: boolean; answer?: boolean; onsend?: (text: string) => void } = $props()
+  // No autocorrect: in a spelling lesson it would answer for them. For
+  // Macedonian, `typing` turns Latin letters into Cyrillic, as in the box.
+  let { body, live = false, answer = false, onsend, typing = null }: { body: string; live?: boolean; answer?: boolean; onsend?: (text: string) => void; typing?: { live: (v: string) => string; final: (v: string) => string } | null } = $props()
 
   type Bit = { text: string } | { gap: number } | { said: string }
   const lines = $derived(
@@ -26,7 +27,7 @@
 
   function submit() {
     if (!ready || !onsend) return
-    const filled = bits.map((l) => l.map((b) => ('gap' in b ? `*${words[b.gap].trim()}*` : 'said' in b ? `*${b.said}*` : b.text)).join(''))
+    const filled = bits.map((l) => l.map((b) => ('gap' in b ? `*${(typing ? typing.final(words[b.gap]) : words[b.gap]).trim()}*` : 'said' in b ? `*${b.said}*` : b.text)).join(''))
     onsend(`{{blanks: ${filled.join(' | ')}}}`)
   }
   function key(e: KeyboardEvent, i: number) {
@@ -39,7 +40,7 @@
 
 <div class="blanks">
   {#each bits as line, li (li)}
-    <p>{#each line as b, k (k)}{#if 'text' in b}{b.text}{:else if 'said' in b}<span class="said">{b.said}</span>{:else if live}<input bind:this={boxes[b.gap]} bind:value={words[b.gap]} size={Math.max(4, (words[b.gap] ?? '').length + 1)} onkeydown={(e) => key(e, b.gap)} autocomplete="off" autocapitalize="off" spellcheck="false" {...{ autocorrect: 'off' }} aria-label="Blank {b.gap + 1}" />{:else}<span class="gap"></span>{/if}{/each}</p>
+    <p>{#each line as b, k (k)}{#if 'text' in b}{b.text}{:else if 'said' in b}<span class="said">{b.said}</span>{:else if live}<input bind:this={boxes[b.gap]} value={words[b.gap] ?? ''} oninput={(e) => (words[b.gap] = e.currentTarget.value = typing ? typing.live(e.currentTarget.value) : e.currentTarget.value)} size={Math.max(4, (words[b.gap] ?? '').length + 1)} onkeydown={(e) => key(e, b.gap)} autocomplete="off" autocapitalize="off" spellcheck="false" {...{ autocorrect: 'off' }} aria-label="Blank {b.gap + 1}" />{:else}<span class="gap"></span>{/if}{/each}</p>
   {/each}
   {#if live}<div class="send-row"><button class="send" disabled={!ready} onclick={submit}>Send</button></div>{/if}
 </div>

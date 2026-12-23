@@ -89,6 +89,7 @@ const JUDGE = (lang: Language, grammar: Node[]) => `You track what a learner of 
 For each found cell (by its number i), say:
 - "built": they produced it themselves, right for what they meant.
 - "echo": they repeated it from the tutor's message just before (copying, or saying it back to practise).
+- A line like {{blanks: Eu *falei* com ela.}} is sentences the tutor wrote with gaps they filled: only the words in stars are theirs, so judge those (built or wrong by the same rules), and the rest of the sentence is the tutor's, an echo at most.
 - "wrong": this word itself is the wrong form or the wrong word for what they meant (${lang.judge.wrong}); put the right form of this word in "fix". If this word is right and the mistake is elsewhere in the message, this cell is "built" and the mistake goes on its own cell. A typo or a missing accent that leaves the word recognizable (${lang.judge.typos}) is not wrong: it's "built" (or "echo"), with the spelling in "fix". A cell found without its accent may also be a different word that's spelled without one${lang.judge.unaccented ? ` (${lang.judge.unaccented})` : ''}: then skip the cell and list the word under "other".
 - "skip": it isn't this cell here. A form that fits two cells counts only for the one they meant: ${lang.judge.skip}. Also skip words they only quote to ask about ("what does this word mean?") and English words that happen to look like ${lang.name}.
 

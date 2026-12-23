@@ -269,8 +269,10 @@ those ten.
   a learner had to type three sentences on a phone to give three words.
   It answers with the same marker and their words in stars, like the
   graphs, and the boxes have autocorrect off, since in a spelling lesson
-  it would answer for them. The language courses don't use it: there,
-  building the whole sentence is the practice.
+  it would answer for them. The languages have it too, for drilling forms
+  (a verb's endings), with Latin letters turned into Cyrillic for
+  Macedonian, and the tutor judges when a sentence should be built whole
+  instead, since building it is most of the practice there.
   Other pictures go in ``` blocks, which the app sets in a fixed-width font,
   and a run of three underscores is a blank (*the ___ dog*), not italics.
   English spelling (`en-words`, 45 concepts: syllables, stress, spelling
