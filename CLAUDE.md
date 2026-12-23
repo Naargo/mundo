@@ -108,6 +108,15 @@ those ten.
   sloppy spelling to set in); other typos are let go.
   Eli wants it loose enough for the model to teach in its own way, and
   adjusts it as he goes. Change a reason before adding a rule. The
+  method itself carries its reason (December 2026): what a learner works
+  out is theirs, it sticks and they can rebuild it, so it holds only
+  while they have what they need to work it out; when they're lost, ask
+  how the system works, or the answer is history, the tutor explains
+  plainly and then gives them something to do with it. Before, the
+  prompt said "the heart of the method is one move, repeated" and the
+  line after every message said "let them find what you could have told
+  them", and a spelling tutor kept asking a lost learner questions with
+  any brief; in a replay with the reason, it explained. The
   learner's own notes for each course (Settings > Courses > the course,
   table `course_notes`, migration 0008) go at the end and override it.
 - Briefs are stance only (December 2026). A course's brief
