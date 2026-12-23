@@ -102,6 +102,12 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
+    // From the page itself, before anyone is signed in (index.html): a line in
+    // Workers Logs is how we hear about a blank screen on a learner's phone.
+    if (url.pathname === '/api/client-error' && request.method === 'POST') {
+      console.log('client-error', (await request.text()).slice(0, 4000))
+      return new Response(null, { status: 204 })
+    }
     const pushed = await pushRoutes(request, url, env.DB, env, async () => {
       const user = await signedIn(request, env)
       return user instanceof Response ? user : user.sub

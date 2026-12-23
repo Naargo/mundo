@@ -539,6 +539,12 @@ those ten.
   judges the subjects, and Opus does the weekly audit.
 - `POST /api/prompt` returns the request the tutor would get, without
   sending it.
+- A blank screen on a learner's phone is invisible from here, so a plain
+  script in `index.html`, ahead of the bundle, sends every error to
+  `/api/client-error`, a `client-error` line in Workers Logs, and if the
+  app hasn't drawn anything after ten seconds it shows a link to the
+  kit's reset page (December 2026, after the installed app went blank for
+  Eli after a deploy).
 - `GET /api/translate?story=&n=` returns the English for a passage.
 
 ## Roadmap
