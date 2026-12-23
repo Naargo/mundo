@@ -11,6 +11,7 @@
   import InstallBanner from '$shared/ui/InstallBanner.svelte'
   import PushBanner from '$shared/ui/PushBanner.svelte'
   import Toast from '$shared/ui/Toast.svelte'
+  import { ago } from './lib/ago'
   import { reminder, refreshPush } from './lib/reminder.svelte'
   import { push } from './lib/push'
   import { tutor } from './lib/tutor.svelte'
@@ -40,11 +41,22 @@
     const st = tutor.state
     if (wanted && st && wanted !== st.lang && st.courses.some((c) => c.code === wanted)) tutor.setLang(wanted).catch((e) => (tutor.notice = e instanceof Error ? e.message : String(e)))
   })
+  // The clock the menu's "3 hours ago" reads: set when the menu opens, and
+  // each minute on a computer, where the menu stays open as a sidebar.
+  let now = $state(Date.now())
+  $effect(() => {
+    if (menuOpen) now = Date.now()
+    const tick = setInterval(() => (now = Date.now()), 60_000)
+    return () => clearInterval(tick)
+  })
   const groups = $derived([
     {
       entries: (tutor.state?.courses ?? [])
         .filter((c) => tutor.state?.active.includes(c.code))
-        .map((c) => ({ label: c.name, hash: `/c/${c.code}`, current: view === 'chat' && c.code === tutor.state?.lang })),
+        .map((c) => {
+          const last = tutor.state?.last?.[c.code]
+          return { label: c.name, hash: `/c/${c.code}`, current: view === 'chat' && c.code === tutor.state?.lang, note: last ? ago(last, now) : undefined }
+        }),
     },
     { entries: [{ label: 'Settings', hash: '/settings', current: view === 'settings' }] },
   ])

@@ -35,6 +35,7 @@ interface State {
   notes: Record<string, string> // per course
   remindAt: string | null
   totalCost: number
+  last: Record<string, number> // when they last wrote, per course
 }
 
 export class TutorError extends Error {
@@ -183,6 +184,7 @@ class Tutor {
   async send(text: string, onPiece: (t: string) => void): Promise<Message[]> {
     this.busy = true
     const code = this.state?.lang ?? ''
+    if (this.state) this.state.last = { ...this.state.last, [code]: Date.now() }
     const before = this.messages?.at(-1)?.seq ?? -1
     try {
       return this.append(code, await this.read(text, onPiece, code))

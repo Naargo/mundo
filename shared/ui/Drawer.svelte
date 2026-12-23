@@ -1,4 +1,4 @@
-<!-- pwa-kit: shell/ui/Drawer.svelte v17 -->
+<!-- pwa-kit: shell/ui/Drawer.svelte v19 -->
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -15,12 +15,12 @@
   //
   // Props: open, onclose, entries [{ label, hash, current, count? }] for a
   // flat list, or groups [{ title?, entries }] for titled sections (an admin
-  // with פרסום / תוכן / אנשים); `count` draws a small badge. brand snippet
+  // with פרסום / תוכן / אנשים); `count` draws a small badge, and `note` a small line under the label (when it was last opened: "yesterday"). brand snippet
   // (logo + name), footer snippet: one row, the same height as the brand band -
   // AccountMenu (avatar + name, opens Sign out and friends) on the start side,
   // icon buttons on the end (ResetButton, light/dark, settings). Seams:
   // closeLabel, width.
-  export interface DrawerEntry { label: string; hash: string; current?: boolean; count?: number }
+  export interface DrawerEntry { label: string; hash: string; current?: boolean; count?: number; note?: string }
   export interface DrawerGroup { title?: string; entries: DrawerEntry[] }
   // `list` replaces the generated entries, for a list that needs its own rows
   // (labels with actions, per-row menus).
@@ -57,8 +57,8 @@
         {#if g.title}<li class="section-label">{g.title}</li>{/if}
         {#each g.entries as e}
           <li>
-            <button class:current={e.current} onclick={() => go(e.hash)}>
-              {e.label}
+            <button class:current={e.current} class:noted={!!e.note} onclick={() => go(e.hash)}>
+              {#if e.note}<span class="entry"><span>{e.label}</span><span class="note">{e.note}</span></span>{:else}{e.label}{/if}
               {#if e.count}<span class="count">{e.count}</span>{/if}
             </button>
           </li>
@@ -176,6 +176,10 @@
     color: var(--accent-text);
     font-weight: 500;
   }
+  /* A second, quieter line under the label; the row keeps its height. */
+  ul button.noted { padding-block: 8px; }
+  .entry { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .note { font-size: 0.75rem; font-weight: 400; color: var(--text-secondary); }
   .count {
     font-size: 0.7rem;
     font-weight: 600;

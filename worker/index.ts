@@ -95,6 +95,11 @@ async function state(env: Env, sub: string) {
     ),
     remindAt: u.remind_at,
     totalCost: u.total_cost,
+    // When they last wrote in each course, for the menu: a learner with
+    // several courses going wants to see which one has waited longest.
+    last: Object.fromEntries(
+      (await env.DB.prepare("SELECT lang, MAX(created_at) AS at FROM messages WHERE user_sub = ? AND role = 'user' GROUP BY lang").bind(sub).all<{ lang: string; at: number }>()).results.map((r) => [r.lang, r.at])
+    ),
   }
 }
 

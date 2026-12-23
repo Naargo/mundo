@@ -152,7 +152,9 @@ those ten.
   (`worker/subjects.ts`). Each has its own conversation, map and evidence,
   keyed by its code in the `lang` column everywhere. A learner can keep
   several in the menu at once (`users.active`, migration 0007); each is a
-  drawer entry that opens `#/c/<code>`. Settings > Courses lists the
+  drawer entry that opens `#/c/<code>`, with when they last wrote in it
+  underneath (3 hours ago, yesterday; the kit Drawer's `note`), since
+  learners keep several going at once and pick the one that has waited. Settings > Courses lists the
   installed ones, each with its own page (open it, notes for its tutor, in
   the menu or not, start over), and an Add a course button for the rest.
   Starting over lives there on purpose: it's rare, close to a debugging
