@@ -19,6 +19,15 @@
     await tick()
     buttons()[0]?.focus()
   }
+  // A group redraws its words, so the cursor goes back to a word by its
+  // place in the sentence (or to Send past the last), or to the first label
+  // when there are labels to pick.
+  async function refocus(word?: number) {
+    await tick()
+    const chip = box?.querySelector<HTMLButtonElement>('.labels .chip')
+    const w = word === undefined ? null : box?.querySelector<HTMLButtonElement>(`[data-w="${word}"]`)
+    ;(chip ?? w ?? box?.querySelector<HTMLButtonElement>('.send:not(:disabled)') ?? buttons()[0])?.focus()
+  }
   $effect(() => {
     if (!live || !task || !id || focused.has(id)) return
     focused.add(id)
@@ -54,6 +63,7 @@
     const g = groupAt(i)
     if (g) {
       groups = groups.filter((x) => x !== g)
+      refocus(i)
       return
     }
     if (start === null) {
@@ -65,17 +75,21 @@
     start = null
     groups = groups.filter((x) => x.to < from || x.from > to)
     const labels = task?.labels ?? []
-    if (labels.length <= 1) groups = [...groups, { from, to, label: labels[0] ?? '' }].sort((a, b) => a.from - b.from)
+    if (labels.length <= 1) {
+      groups = [...groups, { from, to, label: labels[0] ?? '' }].sort((a, b) => a.from - b.from)
+      refocus(to + 1)
+    }
     else {
       naming = { from, to, label: '' }
-      focusFirst()
+      refocus()
     }
   }
   function label(l: string) {
     if (!naming) return
+    const after = naming.to + 1
     groups = [...groups, { ...naming, label: l }].sort((a, b) => a.from - b.from)
     naming = null
-    focusFirst()
+    refocus(after)
   }
   // The words in order, each alone or inside its group.
   const segments = $derived.by(() => {
@@ -196,19 +210,19 @@
       {#each segments as s, k (k)}
         {#if s.group}
           <span class="group" class:naming={s.group === naming}>
-            <span class="words">{#each s.idx as i (i)}<span class="w">{ws[i].pre}<button class="tap" onclick={() => tapBracket(i)}>{ws[i].core}</button>{ws[i].post}</span>{/each}</span>
+            <span class="words">{#each s.idx as i (i)}<span class="w">{ws[i].pre}<button class="tap" data-w={i} onclick={() => tapBracket(i)}>{ws[i].core}</button>{ws[i].post}</span>{/each}</span>
             {#if s.group.label}<span class="label">{s.group.label}</span>{/if}
           </span>
         {:else}
           {@const i = s.idx[0]}
-          <span class="w">{ws[i].pre}<button class="tap" class:start={start === i} onclick={() => tapBracket(i)}>{ws[i].core}</button>{ws[i].post}</span>
+          <span class="w">{ws[i].pre}<button class="tap" data-w={i} class:start={start === i} onclick={() => tapBracket(i)}>{ws[i].core}</button>{ws[i].post}</span>
         {/if}
       {/each}
     </div>
     {#if naming}
       <div class="labels">
         {#each task.labels as l (l)}<button class="chip" onclick={() => label(l)}>{l}</button>{/each}
-        <button class="chip quiet" onclick={() => ((naming = null), focusFirst())}>Cancel</button>
+        <button class="chip quiet" onclick={() => { const at = naming?.from; naming = null; refocus(at) }}>Cancel</button>
       </div>
     {/if}
   {:else if stressing}

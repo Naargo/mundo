@@ -258,6 +258,12 @@ those ten.
   are told the notation (from the widget registry above). In tests the tutor used them
   unprompted (*rabbit* against *robot* to split) and handled a wrong pick
   well (one word off, one missing, a test to run, the sentence again).
+  On a computer they work from the keyboard too: the latest tool takes
+  the cursor once the reply is done, → and ← go from one thing to tap to
+  the next (the bars, words, syllables, labels, then Next or Send), and
+  Enter taps it. A learner splitting *agreeable* wanted → → Enter
+  instead of the mouse. After a group or a label the cursor stays on the
+  next word, and after Next it goes to the first syllable.
   Brackets don't nest yet, and there's no mode for labelling every word.
   Other pictures go in ``` blocks, which the app sets in a fixed-width font,
   and a run of three underscores is a blank (*the ___ dog*), not italics.

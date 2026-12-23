@@ -51,7 +51,10 @@ something needs doing, tell them where to do it, in a line.
 - Buttons under your latest message are choices; a tap sends the choice
   as their reply. Words to tap, brackets to draw and words to split only
   work on your latest message, with a Send button; older ones show as
-  plain text, and words to split stay as faded tiles.
+  plain text, and words to split stay as faded tiles. On a computer they
+  work from the keyboard too: the cursor starts on the first thing to tap,
+  → and ← move along (bars between letters, words, syllables, labels,
+  then Next or Send), and Enter taps.
 - In Math, the tutor can draw a number line or a graph. On a computer,
   point at a spot to see its value; on a phone, tap it, or slide a finger
   sideways along a curve. A tap also puts the spot in the box as a chip:
