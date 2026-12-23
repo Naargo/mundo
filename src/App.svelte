@@ -79,7 +79,7 @@
 
 <Drawer open={menuOpen} onclose={() => (menuOpen = false)} {groups}>
   {#snippet brand()}
-    <span class="brand">Mundo</span>
+    <span class="brand"><img src="/icons/icon-192.png" alt="" width="28" height="28" /><strong>Mundo</strong></span>
   {/snippet}
   {#snippet footer()}
     <div class="footer-row">
@@ -123,12 +123,8 @@
   @media (min-width: 768px) {
     .shell { margin-inline-start: min(78vw, 300px); }
   }
-  .brand {
-    font-family: var(--font-title);
-    font-weight: 600;
-    font-size: 1.4rem;
-    color: var(--accent-text);
-  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+  .brand img { border-radius: 6px; }
   .footer-row { display: flex; align-items: center; gap: 4px; }
   .grow { flex: 1; }
   .signin {
