@@ -167,8 +167,10 @@ those ten.
   says it too, `{{mark: hum[_]n}}` draws a highlighted underscore where a letter goes,
   and `[[?human]]` plays a word without showing it: the button says *the
   word*, or the tutor's own label (`[[?cabin | first word]]`), since a
-  bare speaker looked lost. Marked letters are green and underlined:
-  blue is for controls. An answered split stays as faded tiles.
+  bare speaker looked lost. Marked letters are just green (blue is for
+  controls), and a marked word is still a word: "the *w* in co[w]", since
+  the tutor once wrote "the co[w] is part of the vowel", copying our own
+  example. An answered split stays as faded tiles.
   Why learn it: our first learners came to understand the system under what they
   already do (the grammar stage of a classical education), not to fix a
   spelling problem, so "How it all works" is the first choice in both

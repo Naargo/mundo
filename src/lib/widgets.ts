@@ -40,7 +40,7 @@ export const WIDGETS: Record<string, Widget> = {
     name: 'mark',
     place: 'inline',
     tutor: () =>
-      `{{mark: ec[o]nomy}}: the word with the letters in square brackets highlighted, in the middle of a sentence ("listen to the {{mark: ec[o]nomy}} in..."). Use it whenever you talk about particular letters, so they never have to count to find "the second o". {{mark: [e]c[o]nomy}} highlights both. When you ask which letter goes somewhere, highlighting it would give the answer, so put a blank there instead: {{mark: hum[_]n}}.`,
+      `{{mark: ec[o]nomy}}: the word with the letters in square brackets highlighted, in the middle of a sentence. It's still the word, so the sentence has to read right without the highlight: name the letter too, as in "the *o* in {{mark: ec[o]nomy}}", never "the {{mark: ec[o]nomy}}" for the letter. Use it whenever you talk about particular letters, so they never have to count to find "the second o". {{mark: [e]c[o]nomy}} highlights both. When you ask which letter goes somewhere, highlighting it would give the answer, so put a blank there instead: {{mark: hum[_]n}}.`,
   },
   choose: {
     name: 'choose',
