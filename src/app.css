@@ -15,13 +15,6 @@
   --text-secondary: #686c73;
   --border: #ddd7ca;
 
-  --topbar-bg: var(--bg-surface);
-  --topbar-fg: var(--text-secondary);
-  --topbar-title-fg: var(--accent-text);
-  --topbar-title-font: var(--font-title);
-  --topbar-title-size: 1.45rem;
-  --topbar-title-weight: 600;
-
   --font-title: Georgia, 'Times New Roman', serif;
 }
 

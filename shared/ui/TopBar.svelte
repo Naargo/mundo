@@ -42,10 +42,8 @@
     gap: 4px;
     height: calc(var(--safe-top) + var(--topbar-h));
     padding: var(--safe-top) 8px 0;
-    /* Slow Reader: the bar takes the page colour (--topbar-bg/--topbar-fg in
-       app.css); the kit default is the accent. */
-    background: var(--topbar-bg, var(--accent-deep));
-    color: var(--topbar-fg, #fff);
+    background: var(--accent-deep);
+    color: #fff;
     flex: none;
     z-index: 20;
   }
@@ -64,7 +62,7 @@
     opacity: 0.9;
     transition: background 0.15s, opacity 0.15s;
   }
-  @media (hover: hover) { .lead:hover { background: var(--bg-hover, rgba(255, 255, 255, 0.12)); opacity: 1; } }
+  @media (hover: hover) { .lead:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; } }
   @media (min-width: 768px) {
     .lead.menu-btn { visibility: hidden; }
   }
@@ -75,10 +73,9 @@
   h1 {
     flex: 1;
     text-align: center;
-    font-size: var(--topbar-title-size, 1.1rem);
-    font-weight: var(--topbar-title-weight, 500);
-    font-family: var(--topbar-title-font, inherit);
-    color: var(--topbar-title-fg, #fff);
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: #fff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
