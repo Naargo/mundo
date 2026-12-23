@@ -18,7 +18,8 @@ export function ago(t: number, now = Date.now()): string {
 }
 
 // Whether a course counts as studied today, for the menu's check: they
-// finished a session in it today with Done for today. Ten minutes of
+// finished a session in it today, with Done for today or by telling the
+// tutor, who closes it with {{end}}. Ten minutes of
 // messages was tried first, and a session marked done is the plainer sign.
 export function studiedToday(msgs: Array<{ at: number; done: number }>, now = Date.now()): boolean {
   const midnight = new Date(now).setHours(0, 0, 0, 0)

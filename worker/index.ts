@@ -100,10 +100,11 @@ async function state(env: Env, sub: string) {
     last: Object.fromEntries(
       (await env.DB.prepare("SELECT lang, MAX(created_at) AS at FROM messages WHERE user_sub = ? AND role = 'user' GROUP BY lang").bind(sub).all<{ lang: string; at: number }>()).results.map((r) => [r.lang, r.at])
     ),
-    // Their Done for today of the last two days, for the menu's check on a
-    // course finished today. The app decides, since "today" is their midnight.
+    // Sessions finished in the last two days, by their Done for today or the
+    // tutor's {{end}}, for the menu's check on a course finished today. The
+    // app decides, since "today" is their midnight.
     recent: (
-      await env.DB.prepare("SELECT lang, created_at AS at, 1 AS done FROM messages WHERE user_sub = ? AND role = 'user' AND created_at > ? AND content LIKE 'Done for today%'")
+      await env.DB.prepare("SELECT lang, created_at AS at, 1 AS done FROM messages WHERE user_sub = ? AND created_at > ? AND ((role = 'user' AND content LIKE 'Done for today%') OR (role = 'assistant' AND content LIKE '%{{end}}%'))")
         .bind(sub, Date.now() - 2 * 86400_000)
         .all<{ lang: string; at: number; done: number }>()
     ).results,

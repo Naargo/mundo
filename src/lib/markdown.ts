@@ -167,6 +167,10 @@ export type Plot = 'numberline' | 'graph'
 // or filled blanks.
 const ECHO = new RegExp(`^\\{\\{\\s*(${['show', ...ECHOES].join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
 
+// The tutor's mark that it closed the session.
+export const END = /^\{\{\s*end\s*\}\}\s*$/gm
+export const closes = (s: string) => /^\{\{\s*end\s*\}\}\s*$/m.test(s)
+
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
 // The block widgets, from the registry (lib/widgets.ts).
 const MARKER = new RegExp(`^\\{\\{\\s*(${BLOCKS.join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
@@ -197,6 +201,8 @@ export function parts(src: string, streaming = false): Part[] {
   if (streaming) src = src.replace(/\{\{[^}]*\}?$/, '')
   // A note that the tutor read a tool (worker/index.ts), for its own history.
   src = src.replace(/^<used [^>]*\/>\n?/gm, '')
+  // The tutor closing the session (widgets.ts, end): Chat.svelte draws the end.
+  src = src.replace(END, '')
   const out: Part[] = []
   const text = (t: string) => {
     let last = 0

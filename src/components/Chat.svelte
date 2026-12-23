@@ -5,7 +5,7 @@
   import { tick } from 'svelte'
   import { account, login } from '../lib/account.svelte'
   import { tutor } from '../lib/tutor.svelte'
-  import { loadMath, mine, parts, withMath } from '../lib/markdown'
+  import { closes, loadMath, mine, parts, withMath } from '../lib/markdown'
   import Passage from './Passage.svelte'
   import Sentence from './Sentence.svelte'
   import NumberLine from './NumberLine.svelte'
@@ -175,7 +175,8 @@
     const t = setInterval(() => (now = Date.now()), 60_000)
     return () => clearInterval(t)
   })
-  const ended = (i: number) => msgs[i]?.role === 'assistant' && msgs[i - 1]?.role === 'user' && same(msgs[i - 1].content, DONE)
+  // Ended by their Done for today, or by the tutor closing it ({{end}}).
+  const ended = (i: number) => msgs[i]?.role === 'assistant' && ((msgs[i - 1]?.role === 'user' && same(msgs[i - 1].content, DONE)) || closes(msgs[i].content))
   const resting = $derived.by(() => {
     const last = msgs.at(-1)
     if (!last || last.role !== 'assistant' || pending || tutor.busy) return false

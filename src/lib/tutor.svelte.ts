@@ -5,6 +5,7 @@
 import { api, apiJson } from './api'
 import type { Translit } from './translit'
 import { same } from './widgets'
+import { closes } from './markdown'
 
 // Done for today, as Chat.svelte and worker/prompt.ts send it.
 const DONE = 'Done for today.'
@@ -214,6 +215,9 @@ class Tutor {
       this.#cache.set(code, next)
       if (this.messagesFor === code) this.messages = next
     }
+    // The tutor closed the session ({{end}}): the menu's check comes at once.
+    if (this.state && saved.some((m) => m.role === 'assistant' && closes(m.content)))
+      this.state.recent = [...(this.state.recent ?? []), { lang: code, at: Date.now(), done: 1 }]
     return saved
   }
 

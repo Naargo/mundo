@@ -109,6 +109,13 @@ export const WIDGETS: Record<string, Widget> = {
       `{{blanks: I ___ this music. | It was an ___ concert. | Her ___ was obvious.}}: sentences with a box for each ___, one sentence per |, so they type only the missing words and send them together, instead of typing every sentence out. Use it when the question is a word's form or spelling (a verb's ending, a suffix), and a few sentences at once make a good drill; when the question is building the sentence, have them write it whole, since building it is the practice.`,
     reads: '{{blanks: ...}} comes back with what they typed in each box in stars (I *enjoy* this music.), then anything they typed after it',
   },
+  end: {
+    name: 'end',
+    // Not drawn: markdown.ts takes it out, and Chat.svelte ends the session.
+    place: 'inline',
+    tutor: () =>
+      `{{end}}, as the last line of the message that closes a session: the app marks the session finished, as their Done for today does (End of session under it, a Start the next session button, and a check by the course in their menu). Write it when you close because they've said they're stopping, in whatever words, or agreed to stop when you suggested it; not when you only suggest stopping. After Done for today it isn't needed.`,
+  },
   show: {
     name: 'show',
     place: 'block',

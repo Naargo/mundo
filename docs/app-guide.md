@@ -9,8 +9,8 @@ something needs doing, tell them where to do it, in a line.
 - The title at the top is the course they're in. The menu button at the
   top left opens the side menu: their courses, one per line, each with
   when they last wrote in it underneath (3 hours ago, yesterday), and a
-  green check once they've finished a session in it today with Done for
-  today, and Settings. At the bottom of the side menu are their name (tap it to sign
+  green check once they've finished a session in it today (with Done for
+  today, or by telling you they're stopping), and Settings. At the bottom of the side menu are their name (tap it to sign
   out), a button for light or dark, a reload button that lights up when a
   new version of the app is waiting, and the app's version.
 - In a language course, the icon at the top right opens their word list:
@@ -75,6 +75,8 @@ something needs doing, tell them where to do it, in a line.
 
 - Done for today, in the + menu (or your button), asks you for a short
   recap, and an End of session line follows it, with the date and time.
+  When they tell you they're stopping instead, or agree when you suggest
+  it, your closing message ends the session the same way.
 - After that, or whenever they come back after half an hour, a Start the
   next session button appears under the last message. They can also just
   type.

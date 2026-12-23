@@ -155,9 +155,9 @@ those ten.
   drawer entry that opens `#/c/<code>`, with when they last wrote in it
   underneath (3 hours ago, yesterday; the kit Drawer's `note`), since
   learners keep several going at once and pick the one that has waited.
-  A green check (`done`) marks a course finished today with Done for
-  today (`studiedToday` in `src/lib/ago.ts`); ten minutes of messages
-  counted too at first, and a session marked done was the plainer sign. Settings > Courses lists the
+  A green check (`done`) marks a course finished today, by Done for
+  today or the tutor's `{{end}}` (`studiedToday` in `src/lib/ago.ts`). Ten minutes of messages
+  counted too at first, but a session marked done was the plainer sign. Settings > Courses lists the
   installed ones, each with its own page (open it, notes for its tutor, in
   the menu or not, start over), and an Add a course button for the rest.
   Starting over lives there on purpose: it's rare, close to a debugging
@@ -507,7 +507,11 @@ those ten.
   gets `<session minutes=...>` after the latest message. Done for today
   (the + menu) sends "Done for today."; the tutor closes in two or three
   lines, what they worked out and what comes next, and the app draws End
-  of session under it. After that, or after any pause of 30 minutes, a
+  of session under it. They often just say they're stopping, or agree
+  when the tutor suggests it, without tapping Done (a math session ended
+  on "This was fun" in December 2026, and never counted as finished), so
+  the tutor closes those itself, with `{{end}}` as the last line (the
+  `end` widget, which draws nothing). After that, or after any pause of 30 minutes, a
   Start the next session button sits above the box and sends "Let's start
   the next session.", which the tutor opens with a warm-up. Both texts are
   DONE and NEXT in `worker/prompt.ts` and `src/components/Chat.svelte`. Somewhere past
