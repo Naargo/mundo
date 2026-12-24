@@ -312,7 +312,8 @@ those ten.
   starts a power, a space or → steps out, two spaces in a row step out of
   math (Eli's habit; a keyboard that turns two spaces into ". " or ", "
   counts too), and sqrt, pi, sin and a few Greek names become symbols.
-  Only ∑ starts math. It stops by itself: a space then a word, after
+  Only ∑ starts math, or / typed in text on a computer's keyboard (in
+  math / is a fraction, so it can't switch math off). It stops by itself: a space then a word, after
   something that ends an expression (a number, a letter, a bracket, a
   fraction), goes back to text, and after an operator it stays math, so
   "x + y" works with spaces. Math that started by itself (a number, or

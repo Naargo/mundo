@@ -145,6 +145,12 @@
       }
     } else if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') d.selectAll()
     else if (e.key === 'Delete' && d.inMath && d.sel) d.remove()
+    // On a keyboard, / in text starts math, as ∑ does; in math it's a
+    // fraction (mathedit), so it only switches math on.
+    else if (e.key === '/' && !d.inMath && !d.sel && !mod && !e.altKey && !e.isComposing) {
+      d.spaced = false
+      d.toggle()
+    }
     else if (e.key === 'Backspace') {
       // In text, the field deletes letters itself (so autocorrect can undo);
       // only a run of math before the caret is ours.
