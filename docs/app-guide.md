@@ -56,6 +56,8 @@ something needs doing, tell them where to do it, in a line.
   plain text, and words to split stay as faded tiles.
 - The tutor can write sentences with boxes in them. Type the missing word in each box (Enter moves to the
   next one) and tap Send; you don't have to type the sentences out.
+- In Math, the tutor can put a problem in a bordered card, so it's easy
+  to find in its message. Answer it in the box as usual.
 - In Math, the tutor can draw a number line or a graph. On a computer,
   point at a spot to see its value; on a phone, tap it, or slide a finger
   sideways along a curve. A tap also puts the spot in the box as a chip:

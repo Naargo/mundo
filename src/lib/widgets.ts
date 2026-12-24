@@ -109,6 +109,14 @@ export const WIDGETS: Record<string, Widget> = {
       `{{blanks: I ___ this music. | It was an ___ concert. | Her ___ was obvious.}}: sentences with a box for each ___, one sentence per |, so they type only the missing words and send them together, instead of typing every sentence out. Use it when the question is a word's form or spelling (a verb's ending, a suffix), and a few sentences at once make a good drill; when the question is building the sentence, have them write it whole, since building it is the practice.`,
     reads: '{{blanks: ...}} comes back with what they typed in each box in stars (I *enjoy* this music.), then anything they typed after it',
   },
+  problem: {
+    name: 'problem',
+    // Two lines of its own around the problem: lib/markdown.ts takes it out
+    // before the one-line markers, since its math has braces.
+    place: 'block',
+    tutor: () =>
+      `{{problem}} and {{/problem}}, each on a line of its own, put the problem between them in a bordered card, so it stands out from the talk around it: the whole problem, the situation and the question ("Two omelets, three people. How much does each get?"), with math, lists and new lines as anywhere else. Use it for a problem they're to work out, one card at a time; keep explanations, hints and praise outside it. They answer in the box as usual.`,
+  },
   end: {
     name: 'end',
     // Not drawn: markdown.ts takes it out, and Chat.svelte ends the session.
@@ -128,7 +136,7 @@ export const WIDGETS: Record<string, Widget> = {
 // {{next}}) are a separate feature: the worker swaps them for the text as
 // the reply streams (worker/books.ts).
 export const BLOCKS = Object.values(WIDGETS)
-  .filter((w) => w.place === 'block')
+  .filter((w) => w.place === 'block' && w.name !== 'problem')
   .map((w) => w.name)
 
 // The widgets whose answer comes back as their own marker, filled in.

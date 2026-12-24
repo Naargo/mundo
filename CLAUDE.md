@@ -336,6 +336,14 @@ those ten.
   arithmetic slip inside a right method as built for the idea and wrong
   on the arithmetic, and doesn't count a right answer that could be a
   guess.
+- A problem in a card: `{{problem}}` and `{{/problem}}`, each on a line
+  of its own, put the whole problem between them (the situation and the
+  question) in a bordered card, so it stands out from the explanation and
+  praise around it, which is where a question used to get lost. It's two
+  lines rather than one marker because a problem's math has braces the
+  one-line markers can't hold. There's nothing to tap: they answer in the
+  box as usual. While the reply streams, the card fills as it comes. Not
+  in any course's `widgets` yet.
 - Pictures of numbers for math (`src/lib/plot.ts`, `NumberLine.svelte`,
   `Graph.svelte`): `{{numberline: 0..2 by 1/4 | 1/2; A: 5/4}}` draws a
   number line with a tick every quarter and its points, and `{{graph:

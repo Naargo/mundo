@@ -160,6 +160,7 @@ export type Part =
   | { kind: 'choices'; options: string[] }
   | { kind: 'plot'; widget: Plot; body: string }
   | { kind: 'blanks'; body: string }
+  | { kind: 'problem'; html: string }
 
 // The pictures of numbers (lib/plot.ts), from the registry.
 export type Plot = 'numberline' | 'graph'
@@ -172,6 +173,9 @@ export const END = /^\{\{\s*end\s*\}\}\s*$/gm
 export const closes = (s: string) => /^\{\{\s*end\s*\}\}\s*$/m.test(s)
 
 const PASSAGE = /<passage ([^>]*)>\n?([\s\S]*?)\n?<\/passage>/g
+// A problem in a card (widgets.ts, problem): two lines of their own around
+// it, since its math has braces the one-line markers can't hold.
+const PROBLEM = /^\{\{\s*problem\s*\}\}\s*$([\s\S]*?)^\{\{\s*\/problem\s*\}\}\s*$/gm
 // The block widgets, from the registry (lib/widgets.ts).
 const MARKER = new RegExp(`^\\{\\{\\s*(${BLOCKS.join('|')}):\\s*([^}]*)\\}\\}\\s*$`, 'gm')
 
@@ -197,8 +201,12 @@ function sentences(line: string): string[] {
 }
 
 export function parts(src: string, streaming = false): Part[] {
-  // While a reply streams, a marker can be half-written: hide it until it's whole.
-  if (streaming) src = src.replace(/\{\{[^}]*\}?$/, '')
+  // While a reply streams, a marker can be half-written: hide it until it's
+  // whole. A problem still being written shows in its card as it comes.
+  if (streaming) {
+    src = src.replace(/\{\{[^}]*\}?$/, '')
+    if (/^\{\{\s*problem\s*\}\}\s*$/m.test(src) && !/^\{\{\s*\/problem\s*\}\}\s*$/m.test(src.slice(src.lastIndexOf('{{problem')))) src += '\n{{/problem}}'
+  }
   // A note that the tutor read a tool (worker/index.ts), for its own history.
   src = src.replace(/^<used [^>]*\/>\n?/gm, '')
   // The tutor closing the session (widgets.ts, end): Chat.svelte draws the end.
@@ -222,14 +230,23 @@ export function parts(src: string, streaming = false): Part[] {
   const pushText = (t: string) => {
     if (t.trim()) out.push({ kind: 'text', html: markdown(t) })
   }
+  const textAndProblems = (t: string) => {
+    let last = 0
+    for (const m of t.matchAll(PROBLEM)) {
+      text(t.slice(last, m.index))
+      if (m[1].trim()) out.push({ kind: 'problem', html: markdown(m[1].trim()) })
+      last = m.index! + m[0].length
+    }
+    text(t.slice(last))
+  }
   let last = 0
   for (const m of src.matchAll(PASSAGE)) {
-    text(src.slice(last, m.index))
+    textAndProblems(src.slice(last, m.index))
     const a = attrs(m[1])
     out.push({ kind: 'passage', story: a.story, n: Number(a.n), of: Number(a.of), title: a.title, en: a.en, lines: m[2].split('\n').filter((l) => l.trim()).map(sentences) })
     last = m.index! + m[0].length
   }
-  text(src.slice(last))
+  textAndProblems(src.slice(last))
   return out
 }
 

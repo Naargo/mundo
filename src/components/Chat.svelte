@@ -230,6 +230,7 @@
   {#each parts(content, streaming) as p, k (k)}
     {#if p.kind === 'text'}{@html p.html}
     {:else if p.kind === 'passage'}<Passage {p} />
+    {:else if p.kind === 'problem'}<div class="problem">{@html p.html}</div>
     {:else if p.kind === 'tool'}<Sentence task={p.task} live={choose} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
     {:else if p.kind === 'show'}<Sentence show={p.text} />
     {:else if p.kind === 'blanks'}<Blanks body={p.body} live={choose} {typing} onsend={(t) => send(draft.trim() ? `${t}\n${draft.trim()}` : t)} />
@@ -487,6 +488,11 @@
   }
   .choice:active { background: var(--accent-soft); }
   .msg :global(.passage) { max-width: 100%; }
+  /* A problem to work out, in a card that stands out from the talk (widgets.ts, problem). */
+  .problem { margin: 0.5em 0 0.7em; padding: 10px 14px; border: 1.5px solid color-mix(in srgb, var(--text-secondary) 45%, transparent); border-radius: 10px; background: var(--bg-surface); font-size: 1.06em; }
+  .problem:last-child { margin-bottom: 0; }
+  .problem :global(p) { margin: 0 0 0.5em; }
+  .problem :global(p:last-child), .problem :global(ul:last-child), .problem :global(ol:last-child) { margin-bottom: 0; }
   .error { color: var(--danger); font-size: 0.9rem; text-align: center; margin: 4px 0; }
   .link { color: var(--accent-text); text-decoration: underline; font: inherit; }
   .loading { display: flex; justify-content: center; padding: 40px 0; }
